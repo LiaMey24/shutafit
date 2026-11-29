@@ -14,7 +14,7 @@ export default {
           600: '#5f3fe6',
           700: '#4f31c4',
         },
-        coral: { 400: '#ff8a7a', 500: '#ff6b5b' },
+        coral: { 400: '#ff8a7a', 500: '#ff6b5b', 700: '#c22f20' },
       },
     },
   },

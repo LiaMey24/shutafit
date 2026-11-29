@@ -18,3 +18,110 @@ body {
     background: radial-gradient(circle at 20% 10%, #e8e4ff, #f1f5f9 60%);
   }
 }
+
+/* ---------- Accessibility (IS 5568 part 1 / WCAG 2.0 AA) ---------- */
+:focus-visible {
+  outline: 3px solid #4f31c4 !important;
+  outline-offset: 2px;
+  /* White halo keeps the ring visible on photos, gradients and dark overlays. */
+  box-shadow: 0 0 0 7px #fff !important;
+}
+
+/* Containers focused by script (skip link, navigation) are not controls. */
+#main:focus,
+h1[tabindex='-1']:focus {
+  outline: none !important;
+}
+
+/* Keep focused controls clear of the sticky header, footer and bottom bar. */
+html {
+  scroll-padding-block: 6rem;
+}
+
+@media (max-height: 30rem) {
+  header.sticky,
+  footer.sticky,
+  nav.sticky {
+    position: static;
+  }
+}
+
+/* Enlarged text: let the page grow and scroll instead of pinning bars over content. */
+html.a11y-large #root {
+  height: auto;
+  min-height: 100%;
+}
+html.a11y-large header.sticky,
+html.a11y-large footer.sticky,
+html.a11y-large nav.sticky {
+  position: static;
+}
+
+html.a11y-font body,
+html.a11y-font body * {
+  font-family: Arial, sans-serif !important;
+  letter-spacing: 0.02em;
+}
+
+html.a11y-links a {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+  outline: 2px dashed currentColor;
+}
+
+html.a11y-contrast body,
+html.a11y-contrast body * {
+  background-color: #000 !important;
+  background-image: none !important;
+  color: #fff !important;
+  border-color: #fff !important;
+  box-shadow: none !important;
+}
+html.a11y-contrast a,
+html.a11y-contrast a * {
+  color: #ff0 !important;
+}
+html.a11y-contrast button {
+  outline: 1px solid #fff;
+}
+html.a11y-contrast [aria-pressed='true'],
+html.a11y-contrast [aria-pressed='true'] *,
+html.a11y-contrast [aria-current='page'],
+html.a11y-contrast [aria-current='page'] * {
+  background-color: #ff0 !important;
+  color: #000 !important;
+}
+html.a11y-contrast .a11y-fill {
+  background-color: #ff0 !important;
+}
+html.a11y-contrast [role='img'] circle:first-child {
+  fill: #000;
+  stroke: #666;
+}
+html.a11y-contrast :focus-visible {
+  outline-color: #0ff !important;
+}
+
+html.a11y-still *,
+html.a11y-still *::before,
+html.a11y-still *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* The percentage label sits on top of the ring, so it must not paint over it. */
+html.a11y-contrast body [role='img'] > div,
+html.a11y-contrast body [role='img'] > div * {
+  background-color: transparent !important;
+}
