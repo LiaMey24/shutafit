@@ -16,8 +16,8 @@ function Bar({ label, value }: { label: string; value: number }) {
         <span>{label}</span>
         <b>{value}%</b>
       </div>
-      <div className="mt-1 h-2 rounded-full bg-slate-100">
-        <div className="h-2 rounded-full bg-brand-500" style={{ width: `${value}%` }} />
+      <div aria-hidden="true" className="mt-1 h-2 rounded-full bg-slate-100">
+        <div className="a11y-fill h-2 rounded-full bg-brand-500" style={{ width: `${value}%` }} />
       </div>
     </div>
   );
@@ -76,8 +76,8 @@ export default function CandidateDetail() {
     <div className="pb-28">
       <div className="relative h-72">
         <Hero name={other.name} photo={other.photo} id={other.id} className="h-full w-full" />
-        <button type="button" onClick={() => navigate(-1)} className="absolute top-4 right-4 rounded-full bg-white/90 px-3 py-1.5 text-sm font-medium shadow">
-          → חזרה
+        <button type="button" onClick={() => navigate(-1)} className="absolute top-4 right-4 text-slate-800 rounded-full bg-white/90 px-3 py-1.5 text-sm font-medium shadow">
+          <span aria-hidden="true">→ </span>חזרה
         </button>
         <div className="absolute -bottom-8 left-5 rounded-full bg-white p-1 shadow-lg">
           <ScoreRing score={score.total} size={76} />
@@ -97,9 +97,9 @@ export default function CandidateDetail() {
             <Bar label="אישיות ותחומי עניין (40%)" value={score.personality} />
           </div>
           {filter.ok ? (
-            <p className="mt-3 text-xs text-emerald-700">✓ עומד/ת בכל תנאי הסף שלך</p>
+            <p className="mt-3 text-xs text-emerald-700"><span aria-hidden="true">✓ </span>עומד/ת בכל תנאי הסף שלך</p>
           ) : (
-            <p className="mt-3 text-xs font-medium text-coral-500">✕ לא עומד/ת בתנאי הסף: {filter.reasons.join(', ')}</p>
+            <p className="mt-3 text-xs font-medium text-coral-700"><span aria-hidden="true">✕ </span>לא עומד/ת בתנאי הסף: {filter.reasons.join(', ')}</p>
           )}
         </Section>
 
@@ -108,23 +108,32 @@ export default function CandidateDetail() {
         </Section>
 
         <Section title="השוואת הרגלים">
-          <div className="divide-y divide-slate-100 text-sm">
-            <div className="grid grid-cols-3 pb-1.5 text-xs font-bold text-slate-400">
-              <span>נושא</span>
-              <span>את/ה</span>
-              <span>{other.name}</span>
-            </div>
-            {scaleRows.map(({ q, mine, theirs }) => {
-              const gap = Math.abs(mine - theirs);
-              return (
-                <div key={q.key} className="grid grid-cols-3 py-2">
-                  <span className="font-medium">{q.topic}</span>
-                  <span>{q.levels[mine - 1]}</span>
-                  <span className={gap >= 2 ? 'font-semibold text-amber-600' : gap === 0 ? 'text-emerald-600' : ''}>{q.levels[theirs - 1]}</span>
-                </div>
-              );
-            })}
-          </div>
+          <table className="w-full table-fixed text-sm">
+            <caption className="sr-only">השוואת ההרגלים שלך ושל {other.name}</caption>
+            <thead>
+              <tr className="text-xs text-slate-600">
+                <th scope="col" className="pb-1.5 text-start">נושא</th>
+                <th scope="col" className="pb-1.5 text-start">את/ה</th>
+                <th scope="col" className="pb-1.5 text-start">{other.name}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {scaleRows.map(({ q, mine, theirs }) => {
+                const gap = Math.abs(mine - theirs);
+                return (
+                  <tr key={q.key} className="align-top">
+                    <th scope="row" className="py-2 text-start font-medium">{q.topic}</th>
+                    <td className="py-2">{q.levels[mine - 1]}</td>
+                    <td className={`py-2 ${gap >= 2 ? 'font-semibold text-amber-700' : gap === 0 ? 'text-emerald-700' : ''}`}>
+                      {(gap >= 2 || gap === 0) && <span aria-hidden="true">{gap === 0 ? '✓ ' : '⚡ '}</span>}
+                      {q.levels[theirs - 1]}
+                      {(gap >= 2 || gap === 0) && <span className="sr-only">{gap === 0 ? ' (זהה)' : ' (פער משמעותי)'}</span>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </Section>
 
         <Section title="תנאים ולוגיסטיקה">
@@ -148,19 +157,19 @@ export default function CandidateDetail() {
       <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[430px] gap-3 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent px-4 pt-6 pb-4">
         {isMatch ? (
           <Link to={`/chat/${id}`} className="flex-1 rounded-2xl bg-brand-500 py-3 text-center font-bold text-white">
-            💬 לצ׳אט עם {other.name}
+            <span aria-hidden="true">💬 </span>לצ׳אט עם {other.name}
           </Link>
         ) : swiped ? (
-          <div className="flex-1 rounded-2xl bg-white py-3 text-center text-sm text-slate-500 shadow-sm">
+          <div className="flex-1 rounded-2xl bg-white py-3 text-center text-sm text-slate-600 shadow-sm">
             {swiped === 'like' ? 'סימנת שמתאים לך, עדיין אין התאמה הדדית' : 'סימנת „לא הפעם”'}
           </div>
         ) : left > 0 && filter.ok ? (
           <>
-            <button type="button" onClick={() => act('pass')} className="flex-1 rounded-2xl bg-white py-3 font-bold text-coral-500 shadow">
-              ✕ לא הפעם
+            <button type="button" onClick={() => act('pass')} className="flex-1 rounded-2xl bg-white py-3 font-bold text-coral-700 shadow">
+              <span aria-hidden="true">✕ </span>לא הפעם
             </button>
             <button type="button" onClick={() => act('like')} className="flex-1 rounded-2xl bg-brand-500 py-3 font-bold text-white shadow-lg shadow-brand-500/30">
-              ♥ מתאים לי
+              <span aria-hidden="true">♥ </span>מתאים לי
             </button>
           </>
         ) : null}

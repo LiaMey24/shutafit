@@ -10,15 +10,15 @@ export default function Matches() {
 
   return (
     <div className="px-4 pt-5 pb-4">
-      <h1 className="mb-1 text-2xl font-extrabold">ההתאמות שלי</h1>
-      <p className="mb-4 text-sm text-slate-500">צ׳אט נפתח רק כששני הצדדים הביעו עניין.</p>
+      <h1 className="mb-1 pl-14 text-2xl font-extrabold">ההתאמות שלי</h1>
+      <p className="mb-4 text-sm text-slate-600">צ׳אט נפתח רק כששני הצדדים הביעו עניין.</p>
 
       {matches.length === 0 ? (
         <div className="rounded-3xl bg-white p-8 text-center shadow-sm">
-          <div className="text-5xl">💞</div>
+          <div aria-hidden="true" className="text-5xl">💞</div>
           <p className="mt-3 text-slate-600">עוד אין התאמות הדדיות.</p>
           <Link to="/discover" className="mt-4 inline-block font-bold text-brand-600">
-            לגלות שותפים ←
+            לגלות שותפים <span aria-hidden="true">←</span>
           </Link>
         </div>
       ) : (
@@ -35,9 +35,9 @@ export default function Matches() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 font-bold">
                       {p.name}
-                      {!last && <span className="rounded-full bg-coral-500 px-2 text-[10px] text-white">חדש</span>}
+                      {!last && <span className="rounded-full bg-coral-700 px-2 text-[0.625rem] text-white">חדש</span>}
                     </div>
-                    <div className="truncate text-sm text-slate-500">
+                    <div className="truncate text-sm text-slate-600">
                       {last ? `${last.from === 'me' ? 'את/ה: ' : ''}${last.text}` : 'אמרו שלום 👋'}
                     </div>
                   </div>

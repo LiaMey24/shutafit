@@ -5,6 +5,7 @@ import { buildInsights } from '../matching/insights';
 import { matchScore } from '../matching/score';
 import { getProfile, randomReply, useApp } from '../store/useApp';
 import type { Message } from '../types';
+import { useA11y } from '../a11y/useA11y';
 
 const EMPTY: Message[] = [];
 
@@ -23,7 +24,8 @@ export default function Chat() {
   const insights = useMemo(() => (other ? buildInsights(me, other) : null), [me, other]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const still = useA11y.getState().stopMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    endRef.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'nearest' });
   }, [thread.length, typing]);
 
   if (!other || !isMatch || !insights) return <Navigate to="/matches" replace />;
@@ -50,25 +52,25 @@ export default function Chat() {
   const time = (ts: number) => new Date(ts).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
 
   return (
-    <div className="flex h-dvh flex-col">
-      <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3">
-        <button type="button" onClick={() => navigate('/matches')} className="text-xl text-slate-500" aria-label="חזרה">
-          →
+    <div className="flex h-dvh min-h-[34rem] flex-col">
+      <header className="flex items-center gap-3 border-b border-slate-200 bg-white py-3 pr-4 pl-16">
+        <button type="button" onClick={() => navigate('/matches')} className="px-1 text-xl text-slate-600" aria-label="חזרה להתאמות">
+          <span aria-hidden="true">→</span>
         </button>
         <Link to={`/profile/${id}`} className="flex flex-1 items-center gap-3">
           <Avatar name={other.name} photo={other.photo} id={other.id} className="h-10 w-10" />
           <div>
-            <div className="font-bold">{other.name}</div>
-            <div className="text-xs text-slate-500">{matchScore(me, other).total}% התאמה · לפרופיל</div>
+            <h1 className="font-bold">{other.name}</h1>
+            <div className="text-xs text-slate-600">{matchScore(me, other).total}% התאמה · לפרופיל</div>
           </div>
         </Link>
       </header>
 
       {insights.gaps.length > 0 && (
-        <div className="border-b border-amber-100 bg-amber-50 px-4 py-2.5">
-          <button type="button" onClick={() => setShowGaps(!showGaps)} className="flex w-full items-center justify-between text-sm font-bold text-amber-800">
-            ⚡ כדאי לתאם ציפיות לגבי {insights.gaps.length} נושאים
-            <span>{showGaps ? '▲' : '▼'}</span>
+        <div className="max-h-[40%] shrink-0 overflow-y-auto border-b border-amber-100 bg-amber-50 px-4 py-2.5">
+          <button type="button" aria-expanded={showGaps} onClick={() => setShowGaps(!showGaps)} className="flex w-full items-center justify-between text-sm font-bold text-amber-800">
+            <span aria-hidden="true">⚡</span> כדאי לתאם ציפיות לגבי {insights.gaps.length} נושאים
+            <span aria-hidden="true">{showGaps ? '▲' : '▼'}</span>
           </button>
           {showGaps && (
             <>
@@ -94,9 +96,9 @@ export default function Chat() {
         </div>
       )}
 
-      <div className="flex-1 space-y-2 overflow-y-auto px-4 py-4">
+      <div role="log" aria-label={`שיחה עם ${other.name}`} tabIndex={0} className="min-h-32 flex-1 space-y-2 overflow-y-auto px-4 py-4">
         {thread.length === 0 && (
-          <p className="py-8 text-center text-sm text-slate-400">
+          <p className="py-8 text-center text-sm text-slate-600">
             זו תחילת השיחה שלכם.{' '}
             {insights.gaps.length > 0 ? 'אפשר לפתוח באחד הנושאים למעלה.' : 'אין ביניכם פערים משמעותיים, אז אפשר פשוט להגיד שלום 👋'}
           </p>
@@ -106,15 +108,16 @@ export default function Chat() {
           return (
             <div key={m.id} className={`flex ${mine ? 'justify-start' : 'justify-end'}`}>
               <div className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm ${mine ? 'rounded-br-md bg-brand-500 text-white' : 'rounded-bl-md bg-white text-slate-800 shadow-sm'}`}>
+                <span className="sr-only">{mine ? 'את/ה' : other.name}: </span>
                 {m.text}
-                <div className={`mt-0.5 text-[10px] ${mine ? 'text-white/70' : 'text-slate-400'}`}>{time(m.ts)}</div>
+                <div className={`mt-0.5 text-[0.625rem] ${mine ? 'text-white' : 'text-slate-600'}`}>{time(m.ts)}</div>
               </div>
             </div>
           );
         })}
         {typing && (
           <div className="flex justify-end">
-            <div className="rounded-2xl bg-white px-3.5 py-2 text-sm text-slate-400 shadow-sm">{other.name} מקליד/ה…</div>
+            <div className="rounded-2xl bg-white px-3.5 py-2 text-sm text-slate-600 shadow-sm">{other.name} מקליד/ה…</div>
           </div>
         )}
         <div ref={endRef} />
@@ -124,8 +127,9 @@ export default function Chat() {
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
+          aria-label="כתיבת הודעה"
           placeholder="כתיבת הודעה…"
-          className="flex-1 rounded-full border border-slate-200 bg-slate-50 px-4 py-2.5 outline-none focus:border-brand-400"
+          className="min-w-0 flex-1 rounded-full border border-slate-500 bg-slate-50 px-4 py-2.5 placeholder:text-slate-500 focus:border-brand-600"
         />
         <button type="submit" disabled={!text.trim()} className="rounded-full bg-brand-500 px-5 font-bold text-white disabled:opacity-40">
           שליחה
