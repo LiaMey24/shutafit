@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, Section } from '../components/ui';
 import { AREAS, HABIT_QUESTIONS, HOBBIES, SOCIAL_QUESTION, WEEKENDS, labelOf } from '../data/questions';
 import { useApp } from '../store/useApp';
@@ -27,14 +27,14 @@ export default function MyProfile() {
         <div>
           <h1 className="text-2xl font-extrabold">{me.name}, {me.age}</h1>
           <div className="text-slate-600">{me.occupation}</div>
-          <div className="mt-1 text-xs text-slate-500">{swiped} החלקות · {matchCount} התאמות</div>
+          <div className="mt-1 text-xs text-slate-600">{swiped} החלקות · {matchCount} התאמות</div>
         </div>
       </div>
       {me.bio && <p className="text-sm text-slate-700">{me.bio}</p>}
 
       <Section title="תנאי סף">
         <div className="space-y-1 text-sm">
-          <div>💰 עד ₪{f.maxBudget.toLocaleString('he-IL')} · 📍 {f.areas.map((a) => labelOf(AREAS, a)).join(', ')}</div>
+          <div><span aria-hidden="true">💰 </span>עד ₪{f.maxBudget.toLocaleString('he-IL')} · <span aria-hidden="true">📍 </span>{f.areas.map((a) => labelOf(AREAS, a)).join(', ')}</div>
           <div>{dealBreakers.length ? `🚫 ${dealBreakers.join(' · ')}` : 'אין תנאי סף נוספים'}</div>
         </div>
       </Section>
@@ -79,10 +79,16 @@ export default function MyProfile() {
             navigate('/onboarding');
           }
         }}
-        className="w-full py-2 text-sm text-slate-400 underline"
+        className="w-full py-2 text-sm text-slate-600 underline"
       >
         איפוס נתוני הדמו
       </button>
+
+      <p className="text-center text-sm">
+        <Link to="/accessibility" className="font-medium text-brand-700 underline">
+          הצהרת נגישות
+        </Link>
+      </p>
     </div>
   );
 }
