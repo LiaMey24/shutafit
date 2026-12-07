@@ -18,3 +18,116 @@ body {
     background: radial-gradient(circle at 20% 10%, #e8e4ff, #f1f5f9 60%);
   }
 }
+
+/* ---------- Accessibility (see src/a11y/) ---------- */
+
+/* Visible focus ring for keyboard users everywhere. */
+html :focus-visible {
+  outline: 3px solid #4f31c4 !important;
+  outline-offset: 2px;
+}
+/* Programmatic focus targets (main region, route headings) do not need a ring. */
+#main:focus,
+#main h1[tabindex='-1']:focus {
+  outline: none !important;
+}
+
+/* Reduced motion: OS preference or the "stop animations" setting. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+html.a11y-no-motion *,
+html.a11y-no-motion *::before,
+html.a11y-no-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* Readable font: plain system font with wider letter and word spacing. */
+html.a11y-font,
+html.a11y-font * {
+  font-family: Arial, Tahoma, 'Segoe UI', sans-serif !important;
+  letter-spacing: 0.03em;
+  word-spacing: 0.1em;
+}
+
+/* Highlight links and buttons. */
+/* Highlight links and buttons: a solid black frame and bold text. Button text keeps
+   its own color so it stays readable on colored backgrounds (WCAG 1.4.3); links turn
+   black and underlined, so they are not marked by color alone (WCAG 1.4.1). The
+   focus ring (:focus-visible, !important) still overrides the frame. */
+html.a11y-links a,
+html.a11y-links button,
+html.a11y-links [role='radio'],
+html.a11y-links input,
+html.a11y-links textarea {
+  outline: 3px solid #000;
+  outline-offset: 1px;
+  font-weight: 700 !important;
+}
+html.a11y-links a {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+/* Text links turn black; links styled as filled buttons keep their own text color. */
+html.a11y-links a:not([class*='bg-']) {
+  color: #000 !important;
+}
+/* On the black high-contrast background a black frame would vanish: use white. */
+html.a11y-contrast.a11y-links a,
+html.a11y-contrast.a11y-links button,
+html.a11y-contrast.a11y-links [role='radio'],
+html.a11y-contrast.a11y-links input,
+html.a11y-contrast.a11y-links textarea {
+  outline-color: #fff;
+}
+html.a11y-contrast.a11y-links a {
+  color: #ff0 !important;
+}
+
+/* High contrast: black background, white text, yellow interactive elements. */
+html.a11y-contrast body,
+html.a11y-contrast #root * {
+  background-color: #000 !important;
+  background-image: none !important;
+  color: #fff !important;
+  border-color: #fff !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html.a11y-contrast #root a,
+html.a11y-contrast #root a *,
+html.a11y-contrast #root button,
+html.a11y-contrast #root button * {
+  color: #ff0 !important;
+}
+html.a11y-contrast #root button,
+html.a11y-contrast #root a.rounded-2xl,
+html.a11y-contrast #root input,
+html.a11y-contrast #root textarea {
+  border: 2px solid #ff0 !important;
+}
+html.a11y-contrast #root [aria-pressed='true'],
+html.a11y-contrast #root [aria-pressed='true'] *,
+html.a11y-contrast #root [aria-checked='true'],
+html.a11y-contrast #root [aria-checked='true'] * {
+  background-color: #ff0 !important;
+  color: #000 !important;
+}
+html.a11y-contrast #root .score-ring circle {
+  fill: none;
+}
+html.a11y-contrast #root img {
+  background-color: transparent !important;
+}
+html.a11y-contrast :focus-visible {
+  outline-color: #0ff !important;
+}

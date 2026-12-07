@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useId, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import type { Option } from '../data/questions';
 import type { Gap, Insights } from '../matching/insights';
 
@@ -17,10 +17,11 @@ function hash(s: string) {
   return Math.abs(h);
 }
 
+/** Small avatar. Decorative: every place that shows it also shows the name as text. */
 export function Avatar({ name, photo, id, className = 'h-12 w-12 text-lg' }: { name: string; photo?: string; id: string; className?: string }) {
-  if (photo) return <img src={photo} alt={name} className={`${className} rounded-full object-cover`} />;
+  if (photo) return <img src={photo} alt="" className={`${className} rounded-full object-cover`} />;
   return (
-    <div className={`${className} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-white ${GRADIENTS[hash(id) % GRADIENTS.length]}`}>
+    <div aria-hidden="true" className={`${className} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-white ${GRADIENTS[hash(id) % GRADIENTS.length]}`}>
       {name.slice(0, 1)}
     </div>
   );
@@ -28,9 +29,9 @@ export function Avatar({ name, photo, id, className = 'h-12 w-12 text-lg' }: { n
 
 /** Large hero image for cards: photo or a gradient with the initial. */
 export function Hero({ name, photo, id, className = '' }: { name: string; photo?: string; id: string; className?: string }) {
-  if (photo) return <img src={photo} alt={name} className={`${className} object-cover`} draggable={false} />;
+  if (photo) return <img src={photo} alt={`תמונת הפרופיל של ${name}`} className={`${className} object-cover`} draggable={false} />;
   return (
-    <div className={`${className} flex items-center justify-center bg-gradient-to-br text-8xl font-extrabold text-white/90 ${GRADIENTS[hash(id) % GRADIENTS.length]}`}>
+    <div aria-hidden="true" className={`${className} flex items-center justify-center bg-gradient-to-br text-8xl font-extrabold text-white/90 ${GRADIENTS[hash(id) % GRADIENTS.length]}`}>
       {name.slice(0, 1)}
     </div>
   );
@@ -42,12 +43,19 @@ export function scoreColor(score: number) {
   return '#f59e0b';
 }
 
+/** Text level for a score, so the tier is never conveyed by the ring color alone. */
+export function scoreLevel(score: number) {
+  if (score >= 75) return 'התאמה גבוהה';
+  if (score >= 55) return 'התאמה בינונית';
+  return 'התאמה נמוכה';
+}
+
 export function ScoreRing({ score, size = 64 }: { score: number; size?: number }) {
   const r = size / 2 - 5;
   const c = 2 * Math.PI * r;
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
+    <div role="img" aria-label={`${score}% ${scoreLevel(score)}`} className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg aria-hidden="true" width={size} height={size} className="score-ring -rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="white" stroke="#ece9f8" strokeWidth={5} />
         <circle
           cx={size / 2}
@@ -61,31 +69,94 @@ export function ScoreRing({ score, size = 64 }: { score: number; size?: number }
           strokeDashoffset={c * (1 - score / 100)}
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+      <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center leading-none">
         <span className="font-extrabold text-slate-800" style={{ fontSize: size * 0.28 }}>{score}%</span>
-        {size >= 64 && <span className="mt-0.5 text-[10px] text-slate-500">התאמה</span>}
+        {size >= 64 && <span className="mt-0.5 text-[0.625rem] text-slate-600">התאמה</span>}
       </div>
     </div>
   );
 }
 
-export function ChipSelect({ options, value, onChange, max }: { options: Option[]; value: string[]; onChange: (v: string[]) => void; max?: number }) {
+/** Arrow-key navigation for a custom radiogroup (Down, or Left in RTL = next; Up, or Right in RTL = previous). */
+function radioKeys(e: KeyboardEvent<HTMLElement>, index: number, count: number, select: (i: number) => void) {
+  const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
+  let next: number;
+  switch (e.key) {
+    case 'ArrowDown':
+      next = index + 1;
+      break;
+    case 'ArrowUp':
+      next = index - 1;
+      break;
+    case 'ArrowLeft':
+      next = rtl ? index + 1 : index - 1;
+      break;
+    case 'ArrowRight':
+      next = rtl ? index - 1 : index + 1;
+      break;
+    case 'Home':
+      next = 0;
+      break;
+    case 'End':
+      next = count - 1;
+      break;
+    default:
+      return;
+  }
+  e.preventDefault();
+  next = (next + count) % count;
+  select(next);
+  const group = e.currentTarget.closest('[role="radiogroup"]');
+  group?.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
+}
+
+/**
+ * Chip picker. Multi-select chips are toggle buttons (aria-pressed);
+ * with `single` the chips form a radiogroup.
+ */
+export function ChipSelect({
+  options,
+  value,
+  onChange,
+  max,
+  label,
+  single,
+}: {
+  options: Option[];
+  value: string[];
+  onChange: (v: string[]) => void;
+  max?: number;
+  label: string;
+  single?: boolean;
+}) {
+  const anyOn = options.some((o) => value.includes(o.id));
   return (
-    <div className="flex flex-wrap gap-2">
-      {options.map((o) => {
+    <div role={single ? 'radiogroup' : 'group'} aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((o, i) => {
         const on = value.includes(o.id);
+        const state = single
+          ? {
+              role: 'radio' as const,
+              'aria-checked': on,
+              tabIndex: on || (!anyOn && i === 0) ? 0 : -1,
+              onKeyDown: (e: KeyboardEvent<HTMLElement>) => radioKeys(e, i, options.length, (j) => onChange([options[j].id])),
+            }
+          : { 'aria-pressed': on };
         return (
           <button
             key={o.id}
             type="button"
+            {...state}
             onClick={() => {
-              if (on) onChange(value.filter((x) => x !== o.id));
+              if (single) onChange([o.id]);
+              else if (on) onChange(value.filter((x) => x !== o.id));
               else if (!max || value.length < max) onChange([...value, o.id]);
             }}
             className={`rounded-full border px-3.5 py-1.5 text-sm transition ${
               on ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-brand-200'
             }`}
           >
+            {on && <span aria-hidden="true">✓ </span>}
             {o.label}
           </button>
         );
@@ -95,40 +166,56 @@ export function ChipSelect({ options, value, onChange, max }: { options: Option[
 }
 
 export function ScalePicker({ question, options, value, onChange }: { question: string; options: string[]; value: number; onChange: (v: number) => void }) {
+  const id = useId();
   return (
-    <fieldset className="space-y-2">
-      <legend className="mb-2 font-semibold text-slate-800">{question}</legend>
+    <div role="radiogroup" aria-labelledby={id} className="space-y-2">
+      <div id={id} className="mb-2 font-semibold text-slate-800">{question}</div>
       {options.map((label, i) => {
         const on = value === i + 1;
         return (
           <button
             key={label}
             type="button"
+            role="radio"
+            aria-checked={on}
+            tabIndex={on || (value < 1 && i === 0) ? 0 : -1}
+            onKeyDown={(e) => radioKeys(e, i, options.length, (j) => onChange(j + 1))}
             onClick={() => onChange(i + 1)}
             className={`block w-full rounded-xl border px-4 py-2.5 text-start text-sm transition ${
               on ? 'border-brand-500 bg-brand-50 font-medium text-brand-700' : 'border-slate-200 bg-white text-slate-700 hover:border-brand-200'
             }`}
           >
+            {on && <span aria-hidden="true">✓ </span>}
             {label}
           </button>
         );
       })}
-    </fieldset>
+    </div>
   );
 }
 
 export function YesNo({ label, value, onChange, hint }: { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string }) {
+  const id = useId();
   return (
     <div className="flex items-center justify-between gap-3 py-2.5">
       <div>
-        <div className="text-sm font-medium text-slate-800">{label}</div>
-        {hint && <div className="text-xs text-slate-500">{hint}</div>}
+        <div id={`${id}-l`} className="text-sm font-medium text-slate-800">{label}</div>
+        {hint && <div id={`${id}-h`} className="text-xs text-slate-500">{hint}</div>}
       </div>
-      <div className="flex shrink-0 overflow-hidden rounded-full border border-slate-200 text-sm">
-        {[true, false].map((v) => (
+      <div
+        role="radiogroup"
+        aria-labelledby={`${id}-l`}
+        aria-describedby={hint ? `${id}-h` : undefined}
+        className="flex shrink-0 overflow-hidden rounded-full border border-slate-200 text-sm"
+      >
+        {[true, false].map((v, i) => (
           <button
             key={String(v)}
             type="button"
+            role="radio"
+            aria-checked={value === v}
+            tabIndex={value === v ? 0 : -1}
+            onKeyDown={(e) => radioKeys(e, i, 2, (j) => onChange(j === 0))}
             onClick={() => onChange(v)}
             className={`px-4 py-1.5 ${value === v ? 'bg-brand-500 text-white' : 'bg-white text-slate-600'}`}
           >
@@ -143,7 +230,7 @@ export function YesNo({ label, value, onChange, hint }: { label: string; value: 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm">
-      <h3 className="mb-2 text-sm font-bold text-slate-500">{title}</h3>
+      <h2 className="mb-2 text-sm font-bold text-slate-600">{title}</h2>
       {children}
     </section>
   );
@@ -152,8 +239,9 @@ export function Section({ title, children }: { title: string; children: ReactNod
 export function GapItem({ gap, otherName }: { gap: Gap; otherName: string }) {
   return (
     <li className="flex items-start gap-2 text-sm">
-      <span className="mt-0.5">⚡</span>
+      <span aria-hidden="true" className="mt-0.5">⚡</span>
       <span>
+        <span className="sr-only">פער: </span>
         <b className="font-semibold">{gap.topic}:</b> את/ה „{gap.mine}” · {otherName} „{gap.theirs}”
       </span>
     </li>
@@ -167,11 +255,13 @@ export function InsightsView({ insights, otherName, limit }: { insights: Insight
     <div className="space-y-3">
       {shared.length > 0 && (
         <div>
-          <div className="mb-1 text-xs font-bold text-emerald-700">✓ מה משותף לכם</div>
+          <div className="mb-1 text-xs font-bold text-emerald-700">
+            <span aria-hidden="true">✓ </span>מה משותף לכם
+          </div>
           <ul className="space-y-1">
             {shared.map((s) => (
               <li key={s} className="flex items-start gap-2 text-sm">
-                <span className="mt-0.5 text-emerald-600">●</span>
+                <span aria-hidden="true" className="mt-0.5 text-emerald-600">●</span>
                 <span>{s}</span>
               </li>
             ))}
@@ -180,7 +270,9 @@ export function InsightsView({ insights, otherName, limit }: { insights: Insight
       )}
       {gaps.length > 0 && (
         <div>
-          <div className="mb-1 text-xs font-bold text-amber-700">⚡ נקודות לתיאום ציפיות</div>
+          <div className="mb-1 text-xs font-bold text-amber-700">
+            <span aria-hidden="true">⚡ </span>נקודות לתיאום ציפיות
+          </div>
           <ul className="space-y-1">
             {gaps.map((g) => (
               <GapItem key={g.topic} gap={g} otherName={otherName} />

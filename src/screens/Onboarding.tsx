@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS } from '../data/questions';
 import { useApp } from '../store/useApp';
@@ -6,10 +6,10 @@ import type { Profile } from '../types';
 import { Avatar, ChipSelect, PrimaryButton, ScalePicker, Section, YesNo } from '../components/ui';
 
 const STEPS = [
-  { title: 'נעים להכיר', sub: 'הפרופיל שלך מציג את האדם, לא את הדירה.' },
-  { title: 'תנאי סף', sub: 'מה שלא מתאים כאן, לא יוצג לך בכלל.' },
-  { title: 'הרגלי מגורים', sub: 'תרחישים מהיומיום. אין תשובה נכונה, רק כנה.' },
-  { title: 'אישיות ו-Vibe', sub: 'על מה נדבר בסלון?' },
+  { title: 'נעים להכיר', sub: 'הפרופיל שלך מציג את האדם, לא את הדירה.', hint: 'כדי להמשיך יש למלא שם פרטי וגיל (16–99).' },
+  { title: 'תנאי סף', sub: 'מה שלא מתאים כאן, לא יוצג לך בכלל.', hint: 'כדי להמשיך יש לבחור לפחות אזור אחד.' },
+  { title: 'הרגלי מגורים', sub: 'תרחישים מהיומיום. אין תשובה נכונה, רק כנה.', hint: 'כדי להמשיך יש לענות על כל השאלות.' },
+  { title: 'אישיות ו-Vibe', sub: 'על מה נדבר בסלון?', hint: 'כדי לסיים יש לענות על הסוללה החברתית, לבחור סגנון סופ״ש ולפחות תחביב אחד.' },
 ];
 
 function emptyProfile(): Profile {
@@ -36,7 +36,7 @@ function emptyProfile(): Profile {
   };
 }
 
-const input = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 outline-none focus:border-brand-400';
+const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 placeholder:text-slate-500 focus:border-brand-400';
 
 export default function Onboarding() {
   const existing = useApp((s) => s.me);
@@ -44,6 +44,17 @@ export default function Onboarding() {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Profile>(existing ?? emptyProfile());
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const firstStep = useRef(true);
+
+  // Each step is a new "page": move focus to its heading (the route change itself is handled in src/a11y).
+  useEffect(() => {
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    headingRef.current?.focus();
+  }, [step]);
 
   const setF = (patch: Partial<Profile['filters']>) => setD({ ...d, filters: { ...d.filters, ...patch } });
   const setH = (patch: Partial<Profile['habits']>) => setD({ ...d, habits: { ...d.habits, ...patch } });
@@ -89,34 +100,46 @@ export default function Onboarding() {
       <header className="sticky top-0 z-10 bg-slate-50/95 px-5 pt-5 pb-3 backdrop-blur">
         <div className="mb-4 flex items-center justify-between">
           <span className="text-xl font-extrabold text-brand-600">Shutafit</span>
-          <span className="text-sm text-slate-500">שלב {step + 1} מתוך {STEPS.length}</span>
+          <span role="status" className="text-sm text-slate-600">
+            שלב {step + 1} מתוך {STEPS.length}
+          </span>
         </div>
-        <div className="flex gap-1.5">
+        <div
+          role="progressbar"
+          aria-label="התקדמות בשאלון"
+          aria-valuemin={1}
+          aria-valuemax={STEPS.length}
+          aria-valuenow={step + 1}
+          aria-valuetext={`שלב ${step + 1} מתוך ${STEPS.length}`}
+          className="flex gap-1.5"
+        >
           {STEPS.map((_, i) => (
             <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-brand-500' : 'bg-slate-200'}`} />
           ))}
         </div>
-        <h1 className="mt-4 text-2xl font-extrabold">{STEPS[step].title}</h1>
-        <p className="text-sm text-slate-500">{STEPS[step].sub}</p>
+        <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-2xl font-extrabold">
+          {STEPS[step].title}
+        </h1>
+        <p className="text-sm text-slate-600">{STEPS[step].sub}</p>
       </header>
 
-      <main className="flex-1 space-y-4 px-5 pb-6">
+      <div className="flex-1 space-y-4 px-5 pb-6">
         {step === 0 && (
           <>
             <div className="flex items-center gap-4">
               <Avatar name={d.name || '?'} photo={d.photo} id="me" className="h-20 w-20 text-3xl" />
-              <label className="cursor-pointer rounded-xl border border-dashed border-brand-400 px-4 py-2 text-sm font-medium text-brand-600">
+              <label className="cursor-pointer rounded-xl border border-dashed border-brand-400 px-4 py-2 text-sm font-medium text-brand-600 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-brand-700">
                 {d.photo ? 'החלפת תמונה' : 'הוספת תמונה'}
-                <input type="file" accept="image/*" className="hidden" onChange={onPhoto} />
+                <input type="file" accept="image/*" className="sr-only" onChange={onPhoto} />
               </label>
             </div>
             <label className="block space-y-1">
-              <span className="text-sm font-medium">שם פרטי</span>
-              <input className={input} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
+              <span className="text-sm font-medium">שם פרטי (חובה)</span>
+              <input className={input} required aria-required="true" autoComplete="given-name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
             </label>
             <label className="block space-y-1">
-              <span className="text-sm font-medium">גיל</span>
-              <input className={input} type="number" inputMode="numeric" min={16} max={99} value={d.age || ''} onChange={(e) => setD({ ...d, age: Number(e.target.value) })} />
+              <span className="text-sm font-medium">גיל (חובה, 16–99)</span>
+              <input className={input} type="number" inputMode="numeric" required aria-required="true" min={16} max={99} value={d.age || ''} onChange={(e) => setD({ ...d, age: Number(e.target.value) })} />
             </label>
             <label className="block space-y-1">
               <span className="text-sm font-medium">עיסוק</span>
@@ -137,10 +160,10 @@ export default function Onboarding() {
                   <span className="font-medium">שכר דירה מקסימלי לחודש (לאדם)</span>
                   <b className="text-brand-600">₪{d.filters.maxBudget.toLocaleString('he-IL')}</b>
                 </div>
-                <input type="range" min={1500} max={6000} step={100} value={d.filters.maxBudget} onChange={(e) => setF({ maxBudget: Number(e.target.value) })} className="mt-2 w-full accent-brand-500" />
+                <input type="range" min={1500} max={6000} step={100} value={d.filters.maxBudget} aria-valuetext={`₪${d.filters.maxBudget.toLocaleString('he-IL')}`} onChange={(e) => setF({ maxBudget: Number(e.target.value) })} className="mt-2 w-full accent-brand-500" />
               </label>
-              <div className="mt-3 mb-2 text-sm font-medium">אזורים מבוקשים</div>
-              <ChipSelect options={AREAS} value={d.filters.areas} onChange={(areas) => setF({ areas })} />
+              <div className="mt-3 mb-2 text-sm font-medium">אזורים מבוקשים (לפחות אחד)</div>
+              <ChipSelect label="אזורים מבוקשים (לפחות אחד)" options={AREAS} value={d.filters.areas} onChange={(areas) => setF({ areas })} />
             </Section>
             <Section title="עישון">
               <YesNo label="אני מעשן/ת" value={d.filters.smokes} onChange={(smokes) => setF({ smokes })} />
@@ -176,28 +199,33 @@ export default function Onboarding() {
               <ScalePicker question={SOCIAL_QUESTION.question} options={SOCIAL_QUESTION.options} value={d.personality.socialBattery} onChange={(socialBattery) => setP({ socialBattery })} />
             </Section>
             <Section title="איך נראה סופ״ש טיפוסי?">
-              <ChipSelect options={WEEKENDS} value={[d.personality.weekend]} onChange={(v) => setP({ weekend: (v[v.length - 1] ?? d.personality.weekend) as Profile['personality']['weekend'] })} />
+              <ChipSelect single label="איך נראה סופ״ש טיפוסי?" options={WEEKENDS} value={[d.personality.weekend]} onChange={(v) => setP({ weekend: (v[v.length - 1] ?? d.personality.weekend) as Profile['personality']['weekend'] })} />
             </Section>
             <Section title="תחביבים ופנאי (עד 5)">
-              <ChipSelect options={HOBBIES} value={d.personality.hobbies} max={5} onChange={(hobbies) => setP({ hobbies })} />
+              <ChipSelect label="תחביבים ופנאי (עד 5)" options={HOBBIES} value={d.personality.hobbies} max={5} onChange={(hobbies) => setP({ hobbies })} />
             </Section>
             <Section title="סדרות וסרטים">
-              <ChipSelect options={SHOWS} value={d.personality.shows} onChange={(shows) => setP({ shows })} />
+              <ChipSelect label="סדרות וסרטים" options={SHOWS} value={d.personality.shows} onChange={(shows) => setP({ shows })} />
             </Section>
             <Section title="מה מתנגן ברקע?">
-              <ChipSelect options={MUSIC} value={d.personality.music} onChange={(music) => setP({ music })} />
+              <ChipSelect label="מה מתנגן ברקע?" options={MUSIC} value={d.personality.music} onChange={(music) => setP({ music })} />
             </Section>
           </>
         )}
-      </main>
+      </div>
 
-      <footer className="sticky bottom-0 flex gap-3 bg-slate-50/95 px-5 py-4 backdrop-blur">
+      <footer className="sticky bottom-0 flex flex-wrap gap-3 bg-slate-50/95 px-5 py-4 backdrop-blur">
+        {!valid && (
+          <p id="step-hint" className="w-full text-xs text-slate-600">
+            {STEPS[step].hint}
+          </p>
+        )}
         {step > 0 && (
-          <button type="button" onClick={() => setStep(step - 1)} className="rounded-2xl border border-slate-200 bg-white px-5 py-3 font-medium text-slate-600">
+          <button type="button" onClick={() => setStep(step - 1)} className="rounded-2xl border border-slate-300 bg-white px-5 py-3 font-medium text-slate-700">
             חזרה
           </button>
         )}
-        <PrimaryButton className="flex-1" disabled={!valid} onClick={next}>
+        <PrimaryButton className="flex-1" disabled={!valid} aria-describedby={valid ? undefined : 'step-hint'} onClick={next}>
           {step === STEPS.length - 1 ? (existing ? 'שמירה' : 'בואו נמצא שותפים') : 'המשך'}
         </PrimaryButton>
       </footer>
