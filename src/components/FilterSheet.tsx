@@ -84,7 +84,7 @@ export default function FilterSheet({ filters, onChange, count, onClose }: Props
   return (
     <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label="סינון והתאמת שותפים" className="fixed inset-0 z-50 flex justify-center bg-black/40">
       <div className="mx-auto flex h-full w-full max-w-[430px] flex-col bg-slate-50">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white py-3 ps-14 pe-4">
+        <header className="flex items-center justify-between border-b border-slate-200 bg-white py-3 ps-14 pe-14">
           <div>
             <h2 className="text-lg font-extrabold">סינון והתאמת שותפים</h2>
             <p className="text-xs text-slate-600">{active > 0 ? `${active} מסננים פעילים` : 'אין מסננים פעילים'}</p>
