@@ -78,7 +78,7 @@ export default function Discover() {
 
   return (
     <div className="flex h-[calc(100dvh-58px)] flex-col px-4 pt-4 pb-3">
-      <header className="mb-3 flex items-center justify-between ps-12">
+      <header className="mb-3 flex items-center justify-between ps-12 pe-12">
         <h1 className="text-xl font-extrabold text-brand-600">
           Shutafit<span className="sr-only"> · גילוי שותפים</span>
         </h1>

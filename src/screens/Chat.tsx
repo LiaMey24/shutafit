@@ -64,7 +64,7 @@ export default function Chat() {
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex items-center gap-3 border-b border-slate-200 bg-white py-3 ps-16 pe-4">
+      <header className="flex items-center gap-3 border-b border-slate-200 bg-white py-3 ps-16 pe-14">
         <button type="button" onClick={() => navigate('/matches')} className="px-1 text-xl text-slate-600" aria-label="חזרה להתאמות">
           <span aria-hidden="true">→</span>
         </button>

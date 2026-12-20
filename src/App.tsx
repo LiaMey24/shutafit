@@ -16,6 +16,7 @@ import MyProfile from './screens/MyProfile';
 import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
+import ThemeToggle from './components/ThemeToggle';
 import SplashIcon from './components/SplashIcon';
 
 /** Everything except /login and /accessibility needs a logged-in user (no check when the database is not configured). */
@@ -102,6 +103,7 @@ export default function App() {
           </Routes>
         </main>
         <HomeButton />
+        <ThemeToggle />
       </div>
     </MotionConfig>
   );
