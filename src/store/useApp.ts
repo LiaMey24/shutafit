@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { DEMO_REPLIES, SEED_PROFILES } from '../data/seedProfiles';
 import { passesHardFilters } from '../matching/hardFilters';
 import { matchScore } from '../matching/score';
+import { pushMessage, pushProfile, pushSwipe, type CloudState } from './cloud';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
 /** Free tier: swipes per day (spec §9). */
@@ -18,6 +19,8 @@ interface AppState {
   swipeDay: { date: string; count: number };
   premium: boolean;
 
+  /** Replaces local state with what the database holds for the logged-in user. */
+  hydrate: (c: CloudState) => void;
   saveProfile: (p: Profile) => void;
   /** Records a swipe; returns true when it created a mutual match. */
   swipe: (profileId: string, dir: SwipeDir) => boolean;
@@ -44,7 +47,12 @@ export const useApp = create<AppState>()(
       swipeDay: { date: today(), count: 0 },
       premium: false,
 
-      saveProfile: (p) => set({ me: p }),
+      hydrate: (c) => set({ me: c.me, swipes: c.swipes, matches: c.matches, messages: c.messages }),
+
+      saveProfile: (p) => {
+        set({ me: p });
+        void pushProfile(p);
+      },
 
       swipe: (profileId, dir) => {
         const { me, swipes, matches, swipeDay } = get();
@@ -57,6 +65,7 @@ export const useApp = create<AppState>()(
           swipeDay: { date: day.date, count: day.count + 1 },
           matches: matched ? [{ profileId, createdAt: Date.now() }, ...matches] : matches,
         });
+        void pushSwipe(profileId, dir, matched);
         return matched;
       },
 
@@ -65,6 +74,7 @@ export const useApp = create<AppState>()(
         set((s) => ({
           messages: { ...s.messages, [profileId]: [...(s.messages[profileId] ?? []), msg] },
         }));
+        void pushMessage(profileId, msg);
       },
 
       swipesLeft: () => {

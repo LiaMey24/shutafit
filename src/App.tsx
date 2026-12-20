@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useApp } from './store/useApp';
+import { useAuth } from './auth/useAuth';
 import A11yToolbar from './a11y/A11yToolbar';
 import { SkipLink, useRouteA11y } from './a11y/RouteA11y';
 import { useA11y, useApplyA11y } from './a11y/useA11y';
@@ -11,7 +12,17 @@ import CandidateDetail from './screens/CandidateDetail';
 import Matches from './screens/Matches';
 import Chat from './screens/Chat';
 import MyProfile from './screens/MyProfile';
+import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
+
+/** Everything except /login and /accessibility needs a logged-in user (no check when the database is not configured). */
+function RequireAuth({ children }: { children: ReactNode }) {
+  const status = useAuth((s) => s.status);
+  if (status === 'loading' || status === 'syncing') {
+    return <p role="status" className="p-8 text-center text-slate-700">טוען...</p>;
+  }
+  return status === 'in' ? <>{children}</> : <Navigate to="/login" replace />;
+}
 
 function RequireProfile({ children }: { children: ReactNode }) {
   const me = useApp((s) => s.me);
@@ -61,6 +72,10 @@ export default function App() {
   const me = useApp((s) => s.me);
   const stopAnimations = useA11y((s) => s.stopAnimations);
   useApplyA11y();
+  const initAuth = useAuth((s) => s.init);
+  useEffect(() => {
+    void initAuth();
+  }, [initAuth]);
   useRouteA11y();
   return (
     <MotionConfig reducedMotion={stopAnimations ? 'always' : 'user'}>
@@ -70,13 +85,14 @@ export default function App() {
         <main id="main" tabIndex={-1} className="min-h-full">
           <Routes>
             <Route path="/" element={<Navigate to={me ? '/discover' : '/onboarding'} replace />} />
-            <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
             <Route path="/accessibility" element={<AccessibilityStatement />} />
-            <Route path="/discover" element={<WithNav><Discover /></WithNav>} />
-            <Route path="/profile/:id" element={<RequireProfile><CandidateDetail /></RequireProfile>} />
-            <Route path="/matches" element={<WithNav><Matches /></WithNav>} />
-            <Route path="/chat/:id" element={<RequireProfile><Chat /></RequireProfile>} />
-            <Route path="/me" element={<WithNav><MyProfile /></WithNav>} />
+            <Route path="/discover" element={<RequireAuth><WithNav><Discover /></WithNav></RequireAuth>} />
+            <Route path="/profile/:id" element={<RequireAuth><RequireProfile><CandidateDetail /></RequireProfile></RequireAuth>} />
+            <Route path="/matches" element={<RequireAuth><WithNav><Matches /></WithNav></RequireAuth>} />
+            <Route path="/chat/:id" element={<RequireAuth><RequireProfile><Chat /></RequireProfile></RequireAuth>} />
+            <Route path="/me" element={<RequireAuth><WithNav><MyProfile /></WithNav></RequireAuth>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

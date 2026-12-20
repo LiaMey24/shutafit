@@ -9,6 +9,8 @@ function titleFor(path: string, hasProfile: boolean): string | null {
   switch (section) {
     case 'onboarding':
       return hasProfile ? 'עריכת פרופיל ושאלון' : 'הרשמה ושאלון';
+    case 'login':
+      return 'התחברות והרשמה';
     case 'discover':
       return 'גילוי שותפים';
     case 'profile':
