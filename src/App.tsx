@@ -15,6 +15,7 @@ import Chat from './screens/Chat';
 import MyProfile from './screens/MyProfile';
 import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
+import HomeButton from './components/HomeButton';
 
 /** Everything except /login and /accessibility needs a logged-in user (no check when the database is not configured). */
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -98,6 +99,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
+        <HomeButton />
       </div>
     </MotionConfig>
   );

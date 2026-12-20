@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import SwipeCard, { type SwipeCardHandle } from '../components/SwipeCard';
 import MatchModal from '../components/MatchModal';
 import { PrimaryButton, scoreLevel } from '../components/ui';
@@ -23,6 +24,16 @@ export default function Discover() {
   const [lastDir, setLastDir] = useState<SwipeDir | null>(null);
   const cardRef = useRef<SwipeCardHandle>(null);
   const stateHeading = useRef<HTMLHeadingElement>(null);
+  const { key } = useLocation();
+  const lastKey = useRef(key);
+
+  // Tapping the global Home button while on /discover (new location key) dismisses the match overlay.
+  useEffect(() => {
+    if (lastKey.current === key) return;
+    lastKey.current = key;
+    setMatchedId(null);
+    clearPendingMatch();
+  }, [key, clearPendingMatch]);
 
   const deck = useMemo(() => buildDeck(me, swipes, others), [me, swipes, others]);
   const poolSize = SEED_PROFILES_COUNT + others.length;
@@ -56,7 +67,7 @@ export default function Discover() {
 
   return (
     <div className="flex h-[calc(100dvh-58px)] flex-col px-4 pt-4 pb-3">
-      <header className="mb-3 flex items-center justify-between">
+      <header className="mb-3 flex items-center justify-between ps-12">
         <h1 className="text-xl font-extrabold text-brand-600">
           Shutafit<span className="sr-only"> · גילוי שותפים</span>
         </h1>
