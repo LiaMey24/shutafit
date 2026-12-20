@@ -97,7 +97,14 @@ Project subagents live in `.claude/agents/`.
 
 ## Workflow
 
-`master` is protected. Never push directly to `master` (and do not use the admin bypass). Work on a feature branch, push that branch, and open a pull request into `master` for review and merge.
+`Dev` is the working branch: feature branches start from it and merge back into it. `master` is protected and is updated only by a pull request from `Dev`. Never push directly to `master` or `Dev` (and do not use the admin bypass).
+
+Every new feature goes through these steps in order:
+
+1. **New branch.** Build each feature on its own new branch, created from an up-to-date `origin/Dev`.
+2. **End-to-end and regression tests.** Once the feature is built, test it end-to-end in the running app, and run regression tests to confirm existing flows still work, including `npm test` and `npm run build` in both `frontend/` and `backend/`.
+3. **Security review.** Run Claude's built-in `security-review` skill (`/security-review`) on the branch's changes.
+4. **Pull request.** Only after steps 1–3 have all passed, push the branch and open a pull request into `Dev` on GitHub. If a step fails, fix the problem and repeat the checks first.
 
 Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
 
