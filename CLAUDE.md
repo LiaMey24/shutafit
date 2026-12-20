@@ -80,3 +80,9 @@ UI text is Hebrew, using slash forms for gender (`מחפש/ת`). Keep new string
 - `src/store/sync.ts`: `refreshSocial()` (other users, who liked me, matches) runs on login, when Discover opens, every 15 s and on tab focus; `refreshChat()` polls incoming messages every 3 s while a real-user chat is open (no Realtime). Messages from matched real users are also pulled in the 15 s refresh.
 - A like on a real user is a match when they already liked me (`likedMe`), or when the post-write DB check finds their like; the match is created in `matches` and the MATCH! screen shows (`pendingMatchId` also surfaces matches created from the other side). Demo users keep the simulated like-back and canned replies; real users never get canned replies.
 - DB changes live in `db/migrations/` (`001_initial_schema.sql` documents the existing schema, `002_real_user_deck.sql` tightens the matches INSERT policy: a match with a real user needs their like on record). Apply on Neon branch `dev` only.
+
+## Subagents
+
+Project subagents live in `.claude/agents/`.
+
+- `accessability` (`.claude/agents/accessability.md`): audits and fixes accessibility against WCAG 2.1 AA / IS 5568, with a focus on Hebrew RTL, screen-reader labels, keyboard and focus (including the swipe deck and `MatchModal`), contrast and reduced motion. It works under the Dev workflow (feature branches off `Dev`) and runs `npm run build` and `npm test` after changes.
