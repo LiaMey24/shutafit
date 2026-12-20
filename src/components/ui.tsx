@@ -56,7 +56,7 @@ export function ScoreRing({ score, size = 64 }: { score: number; size?: number }
   return (
     <div role="img" aria-label={`${score}% ${scoreLevel(score)}`} className="relative shrink-0" style={{ width: size, height: size }}>
       <svg aria-hidden="true" width={size} height={size} className="score-ring -rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="white" stroke="#ece9f8" strokeWidth={5} />
+        <circle cx={size / 2} cy={size / 2} r={r} strokeWidth={5} className="fill-white stroke-[#ece9f8] dark:fill-[#1c1f30] dark:stroke-[#3a3f5c]" />
         <circle
           cx={size / 2}
           cy={size / 2}

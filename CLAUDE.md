@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. It is a client-only web app (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion). There is no backend: all state lives in `localStorage`, and the "other users" are 20 hard-coded demo profiles. The UI is **Hebrew, right-to-left** (`<html dir="rtl" lang="he">`), sized for mobile (max width 430px).
+Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. It is a client-only web app (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion). There is no custom backend server. Login and data go to a shared Neon project (Neon Auth + Postgres via the Neon Data API, see "Database and login"); `localStorage` stays as the local cache/fallback, and the "other users" are 20 hard-coded demo profiles (also present in the DB with is_demo=true). The UI is **Hebrew, right-to-left** (`<html dir="rtl" lang="he">`), sized for mobile (max width 430px).
 
 ## Commands
 
@@ -38,7 +38,16 @@ The product spec's "3-layer questionnaire" drives the whole data model and match
 
 A mutual match opens `src/components/MatchModal.tsx`: a full-screen pastel mint overlay (Tailwind `mint-200` background, `mint-700` text) with a large "MATCH!" headline, both avatars, and buttons to open the chat or keep browsing. It is shown from `Discover.tsx` and `CandidateDetail.tsx` when `swipe()` returns true. To test it without onboarding, seed a `me` profile into `localStorage` under `shutafit-v1`.
 
+
+`src/components/HomeButton.tsx` is a global 🏠 button rendered once in `App.tsx`. It is pinned (`fixed`, `z-[60]`, above `MatchModal`) to the top-right of the 430px app column on every route except `/onboarding` and `/login`, and navigates to `/discover`. Screen headers reserve right padding (`ps-12`/`ps-16`) so they don't sit under it; keep that in mind when adding new screens or headers. `Discover.tsx` clears the match overlay when the location key changes, so tapping Home while on `/discover` dismisses it.
 Routing uses `HashRouter` (`src/App.tsx`). Routes other than `/onboarding` and `/accessibility` are wrapped in `RequireProfile`, which redirects to onboarding when there is no `me`. Onboarding also serves as "edit profile" (it starts from the existing `me`).
+
+## Database and login
+
+- Neon project `round-king-23647417`, **branch `dev` only** (never touch `production`). Auth = Neon Auth (managed Better Auth), email+password; passwords are never handled by us. The browser talks to Postgres through the Neon Data API with the user's JWT; **access control is Row Level Security**: every public table has RLS and policies. No DB password or connection string ever goes in the browser or git.
+- Tables (public): `app_users` (id = auth user id, email, display_name, created_at, last_login_at; the login identification table, upserted from the app on each login because triggers on `neon_auth` are not permitted), `profiles` (id = owner_user_id = auth user id for real users; demo rows have is_demo=true), `swipes`, `matches` (profile_a < profile_b), `messages`. Policies use `public.current_uid()` (reads the JWT `sub` claim), not `auth.user_id()` (the `authenticated` role cannot use schema `auth` here).
+- Code: `src/lib/neon.ts` (client), `src/auth/useAuth.ts` (session store: login, sign-up, logout, post-login sync), `src/screens/Login.tsx` (`/login`), `src/store/cloud.ts` (profile/swipe/match/message mapping; writes are queued in order). `useApp` still renders from local state and writes through to the DB; it is hydrated from the DB on login and reset on logout. All routes except `/login` and `/accessibility` need login (`RequireAuth`); with no env vars the app runs offline without login.
+- Setup for teammates: get invited to the Neon org, copy `.env.example` to `.env.local` (untracked) and fill `VITE_NEON_AUTH_URL` and `VITE_NEON_DATA_API_URL` from the Neon console (dev branch), then `npm run dev`. For a new table: run DDL on dev, enable RLS, add policies, and GRANT to `authenticated`.
 
 ## Accessibility
 
@@ -61,8 +70,34 @@ The legally required accessibility statement is `src/screens/AccessibilityStatem
 
 ## Scope
 
-Done (phase 1): onboarding, hard filters, score, shared/friction insights, swipe deck, profile detail, mutual match, chat, and the simulated freemium limit of 10 swipes a day.
+Done (phase 1): onboarding, hard filters, score, shared/friction insights, swipe deck, profile detail, mutual match (full-screen mint "MATCH!" screen), chat, a global Home button, and the simulated freemium limit of 10 swipes a day.
 
 Phase 2, planned and not built: roommate groups and a "house profile" (group compatibility = pairwise scores of all members; a house profile = members' habits averaged, so a candidate gets one score against it). Per the spec, auto-generated ice-breaker sentences, advanced pet profiles, and verification are out of scope.
 
 UI text is Hebrew, using slash forms for gender (`מחפש/ת`). Keep new strings consistent with that.
+
+## Real-user deck, matching and chat
+
+- The deck (`buildDeck` in `src/store/useApp.ts`, pure logic in `src/store/deck.ts` with tests) merges the 20 demo profiles with real users (`profiles` rows with is_demo=false, not me), loaded into the store as `others`. Ids of real users are their auth user ids. `getProfile` looks in demo profiles first, then `others`.
+- `src/store/sync.ts`: `refreshSocial()` (other users, who liked me, matches) runs on login, when Discover opens, every 15 s and on tab focus; `refreshChat()` polls incoming messages every 3 s while a real-user chat is open (no Realtime). Messages from matched real users are also pulled in the 15 s refresh.
+- A like on a real user is a match when they already liked me (`likedMe`), or when the post-write DB check finds their like; the match is created in `matches` and the MATCH! screen shows (`pendingMatchId` also surfaces matches created from the other side). Demo users keep the simulated like-back and canned replies; real users never get canned replies.
+- DB changes live in `db/migrations/` (`001_initial_schema.sql` documents the existing schema, `002_real_user_deck.sql` tightens the matches INSERT policy: a match with a real user needs their like on record). Apply on Neon branch `dev` only.
+
+## Subagents
+
+Project subagents live in `.claude/agents/`.
+
+- `accessability` (`.claude/agents/accessability.md`): audits and fixes accessibility against WCAG 2.1 AA / IS 5568, with a focus on Hebrew RTL, screen-reader labels, keyboard and focus (including the swipe deck and `MatchModal`), contrast and reduced motion. It works under the Dev workflow (feature branches off `Dev`) and runs `npm run build` and `npm test` after changes.
+
+## Workflow
+
+`master` is protected. Never push directly to `master` (and do not use the admin bypass). Work on a feature branch, push that branch, and open a pull request into `master` for review and merge.
+
+Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
+
+## Search, filters, theme, splash
+
+- `src/components/SearchBar.tsx` + `FilterSheet.tsx` (state in `src/store/useFilters.ts`, pure logic and tests in `src/matching/searchFilters.ts`) filter the Discover deck and the Matches list. `Profile.gender` and `Profile.moveIn` are local-only optional fields (no DB column): they are kept across the login sync, and real users without them are hidden when a gender or move-in filter is active.
+- Matches: sort, new/chatting chips, `unmatch` in `useApp`. The DB has no delete policy for matches, so unmatched ids are kept in `unmatched` (persisted) and filtered out of every refresh.
+- `src/components/ThemeToggle.tsx` (top-left) toggles dark mode (`shutafit-theme`, dark palette remapped in `src/index.css`); the Home button is top-right. Screen headers reserve `ps-12`/`pe-12` for them.
+- `SplashIcon.tsx` shows a decorative splash (aria-hidden) for about 1.8 s per page load.

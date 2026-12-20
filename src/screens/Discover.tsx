@@ -1,15 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import SwipeCard, { type SwipeCardHandle } from '../components/SwipeCard';
 import MatchModal from '../components/MatchModal';
 import { PrimaryButton, scoreLevel } from '../components/ui';
-import { SEED_PROFILES } from '../data/seedProfiles';
+import FilterSheet from '../components/FilterSheet';
+import SearchBar from '../components/SearchBar';
+import { isEmptyFilters, matchesSearch } from '../matching/searchFilters';
+import { refreshSocial } from '../store/sync';
+import { useFilters } from '../store/useFilters';
 import { buildDeck, FREE_SWIPES_PER_DAY, getProfile, useApp } from '../store/useApp';
+import { SEED_PROFILES } from '../data/seedProfiles';
 import type { SwipeDir } from '../types';
+
+const SEED_PROFILES_COUNT = SEED_PROFILES.length;
 
 export default function Discover() {
   const me = useApp((s) => s.me)!;
   const swipes = useApp((s) => s.swipes);
   const swipe = useApp((s) => s.swipe);
+  const others = useApp((s) => s.others);
+  const pendingMatchId = useApp((s) => s.pendingMatchId);
+  const clearPendingMatch = useApp((s) => s.clearPendingMatch);
   const left = useApp((s) => s.swipesLeft());
   const premium = useApp((s) => s.premium);
   const setPremium = useApp((s) => s.setPremium);
@@ -17,11 +28,35 @@ export default function Discover() {
   const [lastDir, setLastDir] = useState<SwipeDir | null>(null);
   const cardRef = useRef<SwipeCardHandle>(null);
   const stateHeading = useRef<HTMLHeadingElement>(null);
+  const { key } = useLocation();
+  const lastKey = useRef(key);
 
-  const deck = useMemo(() => buildDeck(me, swipes), [me, swipes]);
-  const filteredOut = SEED_PROFILES.length - Object.keys(swipes).length - deck.length;
+  // Tapping the global Home button while on /discover (new location key) dismisses the match overlay.
+  useEffect(() => {
+    if (lastKey.current === key) return;
+    lastKey.current = key;
+    setMatchedId(null);
+    clearPendingMatch();
+  }, [key, clearPendingMatch]);
+
+  const filters = useFilters((s) => s.filters);
+  const setFilters = useFilters((s) => s.set);
+  const resetFilters = useFilters((s) => s.reset);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  const fullDeck = useMemo(() => buildDeck(me, swipes, others), [me, swipes, others]);
+  const deck = useMemo(() => fullDeck.filter((c) => matchesSearch(c.profile, filters)), [fullDeck, filters]);
+  const searching = !isEmptyFilters(filters);
+  const poolSize = SEED_PROFILES_COUNT + others.length;
+  const filteredOut = Math.max(0, poolSize - Object.keys(swipes).length - fullDeck.length);
   const top = deck[0];
-  const matched = matchedId ? getProfile(matchedId) : undefined;
+  const shownMatchId = matchedId ?? pendingMatchId;
+  const matched = shownMatchId ? getProfile(shownMatchId) : undefined;
+
+  // Fresh list of real users every time Discover opens.
+  useEffect(() => {
+    void refreshSocial();
+  }, []);
   const canSwipe = !!top && left > 0;
 
   // When the like/pass buttons disappear (limit reached or deck empty), keep keyboard focus on the page.
@@ -43,7 +78,7 @@ export default function Discover() {
 
   return (
     <div className="flex h-[calc(100dvh-58px)] flex-col px-4 pt-4 pb-3">
-      <header className="mb-3 flex items-center justify-between">
+      <header className="mb-3 flex items-center justify-between ps-12 pe-12">
         <h1 className="text-xl font-extrabold text-brand-600">
           Shutafit<span className="sr-only"> · גילוי שותפים</span>
         </h1>
@@ -55,6 +90,10 @@ export default function Discover() {
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>
+
+      <div className="mb-3">
+        <SearchBar onOpenFilters={() => setSheetOpen(true)} />
+      </div>
 
       <div className="relative flex-1">
         {left <= 0 ? (
@@ -71,13 +110,27 @@ export default function Discover() {
             {deck[1] && <div aria-hidden="true" className="absolute inset-x-3 top-3 bottom-0 rounded-3xl bg-white/70 shadow" />}
             <SwipeCard key={top.profile.id} ref={cardRef} me={me} profile={top.profile} score={top.score} onSwiped={onSwiped} />
           </>
+        ) : searching && fullDeck.length > 0 ? (
+          <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
+            <div aria-hidden="true" className="text-5xl">🔍</div>
+            <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">אין מועמדים בסינון הזה</h2>
+            <p className="mt-1 text-sm text-slate-600">נסו להרחיב את הסינון או לאפס אותו.</p>
+            <PrimaryButton className="mt-5" onClick={resetFilters}>
+              איפוס סינון
+            </PrimaryButton>
+          </div>
         ) : (
           <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
             <div aria-hidden="true" className="text-5xl">🏁</div>
-            <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">עברת על כל המועמדים</h2>
+            <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">אין עוד מועמדים כרגע</h2>
             <p className="mt-1 text-sm text-slate-600">
               {filteredOut > 0 && `${filteredOut} פרופילים הוסתרו בגלל תנאי הסף שלך. `}
-              אפשר לעדכן תנאי סף בפרופיל.
+              משתמשים חדשים מצטרפים כל הזמן, כדאי לחזור מאוחר יותר. אפשר גם לעדכן תנאי סף בפרופיל.
+            </p>
+            <p className="mt-4">
+              <button type="button" onClick={() => void refreshSocial()} className="rounded-full border border-brand-500 px-4 py-2 text-sm font-bold text-brand-600">
+                רענון הרשימה
+              </button>
             </p>
           </div>
         )}
@@ -104,7 +157,11 @@ export default function Discover() {
         </div>
       )}
 
-      {matched && <MatchModal me={me} other={matched} onClose={() => setMatchedId(null)} />}
+      {sheetOpen && <FilterSheet filters={filters} onChange={setFilters} count={deck.length} onClose={() => setSheetOpen(false)} />}
+      {matched && <MatchModal me={me} other={matched} onClose={() => {
+        setMatchedId(null);
+        clearPendingMatch();
+      }} />}
     </div>
   );
 }

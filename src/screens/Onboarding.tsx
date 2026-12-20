@@ -1,3 +1,4 @@
+import { monthKey, monthLabel } from '../data/moveIn';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS } from '../data/questions';
@@ -98,7 +99,7 @@ export default function Onboarding() {
   return (
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-10 bg-slate-50/95 px-5 pt-5 pb-3 backdrop-blur">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between pl-12">
           <span className="text-xl font-extrabold text-brand-600">Shutafit</span>
           <span role="status" className="text-sm text-slate-600">
             שלב {step + 1} מתוך {STEPS.length}
@@ -140,6 +141,31 @@ export default function Onboarding() {
             <label className="block space-y-1">
               <span className="text-sm font-medium">גיל (חובה, 16–99)</span>
               <input className={input} type="number" inputMode="numeric" required aria-required="true" min={16} max={99} value={d.age || ''} onChange={(e) => setD({ ...d, age: Number(e.target.value) })} />
+            </label>
+            <div className="space-y-1" role="group" aria-label="מגדר">
+              <span aria-hidden="true" className="text-sm font-medium">מגדר</span>
+              <div className="flex gap-2">
+                {([['f', 'אישה'], ['m', 'גבר']] as const).map(([g, label]) => (
+                  <button
+                    key={g}
+                    type="button"
+                    aria-pressed={d.gender === g}
+                    onClick={() => setD({ ...d, gender: d.gender === g ? undefined : g })}
+                    className={`flex-1 rounded-xl border px-3 py-2 text-sm ${d.gender === g ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-200 bg-white'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-sm font-medium">מועד כניסה מבוקש</span>
+              <select className={input} value={d.moveIn ?? ''} onChange={(e) => setD({ ...d, moveIn: e.target.value || undefined })}>
+                <option value="">לא משנה</option>
+                {Array.from({ length: 12 }, (_, i) => monthKey(i)).map((k) => (
+                  <option key={k} value={k}>{monthLabel(k)}</option>
+                ))}
+              </select>
             </label>
             <label className="block space-y-1">
               <span className="text-sm font-medium">עיסוק</span>

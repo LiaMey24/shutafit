@@ -1,0 +1,58 @@
+import { useEffect } from 'react';
+import { useAuth } from '../auth/useAuth';
+import { cloudUser, loadIncoming, loadSocial } from './cloud';
+import { isRealUser, useApp } from './useApp';
+
+/** Refresh interval for other users / likes / matches, and for an open real-user chat. */
+export const SOCIAL_POLL_MS = 15000;
+export const CHAT_POLL_MS = 3000;
+
+let inFlight = false;
+
+/** Reloads other real users, who liked me and my matches from the database. Safe to call often. */
+export async function refreshSocial() {
+  const uid = cloudUser();
+  if (!uid || inFlight) return;
+  inFlight = true;
+  try {
+    useApp.getState().applySocial(await loadSocial(uid));
+    // Pick up messages from matched real users (open chats poll faster on their own).
+    await Promise.all(useApp.getState().matches.map((m) => refreshChat(m.profileId)));
+  } catch (e) {
+    console.warn('[cloud] refresh failed', e);
+  } finally {
+    inFlight = false;
+  }
+}
+
+/** Fetches new messages from one real user and merges them into the thread. */
+export async function refreshChat(profileId: string) {
+  const uid = cloudUser();
+  if (!uid || !isRealUser(profileId)) return;
+  try {
+    useApp.getState().receiveMessages(profileId, await loadIncoming(uid, profileId));
+  } catch (e) {
+    console.warn('[cloud] chat refresh failed', e);
+  }
+}
+
+/** While logged in: refresh now, every SOCIAL_POLL_MS, and when the tab becomes visible again. */
+export function useSocialSync() {
+  const status = useAuth((s) => s.status);
+  const hasUser = useAuth((s) => !!s.user);
+  useEffect(() => {
+    if (status !== 'in' || !hasUser) return;
+    void refreshSocial();
+    const tick = () => {
+      if (document.visibilityState === 'visible') void refreshSocial();
+    };
+    const timer = window.setInterval(tick, SOCIAL_POLL_MS);
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('focus', tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('focus', tick);
+    };
+  }, [status, hasUser]);
+}

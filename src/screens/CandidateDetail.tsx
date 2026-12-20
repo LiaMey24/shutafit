@@ -76,7 +76,7 @@ export default function CandidateDetail() {
     <div className="pb-28">
       <div className="relative h-72">
         <Hero name={other.name} photo={other.photo} id={other.id} className="h-full w-full" />
-        <button type="button" onClick={() => navigate(-1)} className="absolute top-4 start-4 rounded-full bg-white/90 px-3 py-1.5 text-sm font-medium shadow">
+        <button type="button" onClick={() => navigate(-1)} className="absolute top-4 start-16 rounded-full bg-white/90 px-3 py-1.5 text-sm font-medium shadow">
           <span aria-hidden="true">→</span> חזרה
         </button>
         <div className="absolute -bottom-8 end-5 rounded-full bg-white p-1 shadow-lg">
@@ -152,7 +152,7 @@ export default function CandidateDetail() {
         </Section>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[430px] gap-3 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent px-4 pt-6 pb-4">
+      <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[430px] gap-3 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent dark:from-[#12141f] dark:via-[#12141f] px-4 pt-6 pb-4">
         {isMatch ? (
           <Link to={`/chat/${id}`} className="flex-1 rounded-2xl bg-brand-500 py-3 text-center font-bold text-white">
             <span aria-hidden="true">💬 </span>לצ׳אט עם {other.name}
