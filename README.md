@@ -1,13 +1,16 @@
 # Shutafit — MVP prototype
 
-A roommate-matching web app (Hebrew, RTL, mobile-sized). Data stays in your browser (localStorage), with 20 demo profiles.
+A roommate-matching web app (Hebrew, RTL, mobile-sized). `frontend/` is the React app, `backend/` is the API on top of Neon Postgres.
 
 ## Run
+Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env.local`, then in two terminals:
 ```
-npm install
-npm run dev      # http://localhost:5173
-npm test         # matching-engine tests
+cd backend && npm install && npm run dev
 ```
+```
+cd frontend && npm install && npm run dev   # http://localhost:5173
+```
+Without `frontend/.env.local` the app runs offline (localStorage only).
 
 ## What's in v1
 - 4-step onboarding: profile, deal-breakers (layer 1), behavioral habit scenarios (layer 2), personality and vibe (layer 3)

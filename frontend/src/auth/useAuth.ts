@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { cloudConfigured, neon } from '../lib/neon';
+import { auth, cloudConfigured } from '../lib/neon';
 import { loadCloudState, pushProfile, registerLogin, setCloudUser } from '../store/cloud';
 import { useApp } from '../store/useApp';
 
@@ -37,7 +37,7 @@ async function enter(set: (p: Partial<AuthState>) => void, u: AuthUser) {
   set({ user: u, status: 'syncing' });
   setCloudUser(u.id);
   try {
-    await registerLogin(u.id, u.email, u.name);
+    await registerLogin(u.name);
     const cloud = await loadCloudState(u.id);
     const app = useApp.getState();
     if (!cloud.me && app.me) {
@@ -53,7 +53,7 @@ async function enter(set: (p: Partial<AuthState>) => void, u: AuthUser) {
 }
 
 async function currentUser(): Promise<AuthUser | null> {
-  const res = await neon.auth.getSession();
+  const res = await auth.getSession();
   const user = res.data?.user;
   if (!res.data?.session || !user) return null;
   return { id: user.id, email: user.email, name: user.name || user.email.split('@')[0] };
@@ -75,14 +75,14 @@ export const useAuth = create<AuthState>()((set) => ({
   },
 
   signIn: async (email, password) => {
-    await neon.auth.signIn.email({ email, password });
+    await auth.signIn.email({ email, password });
     const u = await currentUser();
     if (!u) throw new Error('invalid credentials');
     await enter(set, u);
   },
 
   signUp: async (name, email, password) => {
-    await neon.auth.signUp.email({ name, email, password });
+    await auth.signUp.email({ name, email, password });
     const u = await currentUser();
     if (!u) throw new Error('sign up failed');
     await enter(set, u);
@@ -90,7 +90,7 @@ export const useAuth = create<AuthState>()((set) => ({
 
   signOut: async () => {
     try {
-      await neon.auth.signOut();
+      await auth.signOut();
     } finally {
       setCloudUser(null);
       useApp.getState().reset();

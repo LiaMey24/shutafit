@@ -4,33 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. The repo has two folders, each its own npm package and its own Railway service:
-
-- `frontend/`: the web app (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion). All `src/...` paths below are under `frontend/`.
-- `backend/`: a thin Node/Express API (`/api/health`, `/api/db`) holding the server-side `DATABASE_URL`. The frontend does **not** go through it; it still talks to Neon directly. See "Deployment (Railway)".
-- `db/migrations/`: shared SQL, applied with the Neon CLI + `backend/scripts/migrate.mjs`.
-
-Login and data go to a shared Neon project (Neon Auth + Postgres via the Neon Data API, see "Database and login"); `localStorage` stays as the local cache/fallback, and the "other users" are 20 hard-coded demo profiles (also present in the DB with is_demo=true). The UI is **Hebrew, right-to-left** (`<html dir="rtl" lang="he">`), sized for mobile (max width 430px).
+Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. The repo has two folders: `frontend/` (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion) and `backend/` (Node + Express + Postgres). Login is Neon Auth; data goes through the backend to Neon (see "Database and login"), `localStorage` stays as the local cache/fallback, and the demo "other users" are 20 hard-coded profiles (also in the DB with is_demo=true). Paths below that start with `src/` are inside `frontend/`. The UI is **Hebrew, right-to-left** (`<html dir="rtl" lang="he">`), sized for mobile (max width 430px).
 
 ## Commands
 
-Frontend (run inside `frontend/`):
+Run inside `frontend/` or `backend/` (each has its own `package.json`):
 
 ```bash
-npm run dev                                  # dev server on http://localhost:5173
-npm run build                                # tsc -b type-check, then vite build
-npm test                                     # vitest run (all tests)
-npx vitest run src/matching/matching.test.ts # one file
-npx vitest run -t "gives 100"                # tests whose name matches
-npm start                                    # serve dist/ on $PORT (what Railway runs)
-```
-
-Backend (run inside `backend/`):
-
-```bash
-npm run dev     # node --watch, reads backend/.env.local (copy from .env.example)
-npm test        # node --test
-npm start       # what Railway runs
+npm run dev       # frontend: http://localhost:5173 · backend: port 3001, needs backend/.env
+npm run build     # type-check and build
+npm test          # vitest
+npm run migrate   # backend only: apply db/migrations to DATABASE_URL
 ```
 
 There is no linter. `npm run build` is the type check (strict mode, `noUnusedLocals`/`noUnusedParameters` on).
@@ -61,25 +45,27 @@ Routing uses `HashRouter` (`src/App.tsx`). Routes other than `/onboarding` and `
 
 ## Database and login
 
-- Neon project `round-king-23647417`, two branches: `dev` (development, the Railway `dev` environment, local work) and `production` (the Railway `production` environment only). Both have Neon Auth, the Data API and migrations 001–004. Do development and schema experiments on `dev`; change `production` only by applying a migration that is already proven on `dev`. Auth = Neon Auth (managed Better Auth), email+password; passwords are never handled by us. The browser talks to Postgres through the Neon Data API with the user's JWT; **access control is Row Level Security**: every public table has RLS and policies. No DB password or connection string ever goes in the browser or git.
-- Tables (public): `app_users` (id = auth user id, email, display_name, created_at, last_login_at; the login identification table, upserted from the app on each login because triggers on `neon_auth` are not permitted), `profiles` (id = owner_user_id = auth user id for real users; demo rows have is_demo=true), `swipes`, `matches` (profile_a < profile_b), `messages`. Policies use `public.current_uid()` (reads the JWT `sub` claim), not `auth.user_id()` (the `authenticated` role cannot use schema `auth` here).
-- Code: `src/lib/neon.ts` (client), `src/auth/useAuth.ts` (session store: login, sign-up, logout, post-login sync), `src/screens/Login.tsx` (`/login`), `src/store/cloud.ts` (profile/swipe/match/message mapping; writes are queued in order). `useApp` still renders from local state and writes through to the DB; it is hydrated from the DB on login and reset on logout. All routes except `/login` and `/accessibility` need login (`RequireAuth`); with no env vars the app runs offline without login.
-- Setup for teammates: get invited to the Neon org, copy `frontend/.env.example` to `frontend/.env.local` (untracked) and fill `VITE_NEON_AUTH_URL` and `VITE_NEON_DATA_API_URL` from the Neon console or `neonctl neon-auth enable` / `neonctl data-api get --branch dev` (dev branch), then `npm run dev` in `frontend/`. For a new table: write a migration (DDL, enable RLS, policies, GRANT to `authenticated`), apply it to dev, then to production, and run `neonctl data-api refresh-schema` on that branch.
+- Neon project `round-king-23647417` (owned by Lia's account; the team's database). Branches `dev` (Railway `dev` environment and local work) and `production` (Railway `production` only). Auth = Neon Auth, email+password, enabled on both branches. Each new site origin must be added with `neonctl neon-auth domain add <url> --project-id round-king-23647417 --branch <branch>`. (PR #13 was first built against a separate project, `snowy-frost-45468642`; that one is not used by the team setup.)
+- `public.schema_migrations` records which files of `backend/db/migrations/` are applied on each branch. 001–003 were applied by hand on `round-king` before the runner existed, so they were registered there as applied; the runner only applies newer files.
+- The browser logs in with Neon Auth and sends the JWT to the backend (`backend/src/routes.ts`). The backend verifies it and runs every query as the `authenticated` role (`backend/src/db.ts`), so **Row Level Security** decides access. No DB password ever goes to the browser or git.
+- Schema changes: add a new file in `backend/db/migrations/` (never edit an applied one), with RLS, policies and GRANTs. It is applied before each backend deploy.
+- Demo profiles live in both `frontend/src/data/seedProfiles.ts` and the database; a new one also needs a migration.
+- Frontend code: `src/lib/neon.ts` (auth client), `src/lib/api.ts` (backend calls), `src/store/cloud.ts` (row mapping, ordered writes). With no `.env.local` the app runs offline without login.
 
-## Deployment (Railway)
+## Deployment
 
-Railway project `shutafit` (created with the Railway CLI, `railway login` needed once per machine). Two environments, each with a `frontend` and a `backend` service from GitHub repo `LiaMey24/shutafit`:
+Railway project `shutafit` in Lia's Railway account (built with the Railway CLI; `railway login` once per machine). Two environments, each with services `frontend` and `backend` from GitHub repo `LiaMey24/shutafit`:
 
 | Environment | Git branch | Neon branch | Frontend | Backend |
 |---|---|---|---|---|
 | `production` | `master` | `production` | https://frontend-production-53a92850.up.railway.app | https://backend-production-e7d0f142.up.railway.app |
 | `dev` | `Dev` | `dev` | https://frontend-dev-6499af8e.up.railway.app | https://backend-dev-202504b5.up.railway.app |
 
-- A push to `master` / `Dev` redeploys that environment. Watch paths (`/frontend/**`, `/backend/**`) mean only the service whose folder changed rebuilds.
-- Service settings (root directory `/frontend` or `/backend`, build/start command, health check `/` or `/api/health`) are set on the Railway service, not in files: Railway rejects `railway.json` now ("Config as Code is deprecated"). The CLI's `environment edit --service-config` did not apply them, so they were set with `railway api` (`serviceInstanceUpdate`); the per-environment branch is set with `deploymentTriggerUpdate`.
-- Variables: frontend `VITE_NEON_AUTH_URL`, `VITE_NEON_DATA_API_URL` (read at build time, so change them and redeploy); backend `DATABASE_URL` (pooled Neon URL, piped from `neonctl cs <branch> --pooled` into `railway variable set DATABASE_URL --stdin`, never printed), `APP_ENV`, `FRONTEND_ORIGIN` (CORS, comma-separated).
-- Each frontend domain is a Neon Auth trusted domain on its branch (`neonctl neon-auth domain add <url> --branch <branch>`). A new or custom domain must be added there too, or login fails.
-- To try a branch on `dev` without merging: `railway up -s <service> -e dev --ci` from the repo root (uploads the working tree; the next push to `Dev` replaces it).
+- A push to `master` / `Dev` redeploys that environment; watch paths (`/frontend/**`, `/backend/**`) rebuild only the service whose folder changed.
+- Settings live on the Railway services, not in files (Railway rejects `railway.json`: "Config as Code is deprecated"). Frontend: root `/frontend`, build `npm run build`, start `npm start`, health check `/`. Backend: root `/backend`, build `npm run build`, pre-deploy `npm run migrate`, start `npm start`, health check `/health`. `railway environment edit --service-config` did not apply them, so they were set with `railway api` (`serviceInstanceUpdate`); the per-environment git branch is set with `deploymentTriggerUpdate`.
+- Variables: frontend `VITE_NEON_AUTH_URL`, `VITE_API_URL` (the backend URL; both read at build time, so redeploy after changing them). Backend `DATABASE_URL` (direct Neon URL, piped from `neonctl cs <branch>` into `railway variable set DATABASE_URL --stdin`, never printed), `NEON_AUTH_URL`, `FRONTEND_ORIGIN` (CORS, comma-separated). Railway sets `PORT`.
+- Each frontend domain is a Neon Auth trusted domain on its branch; add any new domain there too, or login fails.
+- Try the working tree on `dev` without merging: `railway up -s <service> -e dev --ci` from the repo root (the next push to `Dev` replaces it).
 
 ## Accessibility
 
@@ -113,7 +99,7 @@ UI text is Hebrew, using slash forms for gender (`מחפש/ת`). Keep new string
 - The deck (`buildDeck` in `src/store/useApp.ts`, pure logic in `src/store/deck.ts` with tests) merges the 20 demo profiles with real users (`profiles` rows with is_demo=false, not me), loaded into the store as `others`. Ids of real users are their auth user ids. `getProfile` looks in demo profiles first, then `others`.
 - `src/store/sync.ts`: `refreshSocial()` (other users, who liked me, matches) runs on login, when Discover opens, every 15 s and on tab focus; `refreshChat()` polls incoming messages every 3 s while a real-user chat is open (no Realtime). Messages from matched real users are also pulled in the 15 s refresh.
 - A like on a real user is a match when they already liked me (`likedMe`), or when the post-write DB check finds their like; the match is created in `matches` and the MATCH! screen shows (`pendingMatchId` also surfaces matches created from the other side). Demo users keep the simulated like-back and canned replies; real users never get canned replies.
-- DB changes live in `db/migrations/` (`001_initial_schema.sql` documents the existing schema, `002_real_user_deck.sql` tightens the matches INSERT policy: a match with a real user needs their like on record), `003_seed_demo_profiles.sql` (the 20 demo rows, exported from dev by `backend/scripts/export-demo.mjs`), `004_role_grants.sql` (schema/function grants for `authenticated`). Apply with the Neon CLI and the runner, never pasting the URL anywhere: `$env:DATABASE_URL = (neonctl cs <branch> --project-id round-king-23647417 | Select-String '^postgres').Line; node backend/scripts/migrate.mjs db/migrations/00X_....sql; Remove-Item Env:DATABASE_URL`.
+- DB changes live in `backend/db/migrations/` (`000_roles.sql` lets the backend act as `authenticated`, `001_initial_schema.sql` is the base schema, `002_real_user_deck.sql` tightens the matches INSERT policy: a match with a real user needs their like on record, `003_demo_profiles.sql` seeds the demo rows). The backend's pre-deploy step applies new files on each environment's branch.
 
 ## Subagents
 
