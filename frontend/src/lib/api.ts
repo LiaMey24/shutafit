@@ -1,7 +1,7 @@
 import { apiUrl, getToken } from './neon';
 
 /** Calls the backend as the signed-in user. Throws on any non-2xx answer. */
-export async function api<T>(method: 'GET' | 'PUT' | 'POST', path: string, body?: unknown): Promise<T> {
+export async function api<T>(method: 'GET' | 'PUT' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const token = await getToken();
   if (!token) throw new Error('not signed in');
   const res = await fetch(`${apiUrl}/api${path}`, {

@@ -1,0 +1,13 @@
+{
+  "name": "shutafit-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "embedded-postgres": "^17.12.0-beta.19",
+    "tsx": "^4.23.16"
+  }
+}

@@ -19,6 +19,8 @@ function titleFor(path: string, hasProfile: boolean): string | null {
       return 'ההתאמות שלי';
     case 'chat':
       return name ? `צ׳אט עם ${name}` : 'צ׳אט';
+    case 'groups':
+      return id ? 'קבוצה' : 'הקבוצות שלי';
     case 'me':
       return 'הפרופיל שלי';
     case 'accessibility':
