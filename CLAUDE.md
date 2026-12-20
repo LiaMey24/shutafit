@@ -66,6 +66,21 @@ Routing uses `HashRouter` (`src/App.tsx`). Routes other than `/onboarding` and `
 - Code: `src/lib/neon.ts` (client), `src/auth/useAuth.ts` (session store: login, sign-up, logout, post-login sync), `src/screens/Login.tsx` (`/login`), `src/store/cloud.ts` (profile/swipe/match/message mapping; writes are queued in order). `useApp` still renders from local state and writes through to the DB; it is hydrated from the DB on login and reset on logout. All routes except `/login` and `/accessibility` need login (`RequireAuth`); with no env vars the app runs offline without login.
 - Setup for teammates: get invited to the Neon org, copy `frontend/.env.example` to `frontend/.env.local` (untracked) and fill `VITE_NEON_AUTH_URL` and `VITE_NEON_DATA_API_URL` from the Neon console or `neonctl neon-auth enable` / `neonctl data-api get --branch dev` (dev branch), then `npm run dev` in `frontend/`. For a new table: write a migration (DDL, enable RLS, policies, GRANT to `authenticated`), apply it to dev, then to production, and run `neonctl data-api refresh-schema` on that branch.
 
+## Deployment (Railway)
+
+Railway project `shutafit` (created with the Railway CLI, `railway login` needed once per machine). Two environments, each with a `frontend` and a `backend` service from GitHub repo `LiaMey24/shutafit`:
+
+| Environment | Git branch | Neon branch | Frontend | Backend |
+|---|---|---|---|---|
+| `production` | `master` | `production` | https://frontend-production-53a92850.up.railway.app | https://backend-production-e7d0f142.up.railway.app |
+| `dev` | `Dev` | `dev` | https://frontend-dev-6499af8e.up.railway.app | https://backend-dev-202504b5.up.railway.app |
+
+- A push to `master` / `Dev` redeploys that environment. Watch paths (`/frontend/**`, `/backend/**`) mean only the service whose folder changed rebuilds.
+- Service settings (root directory `/frontend` or `/backend`, build/start command, health check `/` or `/api/health`) are set on the Railway service, not in files: Railway rejects `railway.json` now ("Config as Code is deprecated"). The CLI's `environment edit --service-config` did not apply them, so they were set with `railway api` (`serviceInstanceUpdate`); the per-environment branch is set with `deploymentTriggerUpdate`.
+- Variables: frontend `VITE_NEON_AUTH_URL`, `VITE_NEON_DATA_API_URL` (read at build time, so change them and redeploy); backend `DATABASE_URL` (pooled Neon URL, piped from `neonctl cs <branch> --pooled` into `railway variable set DATABASE_URL --stdin`, never printed), `APP_ENV`, `FRONTEND_ORIGIN` (CORS, comma-separated).
+- Each frontend domain is a Neon Auth trusted domain on its branch (`neonctl neon-auth domain add <url> --branch <branch>`). A new or custom domain must be added there too, or login fails.
+- To try a branch on `dev` without merging: `railway up -s <service> -e dev --ci` from the repo root (uploads the working tree; the next push to `Dev` replaces it).
+
 ## Accessibility
 
 The app targets Israeli Standard IS 5568 part 1 (WCAG 2.0 AA, aiming for 2.1 AA), as Israeli accessibility law requires. The layer lives in `src/a11y/`:
