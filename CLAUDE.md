@@ -4,9 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. It is a client-only web app (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion). There is no custom backend server. Login and data go to a shared Neon project (Neon Auth + Postgres via the Neon Data API, see "Database and login"); `localStorage` stays as the local cache/fallback, and the "other users" are 20 hard-coded demo profiles (also present in the DB with is_demo=true). The UI is **Hebrew, right-to-left** (`<html dir="rtl" lang="he">`), sized for mobile (max width 430px).
+Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. The repo has two folders, each its own npm package and its own Railway service:
+
+- `frontend/`: the web app (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion). All `src/...` paths below are under `frontend/`.
+- `backend/`: a thin Node/Express API (`/api/health`, `/api/db`) holding the server-side `DATABASE_URL`. The frontend does **not** go through it; it still talks to Neon directly. See "Deployment (Railway)".
+- `db/migrations/`: shared SQL, applied with the Neon CLI + `backend/scripts/migrate.mjs`.
+
+Login and data go to a shared Neon project (Neon Auth + Postgres via the Neon Data API, see "Database and login"); `localStorage` stays as the local cache/fallback, and the "other users" are 20 hard-coded demo profiles (also present in the DB with is_demo=true). The UI is **Hebrew, right-to-left** (`<html dir="rtl" lang="he">`), sized for mobile (max width 430px).
 
 ## Commands
+
+Frontend (run inside `frontend/`):
 
 ```bash
 npm run dev                                  # dev server on http://localhost:5173
@@ -14,6 +22,15 @@ npm run build                                # tsc -b type-check, then vite buil
 npm test                                     # vitest run (all tests)
 npx vitest run src/matching/matching.test.ts # one file
 npx vitest run -t "gives 100"                # tests whose name matches
+npm start                                    # serve dist/ on $PORT (what Railway runs)
+```
+
+Backend (run inside `backend/`):
+
+```bash
+npm run dev     # node --watch, reads backend/.env.local (copy from .env.example)
+npm test        # node --test
+npm start       # what Railway runs
 ```
 
 There is no linter. `npm run build` is the type check (strict mode, `noUnusedLocals`/`noUnusedParameters` on).
@@ -44,10 +61,10 @@ Routing uses `HashRouter` (`src/App.tsx`). Routes other than `/onboarding` and `
 
 ## Database and login
 
-- Neon project `round-king-23647417`, **branch `dev` only** (never touch `production`). Auth = Neon Auth (managed Better Auth), email+password; passwords are never handled by us. The browser talks to Postgres through the Neon Data API with the user's JWT; **access control is Row Level Security**: every public table has RLS and policies. No DB password or connection string ever goes in the browser or git.
+- Neon project `round-king-23647417`, two branches: `dev` (development, the Railway `dev` environment, local work) and `production` (the Railway `production` environment only). Both have Neon Auth, the Data API and migrations 001–004. Do development and schema experiments on `dev`; change `production` only by applying a migration that is already proven on `dev`. Auth = Neon Auth (managed Better Auth), email+password; passwords are never handled by us. The browser talks to Postgres through the Neon Data API with the user's JWT; **access control is Row Level Security**: every public table has RLS and policies. No DB password or connection string ever goes in the browser or git.
 - Tables (public): `app_users` (id = auth user id, email, display_name, created_at, last_login_at; the login identification table, upserted from the app on each login because triggers on `neon_auth` are not permitted), `profiles` (id = owner_user_id = auth user id for real users; demo rows have is_demo=true), `swipes`, `matches` (profile_a < profile_b), `messages`. Policies use `public.current_uid()` (reads the JWT `sub` claim), not `auth.user_id()` (the `authenticated` role cannot use schema `auth` here).
 - Code: `src/lib/neon.ts` (client), `src/auth/useAuth.ts` (session store: login, sign-up, logout, post-login sync), `src/screens/Login.tsx` (`/login`), `src/store/cloud.ts` (profile/swipe/match/message mapping; writes are queued in order). `useApp` still renders from local state and writes through to the DB; it is hydrated from the DB on login and reset on logout. All routes except `/login` and `/accessibility` need login (`RequireAuth`); with no env vars the app runs offline without login.
-- Setup for teammates: get invited to the Neon org, copy `.env.example` to `.env.local` (untracked) and fill `VITE_NEON_AUTH_URL` and `VITE_NEON_DATA_API_URL` from the Neon console (dev branch), then `npm run dev`. For a new table: run DDL on dev, enable RLS, add policies, and GRANT to `authenticated`.
+- Setup for teammates: get invited to the Neon org, copy `frontend/.env.example` to `frontend/.env.local` (untracked) and fill `VITE_NEON_AUTH_URL` and `VITE_NEON_DATA_API_URL` from the Neon console or `neonctl neon-auth enable` / `neonctl data-api get --branch dev` (dev branch), then `npm run dev` in `frontend/`. For a new table: write a migration (DDL, enable RLS, policies, GRANT to `authenticated`), apply it to dev, then to production, and run `neonctl data-api refresh-schema` on that branch.
 
 ## Accessibility
 
@@ -81,7 +98,7 @@ UI text is Hebrew, using slash forms for gender (`מחפש/ת`). Keep new string
 - The deck (`buildDeck` in `src/store/useApp.ts`, pure logic in `src/store/deck.ts` with tests) merges the 20 demo profiles with real users (`profiles` rows with is_demo=false, not me), loaded into the store as `others`. Ids of real users are their auth user ids. `getProfile` looks in demo profiles first, then `others`.
 - `src/store/sync.ts`: `refreshSocial()` (other users, who liked me, matches) runs on login, when Discover opens, every 15 s and on tab focus; `refreshChat()` polls incoming messages every 3 s while a real-user chat is open (no Realtime). Messages from matched real users are also pulled in the 15 s refresh.
 - A like on a real user is a match when they already liked me (`likedMe`), or when the post-write DB check finds their like; the match is created in `matches` and the MATCH! screen shows (`pendingMatchId` also surfaces matches created from the other side). Demo users keep the simulated like-back and canned replies; real users never get canned replies.
-- DB changes live in `db/migrations/` (`001_initial_schema.sql` documents the existing schema, `002_real_user_deck.sql` tightens the matches INSERT policy: a match with a real user needs their like on record). Apply on Neon branch `dev` only.
+- DB changes live in `db/migrations/` (`001_initial_schema.sql` documents the existing schema, `002_real_user_deck.sql` tightens the matches INSERT policy: a match with a real user needs their like on record), `003_seed_demo_profiles.sql` (the 20 demo rows, exported from dev by `backend/scripts/export-demo.mjs`), `004_role_grants.sql` (schema/function grants for `authenticated`). Apply with the Neon CLI and the runner, never pasting the URL anywhere: `$env:DATABASE_URL = (neonctl cs <branch> --project-id round-king-23647417 | Select-String '^postgres').Line; node backend/scripts/migrate.mjs db/migrations/00X_....sql; Remove-Item Env:DATABASE_URL`.
 
 ## Subagents
 

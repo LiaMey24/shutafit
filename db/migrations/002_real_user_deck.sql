@@ -1,5 +1,5 @@
 -- 002_real_user_deck.sql
--- Applied on Neon project round-king-23647417, branch `dev` ONLY.
+-- Applied on Neon project round-king-23647417, branches `dev` and `production`.
 -- Tightens matches INSERT: a match with a REAL user requires that the other side already liked me
 -- (visible to me through swipes_select_participant). Demo profiles keep the simulated like-back.
 -- Everything else needed for real-user decks (profiles readable by signed-in users, swipes to me
