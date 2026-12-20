@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. It is a client-only web app (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion). There is no backend: all state lives in `localStorage`, and the "other users" are 20 hard-coded demo profiles. The UI is **Hebrew, right-to-left** (`<html dir="rtl" lang="he">`), sized for mobile (max width 430px).
+Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. It is a client-only web app (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion). There is no custom backend server. Login and data go to a shared Neon project (Neon Auth + Postgres via the Neon Data API, see "Database and login"); `localStorage` stays as the local cache/fallback, and the "other users" are 20 hard-coded demo profiles (also present in the DB with is_demo=true). The UI is **Hebrew, right-to-left** (`<html dir="rtl" lang="he">`), sized for mobile (max width 430px).
 
 ## Commands
 
@@ -39,6 +39,13 @@ The product spec's "3-layer questionnaire" drives the whole data model and match
 A mutual match opens `src/components/MatchModal.tsx`: a full-screen pastel mint overlay (Tailwind `mint-200` background, `mint-700` text) with a large "MATCH!" headline, both avatars, and buttons to open the chat or keep browsing. It is shown from `Discover.tsx` and `CandidateDetail.tsx` when `swipe()` returns true. To test it without onboarding, seed a `me` profile into `localStorage` under `shutafit-v1`.
 
 Routing uses `HashRouter` (`src/App.tsx`). Routes other than `/onboarding` and `/accessibility` are wrapped in `RequireProfile`, which redirects to onboarding when there is no `me`. Onboarding also serves as "edit profile" (it starts from the existing `me`).
+
+## Database and login
+
+- Neon project `round-king-23647417`, **branch `dev` only** (never touch `production`). Auth = Neon Auth (managed Better Auth), email+password; passwords are never handled by us. The browser talks to Postgres through the Neon Data API with the user's JWT; **access control is Row Level Security**: every public table has RLS and policies. No DB password or connection string ever goes in the browser or git.
+- Tables (public): `app_users` (id = auth user id, email, display_name, created_at, last_login_at; the login identification table, upserted from the app on each login because triggers on `neon_auth` are not permitted), `profiles` (id = owner_user_id = auth user id for real users; demo rows have is_demo=true), `swipes`, `matches` (profile_a < profile_b), `messages`. Policies use `public.current_uid()` (reads the JWT `sub` claim), not `auth.user_id()` (the `authenticated` role cannot use schema `auth` here).
+- Code: `src/lib/neon.ts` (client), `src/auth/useAuth.ts` (session store: login, sign-up, logout, post-login sync), `src/screens/Login.tsx` (`/login`), `src/store/cloud.ts` (profile/swipe/match/message mapping; writes are queued in order). `useApp` still renders from local state and writes through to the DB; it is hydrated from the DB on login and reset on logout. All routes except `/login` and `/accessibility` need login (`RequireAuth`); with no env vars the app runs offline without login.
+- Setup for teammates: get invited to the Neon org, copy `.env.example` to `.env.local` (untracked) and fill `VITE_NEON_AUTH_URL` and `VITE_NEON_DATA_API_URL` from the Neon console (dev branch), then `npm run dev`. For a new table: run DDL on dev, enable RLS, add policies, and GRANT to `authenticated`.
 
 ## Accessibility
 

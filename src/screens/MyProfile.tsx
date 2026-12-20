@@ -2,6 +2,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, Section } from '../components/ui';
 import { AREAS, HABIT_QUESTIONS, HOBBIES, SOCIAL_QUESTION, WEEKENDS, labelOf } from '../data/questions';
 import { useApp } from '../store/useApp';
+import { cloudConfigured } from '../lib/neon';
+import { useAuth } from '../auth/useAuth';
 
 export default function MyProfile() {
   const navigate = useNavigate();
@@ -11,6 +13,8 @@ export default function MyProfile() {
   const premium = useApp((s) => s.premium);
   const setPremium = useApp((s) => s.setPremium);
   const reset = useApp((s) => s.reset);
+  const email = useAuth((s) => s.user?.email);
+  const signOut = useAuth((s) => s.signOut);
   const f = me.filters;
 
   const dealBreakers = [
@@ -83,6 +87,21 @@ export default function MyProfile() {
       >
         איפוס נתוני הדמו
       </button>
+
+      {cloudConfigured && (
+        <div className="text-center text-sm">
+          <p className="mb-1 text-slate-700">מחובר/ת כ-<bdi dir="ltr">{email}</bdi></p>
+          <button
+            type="button"
+            onClick={() => {
+              void signOut().then(() => navigate('/login'));
+            }}
+            className="w-full rounded-2xl border border-slate-300 bg-white py-3 font-bold text-slate-800"
+          >
+            התנתקות
+          </button>
+        </div>
+      )}
 
       <p className="text-center text-sm">
         <Link to="/accessibility" className="font-medium text-brand-700 underline">
