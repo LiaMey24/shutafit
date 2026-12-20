@@ -3,6 +3,7 @@ import { MotionConfig } from 'framer-motion';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useApp } from './store/useApp';
 import { useAuth } from './auth/useAuth';
+import { useSocialSync } from './store/sync';
 import A11yToolbar from './a11y/A11yToolbar';
 import { SkipLink, useRouteA11y } from './a11y/RouteA11y';
 import { useA11y, useApplyA11y } from './a11y/useA11y';
@@ -77,6 +78,7 @@ export default function App() {
     void initAuth();
   }, [initAuth]);
   useRouteA11y();
+  useSocialSync();
   return (
     <MotionConfig reducedMotion={stopAnimations ? 'always' : 'user'}>
       <div className="mx-auto min-h-full max-w-[430px] bg-slate-50 sm:my-0 sm:shadow-2xl">
