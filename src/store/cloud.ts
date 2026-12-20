@@ -61,9 +61,9 @@ function toRow(p: Profile, userId: string): Row {
   };
 }
 
-function fromRow(r: Row): Profile {
+function fromRow(r: Row, id = 'me'): Profile {
   return {
-    id: 'me',
+    id,
     name: r.name as string,
     age: r.age as number,
     occupation: r.occupation as string,
@@ -111,6 +111,57 @@ export interface CloudState {
   swipes: Record<string, SwipeDir>;
   matches: Match[];
   messages: Record<string, Message[]>;
+  /** Other real (non-demo) users' profiles, ids = their auth user ids. */
+  others: Profile[];
+  /** Ids of users who liked me. */
+  likedMe: string[];
+}
+
+/** Other real users (RLS: any signed-in user can read profiles), who liked me, and my matches. */
+export async function loadSocial(userId: string): Promise<{ others: Profile[]; likedMe: string[]; matches: Match[] }> {
+  const [pr, lk, ma] = await Promise.all([
+    neon.from('profiles').select('*').eq('is_demo', false).neq('id', userId),
+    neon.from('swipes').select('from_profile_id').eq('to_profile_id', userId).eq('direction', 'like'),
+    neon.from('matches').select('profile_a,profile_b,created_at'),
+  ]);
+  const err = pr.error ?? lk.error ?? ma.error;
+  if (err) throw err;
+  return {
+    others: ((pr.data ?? []) as Row[]).map((r) => fromRow(r, r.id as string)),
+    likedMe: ((lk.data ?? []) as Row[]).map((r) => r.from_profile_id as string),
+    matches: ((ma.data ?? []) as Row[]).map((r) => ({
+      profileId: (r.profile_a === userId ? r.profile_b : r.profile_a) as string,
+      createdAt: new Date(r.created_at as string).getTime(),
+    })),
+  };
+}
+
+/** Messages sent to me by one real user (my own messages are already local). */
+export async function loadIncoming(userId: string, fromId: string): Promise<Message[]> {
+  const { data, error } = await neon
+    .from('messages')
+    .select('id,body,sent_at')
+    .eq('sender_id', fromId)
+    .eq('recipient_id', userId)
+    .order('sent_at', { ascending: true });
+  warn('incoming messages', error);
+  return ((data ?? []) as Row[]).map((r) => ({
+    id: r.id as string,
+    from: fromId,
+    text: r.body as string,
+    ts: new Date(r.sent_at as string).getTime(),
+  }));
+}
+
+/** Creates the match row (both sides may try; duplicates are ignored). */
+export function pushMatch(profileId: string) {
+  const uid = cloudUser();
+  if (!uid) return Promise.resolve();
+  return enqueue(async () => {
+    const [profile_a, profile_b] = [uid, profileId].sort();
+    const res = await neon.from('matches').upsert({ profile_a, profile_b }, { onConflict: 'profile_a,profile_b', ignoreDuplicates: true });
+    warn('match upsert', res.error);
+  });
 }
 
 export async function loadCloudState(userId: string): Promise<CloudState> {
@@ -145,7 +196,14 @@ export async function loadCloudState(userId: string): Promise<CloudState> {
     });
   }
 
-  return { me: prof.data ? fromRow(prof.data as Row) : null, swipes, matches, messages };
+  let others: Profile[] = [];
+  let likedMe: string[] = [];
+  try {
+    ({ others, likedMe } = await loadSocial(userId));
+  } catch (e) {
+    warn('load other users', e);
+  }
+  return { me: prof.data ? fromRow(prof.data as Row) : null, swipes, matches, messages, others, likedMe };
 }
 
 export function pushProfile(p: Profile) {
@@ -157,19 +215,38 @@ export function pushProfile(p: Profile) {
   });
 }
 
-export function pushSwipe(profileId: string, dir: SwipeDir, matched: boolean) {
+/**
+ * Writes the swipe. For real users, `checkMutual` re-checks the database after the write
+ * (they may have liked me since the last refresh) and the promise resolves true when that
+ * created a match the UI did not know about yet.
+ */
+export function pushSwipe(profileId: string, dir: SwipeDir, matched: boolean, checkMutual = false): Promise<boolean> {
   const uid = cloudUser();
-  if (!uid) return Promise.resolve();
+  if (!uid) return Promise.resolve(false);
+  let late = false;
   return enqueue(async () => {
   const { error } = await neon
     .from('swipes')
     .upsert({ from_profile_id: uid, to_profile_id: profileId, direction: dir }, { onConflict: 'from_profile_id,to_profile_id' });
   warn('swipe upsert', error);
-  if (error || !matched) return;
+  if (error) return;
+  if (!matched) {
+    if (!checkMutual || dir !== 'like') return;
+    const back = await neon
+      .from('swipes')
+      .select('direction')
+      .eq('from_profile_id', profileId)
+      .eq('to_profile_id', uid)
+      .eq('direction', 'like')
+      .maybeSingle();
+    if (!back.data) return;
+    late = true;
+  }
   const [profile_a, profile_b] = [uid, profileId].sort();
   const res = await neon.from('matches').upsert({ profile_a, profile_b }, { onConflict: 'profile_a,profile_b', ignoreDuplicates: true });
   warn('match upsert', res.error);
-  });
+  if (res.error) late = false;
+  }).then(() => late);
 }
 
 export function pushMessage(profileId: string, msg: Message) {

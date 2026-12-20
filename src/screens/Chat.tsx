@@ -4,7 +4,8 @@ import { useMotionOff } from '../a11y/useA11y';
 import { Avatar, GapItem } from '../components/ui';
 import { buildInsights } from '../matching/insights';
 import { matchScore } from '../matching/score';
-import { getProfile, randomReply, useApp } from '../store/useApp';
+import { getProfile, isRealUser, randomReply, useApp } from '../store/useApp';
+import { CHAT_POLL_MS, refreshChat } from '../store/sync';
 import type { Message } from '../types';
 
 const EMPTY: Message[] = [];
@@ -24,6 +25,15 @@ export default function Chat() {
   const other = getProfile(id);
   const insights = useMemo(() => (other ? buildInsights(me, other) : null), [me, other]);
 
+  // Real users: poll for new messages while the chat is open (no realtime). Demo profiles reply from a canned list.
+  const real = isRealUser(id);
+  useEffect(() => {
+    if (!real || !isMatch) return;
+    void refreshChat(id);
+    const t = window.setInterval(() => void refreshChat(id), CHAT_POLL_MS);
+    return () => window.clearInterval(t);
+  }, [id, real, isMatch]);
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: motionOff ? 'auto' : 'smooth' });
   }, [thread.length, typing, motionOff]);
@@ -36,6 +46,7 @@ export default function Chat() {
     if (!t) return;
     sendMessage(id, t);
     setText('');
+    if (real) return;
     // Demo: the other side replies after a short pause.
     setTyping(true);
     setTimeout(() => {
