@@ -4,16 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. It is a client-only web app (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion). There is no custom backend server. Login and data go to a shared Neon project (Neon Auth + Postgres via the Neon Data API, see "Database and login"); `localStorage` stays as the local cache/fallback, and the "other users" are 20 hard-coded demo profiles (also present in the DB with is_demo=true). The UI is **Hebrew, right-to-left** (`<html dir="rtl" lang="he">`), sized for mobile (max width 430px).
+Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. The repo has two folders: `frontend/` (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion) and `backend/` (Node + Express + Postgres). Login is Neon Auth; data goes through the backend to Neon (see "Database and login"), `localStorage` stays as the local cache/fallback, and the demo "other users" are 20 hard-coded profiles (also in the DB with is_demo=true). Paths below that start with `src/` are inside `frontend/`. The UI is **Hebrew, right-to-left** (`<html dir="rtl" lang="he">`), sized for mobile (max width 430px).
 
 ## Commands
 
+Run inside `frontend/` or `backend/` (each has its own `package.json`):
+
 ```bash
-npm run dev                                  # dev server on http://localhost:5173
-npm run build                                # tsc -b type-check, then vite build
-npm test                                     # vitest run (all tests)
-npx vitest run src/matching/matching.test.ts # one file
-npx vitest run -t "gives 100"                # tests whose name matches
+npm run dev       # frontend: http://localhost:5173 · backend: port 3001, needs backend/.env
+npm run build     # type-check and build
+npm test          # vitest
+npm run migrate   # backend only: apply db/migrations to DATABASE_URL
 ```
 
 There is no linter. `npm run build` is the type check (strict mode, `noUnusedLocals`/`noUnusedParameters` on).
@@ -44,10 +45,15 @@ Routing uses `HashRouter` (`src/App.tsx`). Routes other than `/onboarding` and `
 
 ## Database and login
 
-- Neon project `round-king-23647417`, **branch `dev` only** (never touch `production`). Auth = Neon Auth (managed Better Auth), email+password; passwords are never handled by us. The browser talks to Postgres through the Neon Data API with the user's JWT; **access control is Row Level Security**: every public table has RLS and policies. No DB password or connection string ever goes in the browser or git.
-- Tables (public): `app_users` (id = auth user id, email, display_name, created_at, last_login_at; the login identification table, upserted from the app on each login because triggers on `neon_auth` are not permitted), `profiles` (id = owner_user_id = auth user id for real users; demo rows have is_demo=true), `swipes`, `matches` (profile_a < profile_b), `messages`. Policies use `public.current_uid()` (reads the JWT `sub` claim), not `auth.user_id()` (the `authenticated` role cannot use schema `auth` here).
-- Code: `src/lib/neon.ts` (client), `src/auth/useAuth.ts` (session store: login, sign-up, logout, post-login sync), `src/screens/Login.tsx` (`/login`), `src/store/cloud.ts` (profile/swipe/match/message mapping; writes are queued in order). `useApp` still renders from local state and writes through to the DB; it is hydrated from the DB on login and reset on logout. All routes except `/login` and `/accessibility` need login (`RequireAuth`); with no env vars the app runs offline without login.
-- Setup for teammates: get invited to the Neon org, copy `.env.example` to `.env.local` (untracked) and fill `VITE_NEON_AUTH_URL` and `VITE_NEON_DATA_API_URL` from the Neon console (dev branch), then `npm run dev`. For a new table: run DDL on dev, enable RLS, add policies, and GRANT to `authenticated`.
+- Neon project `shutafit` (`snowy-frost-45468642`), branches `production` and `dev`. Auth = Neon Auth, email+password. Each new site origin must be added with `neon neon-auth domain add`.
+- The browser logs in with Neon Auth and sends the JWT to the backend (`backend/src/routes.ts`). The backend verifies it and runs every query as the `authenticated` role (`backend/src/db.ts`), so **Row Level Security** decides access. No DB password ever goes to the browser or git.
+- Schema changes: add a new file in `backend/db/migrations/` (never edit an applied one), with RLS, policies and GRANTs. It is applied before each backend deploy.
+- Demo profiles live in both `frontend/src/data/seedProfiles.ts` and the database; a new one also needs a migration.
+- Frontend code: `src/lib/neon.ts` (auth client), `src/lib/api.ts` (backend calls), `src/store/cloud.ts` (row mapping, ordered writes). With no `.env.local` the app runs offline without login.
+
+## Deployment
+
+Railway project `shutafit`: environments `production` (git `master`) and `dev` (git `Dev`), each with services `frontend` and `backend` (root directories `/frontend`, `/backend`; build and start settings are saved in Railway). Automatic deploys need the Railway GitHub App installed by the repo owner. Manual deploy from the repo root: `railway up . --path-as-root --service backend --environment dev`.
 
 ## Accessibility
 

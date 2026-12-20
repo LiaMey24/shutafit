@@ -1,6 +1,4 @@
--- 001_initial_schema.sql
--- Documents the schema ALREADY APPLIED on Neon project round-king-23647417, branch `dev`.
--- Reconstructed from the live database (read-only). No secrets. Never run against `production`.
+-- Base schema and Row Level Security policies.
 
 create or replace function public.current_uid() returns text
   language sql stable set search_path to 'public'

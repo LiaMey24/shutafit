@@ -30,7 +30,7 @@ export async function refreshChat(profileId: string) {
   const uid = cloudUser();
   if (!uid || !isRealUser(profileId)) return;
   try {
-    useApp.getState().receiveMessages(profileId, await loadIncoming(uid, profileId));
+    useApp.getState().receiveMessages(profileId, await loadIncoming(profileId));
   } catch (e) {
     console.warn('[cloud] chat refresh failed', e);
   }
