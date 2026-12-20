@@ -16,6 +16,7 @@ import MyProfile from './screens/MyProfile';
 import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
+import SplashIcon from './components/SplashIcon';
 
 /** Everything except /login and /accessibility needs a logged-in user (no check when the database is not configured). */
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -83,6 +84,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={stopAnimations ? 'always' : 'user'}>
       <div className="mx-auto min-h-full max-w-[430px] bg-slate-50 sm:my-0 sm:shadow-2xl">
+        <SplashIcon />
         <SkipLink />
         <A11yToolbar />
         <main id="main" tabIndex={-1} className="min-h-full">
