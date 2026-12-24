@@ -21,8 +21,43 @@ export const LIFESTYLE_LABEL: Record<LifestyleId, MessageKey> = {
   vegan: 'lifestyleNames.vegan',
 };
 
+/** One side of the conditions: five chips, green (required) or red (not for me). Unselected chips are gray. */
+export function ConditionGroup({
+  side,
+  label,
+  stateOf,
+  onToggle,
+  heading = false,
+}: {
+  side: 'required' | 'excluded';
+  label: string;
+  stateOf: (id: ConditionId) => ConditionState;
+  onToggle: (id: ConditionId, side: 'required' | 'excluded') => void;
+  /** Show the ✓ / ✕ heading above the chips (the filter sheet does; onboarding puts it in the section title). */
+  heading?: boolean;
+}) {
+  const { t } = useT();
+  const required = side === 'required';
+  return (
+    <>
+      {heading && (
+        <h4 className={`mb-2 text-sm font-bold ${required ? 'text-ok-800 dark:text-ok-200' : 'text-no-800 dark:text-no-200'}`}>
+          <span aria-hidden="true">{required ? '✓ ' : '✕ '}</span>{label}
+        </h4>
+      )}
+      <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+        {CONDITION_IDS.map((id) => (
+          <Chip key={id} variant={side} selected={stateOf(id) === side} onClick={() => onToggle(id, side)}>
+            {t(CONDITION_LABEL[id])}
+          </Chip>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /**
- * The two condition sections of the approved design, used by onboarding and the Discover filters.
+ * Both condition sections of the approved design (the Discover filters and My Profile use this).
  * Both list the same five conditions; choosing one in a section clears it in the other (the caller
  * decides how, through onToggle), and unselected chips are gray.
  */
@@ -37,26 +72,11 @@ export function ConditionSections({
   requiredLabel: string;
   excludedLabel: string;
 }) {
-  const { t } = useT();
   return (
     <>
-      <h4 className="mb-2 text-sm font-bold text-ok-800 dark:text-ok-200"><span aria-hidden="true">✓ </span>{requiredLabel}</h4>
-      <div role="group" aria-label={requiredLabel} className="flex flex-wrap gap-2">
-        {CONDITION_IDS.map((id) => (
-          <Chip key={id} variant="required" selected={stateOf(id) === 'required'} onClick={() => onToggle(id, 'required')}>
-            {t(CONDITION_LABEL[id])}
-          </Chip>
-        ))}
-      </div>
+      <ConditionGroup side="required" label={requiredLabel} stateOf={stateOf} onToggle={onToggle} heading />
       <hr className="my-3 border-slate-200" />
-      <h4 className="mb-2 text-sm font-bold text-no-800 dark:text-no-200"><span aria-hidden="true">✕ </span>{excludedLabel}</h4>
-      <div role="group" aria-label={excludedLabel} className="flex flex-wrap gap-2">
-        {CONDITION_IDS.map((id) => (
-          <Chip key={id} variant="excluded" selected={stateOf(id) === 'excluded'} onClick={() => onToggle(id, 'excluded')}>
-            {t(CONDITION_LABEL[id])}
-          </Chip>
-        ))}
-      </div>
+      <ConditionGroup side="excluded" label={excludedLabel} stateOf={stateOf} onToggle={onToggle} heading />
     </>
   );
 }

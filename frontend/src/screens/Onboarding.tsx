@@ -8,9 +8,9 @@ import { cloudConfigured } from '../lib/neon';
 import { useT, type Lang } from '../i18n';
 import { habitQuestion, habitTopic, optionLabel } from '../i18n/labels';
 import type { Profile } from '../types';
-import { Avatar, ChipSelect, PrimaryButton, ScalePicker, Section, YesNo } from '../components/ui';
+import { Avatar, ChipSelect, PrimaryButton, ScalePicker, Section } from '../components/ui';
 import { Chip, LanguageSwitch } from '../components/design';
-import { ConditionSections, LifestyleChips } from '../components/ConditionUI';
+import { ConditionGroup, LifestyleChips } from '../components/ConditionUI';
 import { conditionState, lifestyleOf, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
 import LanguagePicker from '../components/LanguagePicker';
 
@@ -261,21 +261,12 @@ export default function Onboarding() {
 
         {step === 2 && (
           <>
-            <Section title={t('onboarding.step3.conditions')}>
+            <Section title={`✓ ${t('onboarding.step3.requiredTitle')}`}>
               <p className="mb-3 text-xs text-slate-600">{t('onboarding.step3.conditionsHint')}</p>
-              <ConditionSections
-                requiredLabel={t('onboarding.step3.required')}
-                excludedLabel={t('onboarding.step3.excluded')}
-                stateOf={(id) => conditionState(d, id)}
-                onToggle={(id, side) => setD((cur) => toggleCondition(cur, id, side))}
-              />
+              <ConditionGroup side="required" label={t('onboarding.step3.requiredTitle')} stateOf={(id) => conditionState(d, id)} onToggle={(id, side) => setD((cur) => toggleCondition(cur, id, side))} />
             </Section>
-            <Section title={t('onboarding.step3.mine')}>
-              <YesNo label={t('onboarding.step3.iSmoke')} value={f.smokes} onChange={(smokes) => setF({ smokes })} />
-              <YesNo label={t('onboarding.step3.iHavePet')} value={f.hasPet} onChange={(hasPet) => setF({ hasPet })} />
-              <YesNo label={t('onboarding.step3.iKeepKosher')} value={f.keepsKosher} onChange={(keepsKosher) => setF({ keepsKosher, kosherIsDealBreaker: keepsKosher && f.kosherIsDealBreaker })} />
-              <YesNo label={t('onboarding.step3.iKeepShabbat')} value={f.keepsShabbat} onChange={(keepsShabbat) => setF({ keepsShabbat, shabbatIsDealBreaker: keepsShabbat && f.shabbatIsDealBreaker })} />
-              <YesNo label={t('onboarding.step3.iHostPartners')} value={d.hostsPartners ?? false} onChange={(hostsPartners) => setD((cur) => ({ ...cur, hostsPartners }))} />
+            <Section title={`✕ ${t('onboarding.step3.excludedTitle')}`}>
+              <ConditionGroup side="excluded" label={t('onboarding.step3.excludedTitle')} stateOf={(id) => conditionState(d, id)} onToggle={(id, side) => setD((cur) => toggleCondition(cur, id, side))} />
             </Section>
             <Section title={t('onboarding.step3.lifestyle')}>
               <p className="mb-3 text-xs text-slate-600">{t('onboarding.step3.lifestyleHint')}</p>
