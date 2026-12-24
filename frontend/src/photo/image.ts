@@ -1,0 +1,87 @@
+import { cropRect, fitWithin, type Crop, type Size } from './cropMath';
+
+/** Side of the saved picture. */
+const OUTPUT_SIDE = 512;
+/** Working copy: enough for a sharp 512px crop at full zoom, small enough for a phone's memory. */
+const WORK_SIDE = 2048;
+const MAX_FILE_MB = 30;
+/** Upper limit for the saved data URL (localStorage holds about 5M characters in total). */
+const MAX_DATA_URL = 160_000;
+
+/** An error whose message is Hebrew text to show the user. */
+export class PhotoError extends Error {}
+
+const UNREADABLE = 'לא הצלחנו לפתוח את התמונה. כדאי לנסות תמונה אחרת, בפורמט JPG או PNG.';
+
+/** A re-encoded, upright, downscaled copy of the chosen photo. Free it with `releaseSource`. */
+export interface PhotoSource extends Size {
+  canvas: HTMLCanvasElement;
+  /** Object URL for the on-screen preview. */
+  url: string;
+}
+
+function newCanvas({ width, height }: Size) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new PhotoError(UNREADABLE);
+  // JPEG has no transparency: without this, transparent PNG areas turn black.
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, width, height);
+  ctx.imageSmoothingQuality = 'high';
+  return { canvas, ctx };
+}
+
+async function toSource(image: CanvasImageSource, natural: Size): Promise<PhotoSource> {
+  if (!natural.width || !natural.height) throw new PhotoError(UNREADABLE);
+  const size = fitWithin(natural, WORK_SIDE);
+  const { canvas, ctx } = newCanvas(size);
+  ctx.drawImage(image, 0, 0, size.width, size.height);
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.9));
+  if (!blob) throw new PhotoError(UNREADABLE);
+  return { canvas, url: URL.createObjectURL(blob), ...size };
+}
+
+export function releaseSource(source: PhotoSource) {
+  URL.revokeObjectURL(source.url);
+  // Safari keeps canvas memory until the canvas is emptied.
+  source.canvas.width = source.canvas.height = 0;
+}
+
+/** Reads a chosen file. <img> applies the EXIF orientation, so the copy is already upright. */
+export async function sourceFromFile(file: File): Promise<PhotoSource> {
+  // Some systems report no type for HEIC; decoding decides for those.
+  if (file.type && !file.type.startsWith('image/')) throw new PhotoError('אפשר לבחור רק קובץ תמונה.');
+  if (file.size > MAX_FILE_MB * 1024 * 1024) throw new PhotoError(`התמונה גדולה מדי. אפשר לבחור תמונה עד ${MAX_FILE_MB}MB.`);
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise<void>((done, fail) => {
+      img.onload = () => done();
+      img.onerror = () => fail(new PhotoError(UNREADABLE));
+      img.src = url;
+    });
+    return await toSource(img, { width: img.naturalWidth, height: img.naturalHeight });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export const sourceFromVideo = (video: HTMLVideoElement) =>
+  toSource(video, { width: video.videoWidth, height: video.videoHeight });
+
+/** The final picture: a square JPEG data URL, without any of the original file's metadata. */
+export function exportCrop(source: PhotoSource, crop: Crop): string {
+  const { x, y, side } = cropRect(crop, source);
+  const out = Math.max(1, Math.min(OUTPUT_SIDE, Math.round(side)));
+  const { canvas, ctx } = newCanvas({ width: out, height: out });
+  ctx.drawImage(source.canvas, x, y, side, side, 0, 0, out, out);
+  let quality = 0.86;
+  let data = canvas.toDataURL('image/jpeg', quality);
+  while (data.length > MAX_DATA_URL && quality > 0.5) {
+    quality -= 0.1;
+    data = canvas.toDataURL('image/jpeg', quality);
+  }
+  return data;
+}
