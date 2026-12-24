@@ -54,6 +54,8 @@ export interface Profile {
   moveIn?: string;
   occupation: string;
   bio: string;
+  /** Spoken languages (ids such as "he", "en", "ru"; see the `languages.*` dictionary keys). Local-only and optional. */
+  languages?: string[];
   /** Data URL of an uploaded photo; avatar falls back to initials. */
   photo?: string;
   filters: HardFilters;

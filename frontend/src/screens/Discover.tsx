@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useT } from '../i18n';
 import SwipeCard, { type SwipeCardHandle } from '../components/SwipeCard';
 import MatchModal from '../components/MatchModal';
-import { PrimaryButton, scoreLevel } from '../components/ui';
+import { PrimaryButton, scoreLevelKey } from '../components/ui';
 import FilterSheet from '../components/FilterSheet';
 import SearchBar from '../components/SearchBar';
 import { isEmptyFilters, matchesSearch } from '../matching/searchFilters';
@@ -74,18 +74,18 @@ export default function Discover() {
 
   // Screen-reader announcement after each swipe and when the daily limit is reached.
   let announcement = '';
-  if (left <= 0) announcement = `נגמרו ההחלקות להיום. בגרסה החינמית יש ${FREE_SWIPES_PER_DAY} החלקות ביום.`;
-  else if (lastDir && top) announcement = `${lastDir === 'like' ? 'סומן: מתאים לי' : 'סומן: לא הפעם'}. הבא/ה בתור: ${top.profile.name}, ${top.score}% ${scoreLevel(top.score)}.`;
-  else if (lastDir && !top) announcement = 'עברת על כל המועמדים.';
+  if (left <= 0) announcement = t('discover.announceLimit', { max: FREE_SWIPES_PER_DAY });
+  else if (lastDir && top) announcement = `${lastDir === 'like' ? t('discover.announceLiked') : t('discover.announcePassed')}. ${t('discover.announceNext', { name: top.profile.name, score: top.score, level: t(scoreLevelKey(top.score)) })}`;
+  else if (lastDir && !top) announcement = t('discover.announceDone');
 
   return (
     <div className="flex h-[calc(100dvh-58px)] flex-col px-4 pt-4 pb-3">
       <header className="mb-3 flex items-center justify-between ps-12 pe-12">
         <h1 className="text-xl font-extrabold text-brand-600">
-          Shutafit<span className="sr-only"> · גילוי שותפים</span>
+          {t('common.appName')}<span className="sr-only"> · {t('discover.title')}</span>
         </h1>
-        <span className="rounded-full bg-white px-3 py-1 text-xs text-slate-600 shadow-sm">
-          {premium ? '⭐ Premium · ללא הגבלה' : `נותרו ${left}/${FREE_SWIPES_PER_DAY} החלקות היום`}
+        <span className="rounded-full border border-brand-200 bg-brand-100 px-3 py-1 text-xs font-medium text-brand-700">
+          {premium ? t('discover.premiumUnlimited') : t('discover.usage', { left, max: FREE_SWIPES_PER_DAY })}
         </span>
       </header>
 
@@ -101,10 +101,10 @@ export default function Discover() {
         {left <= 0 ? (
           <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
             <div aria-hidden="true" className="text-5xl">⭐</div>
-            <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">נגמרו ההחלקות להיום</h2>
-            <p className="mt-1 text-sm text-slate-600">בגרסה החינמית יש {FREE_SWIPES_PER_DAY} החלקות ביום. Premium נותן החלקות ללא הגבלה, בלי פרסומות וחשיפה מוגברת.</p>
+            <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">{t('discover.limitTitle')}</h2>
+            <p className="mt-1 text-sm text-slate-600">{t('discover.limitBody', { max: FREE_SWIPES_PER_DAY })}</p>
             <PrimaryButton className="mt-5" onClick={() => setPremium(true)}>
-              לנסות Premium (הדמיה)
+              {t('discover.tryPremium')}
             </PrimaryButton>
           </div>
         ) : top ? (
@@ -115,23 +115,23 @@ export default function Discover() {
         ) : searching && fullDeck.length > 0 ? (
           <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
             <div aria-hidden="true" className="text-5xl">🔍</div>
-            <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">אין מועמדים בסינון הזה</h2>
-            <p className="mt-1 text-sm text-slate-600">נסו להרחיב את הסינון או לאפס אותו.</p>
+            <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">{t('discover.noResultsTitle')}</h2>
+            <p className="mt-1 text-sm text-slate-600">{t('discover.noResultsBody')}</p>
             <PrimaryButton className="mt-5" onClick={resetFilters}>
-              איפוס סינון
+              {t('discover.resetFilters')}
             </PrimaryButton>
           </div>
         ) : (
           <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
             <div aria-hidden="true" className="text-5xl">🏁</div>
-            <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">אין עוד מועמדים כרגע</h2>
+            <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">{t('discover.emptyTitle')}</h2>
             <p className="mt-1 text-sm text-slate-600">
-              {filteredOut > 0 && `${filteredOut} פרופילים הוסתרו בגלל תנאי הסף שלך. `}
-              משתמשים חדשים מצטרפים כל הזמן, כדאי לחזור מאוחר יותר. אפשר גם לעדכן תנאי סף בפרופיל.
+              {filteredOut > 0 && t('discover.hiddenByFilters', { n: filteredOut })}
+              {t('discover.emptyBody')}
             </p>
             <p className="mt-4">
               <button type="button" onClick={() => void refreshSocial()} className="rounded-full border border-brand-500 px-4 py-2 text-sm font-bold text-brand-600">
-                רענון הרשימה
+                {t('discover.refresh')}
               </button>
             </p>
           </div>
