@@ -13,12 +13,13 @@ import CandidateDetail from './screens/CandidateDetail';
 import Matches from './screens/Matches';
 import Chat from './screens/Chat';
 import MyProfile from './screens/MyProfile';
+import Chats from './screens/Chats';
 import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
 import SplashIcon from './components/SplashIcon';
-import { CompassIcon, HeartIcon, PersonIcon } from './components/icons';
+import { ChatIcon, CompassIcon, HeartIcon, PersonIcon } from './components/icons';
 import { useT } from './i18n';
 import type { ReactElement } from 'react';
 
@@ -39,7 +40,7 @@ function RequireProfile({ children }: { children: ReactNode }) {
 
 /**
  * Bottom navigation (Stitch style: icon + label, the active tab is a soft purple pill).
- * Three tabs for now: the app has no separate Chats list yet (chats open from Matches).
+ * Four tabs as in the Stitch design: Discover, Matches, Chats and My profile.
  */
 function BottomNav() {
   const { t } = useT();
@@ -67,6 +68,7 @@ function BottomNav() {
     <nav aria-label={t('nav.main')} className="sticky bottom-0 z-20 flex gap-1 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur">
       {item('/discover', <CompassIcon />, t('nav.discover'))}
       {item('/matches', <HeartIcon />, t('nav.matches'), unread)}
+      {item('/chats', <ChatIcon />, t('nav.chats'))}
       {item('/me', <PersonIcon />, t('nav.profile'))}
     </nav>
   );
@@ -75,7 +77,7 @@ function BottomNav() {
 function WithNav({ children }: { children: ReactNode }) {
   return (
     <RequireProfile>
-      <div className="flex min-h-full flex-col">
+      <div className="flex min-h-dvh flex-col">
         <div className="flex-1">{children}</div>
         <BottomNav />
       </div>
@@ -108,6 +110,7 @@ export default function App() {
             <Route path="/discover" element={<RequireAuth><WithNav><Discover /></WithNav></RequireAuth>} />
             <Route path="/profile/:id" element={<RequireAuth><RequireProfile><CandidateDetail /></RequireProfile></RequireAuth>} />
             <Route path="/matches" element={<RequireAuth><WithNav><Matches /></WithNav></RequireAuth>} />
+            <Route path="/chats" element={<RequireAuth><WithNav><Chats /></WithNav></RequireAuth>} />
             <Route path="/chat/:id" element={<RequireAuth><RequireProfile><Chat /></RequireProfile></RequireAuth>} />
             <Route path="/me" element={<RequireAuth><WithNav><MyProfile /></WithNav></RequireAuth>} />
             <Route path="*" element={<Navigate to="/" replace />} />

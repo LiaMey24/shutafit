@@ -10,7 +10,7 @@ import { useTheme } from '../store/useTheme';
 
 export default function MyProfile() {
   const navigate = useNavigate();
-  const { t, locale } = useT();
+  const { t, tp, locale } = useT();
   const theme = useTheme((s) => s.theme);
   const toggleTheme = useTheme((s) => s.toggle);
   const me = useApp((s) => s.me)!;
@@ -37,7 +37,7 @@ export default function MyProfile() {
         <div>
           <h1 className="text-2xl font-extrabold">{me.name}, {me.age}</h1>
           <div className="text-slate-600">{me.occupation}</div>
-          <div className="mt-1 text-xs text-slate-600">{t('profile.swipesAndMatches', { swipes: swiped, matches: matchCount })}</div>
+          <div className="mt-1 text-xs text-slate-600">{tp('profile.swipes', swiped)} · {tp('profile.matches', matchCount)}</div>
         </div>
       </div>
       {me.bio && <p className="text-sm text-slate-700">{me.bio}</p>}

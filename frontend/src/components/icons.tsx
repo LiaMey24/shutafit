@@ -17,3 +17,17 @@ export const PersonIcon = (p: SVGProps<SVGSVGElement>) => (
 export const GlobeIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" /></svg>
 );
+export const ChatIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><path d="M4 5h16v11H9l-5 4z" /></svg>
+);
+export const MoreIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)} fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="12" cy="19" r="1.8" /></svg>
+);
+/** Paper-plane send icon pointing to the right; flip it with `rtl:-scale-x-100` where needed. */
+export const SendIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
+);
+/** Arrow pointing right. As a "back" arrow it is right for Hebrew (RTL); add ltr:rotate-180 for English. */
+export const ArrowIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+);

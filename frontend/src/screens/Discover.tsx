@@ -17,7 +17,7 @@ import type { SwipeDir } from '../types';
 const SEED_PROFILES_COUNT = SEED_PROFILES.length;
 
 export default function Discover() {
-  const { t } = useT();
+  const { t, tp } = useT();
   const me = useApp((s) => s.me)!;
   const swipes = useApp((s) => s.swipes);
   const swipe = useApp((s) => s.swipe);
@@ -120,7 +120,7 @@ export default function Discover() {
             <div aria-hidden="true" className="text-5xl">🏁</div>
             <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">{t('discover.emptyTitle')}</h2>
             <p className="mt-1 text-sm text-slate-600">
-              {filteredOut > 0 && t('discover.hiddenByFilters', { n: filteredOut })}
+              {filteredOut > 0 && tp('discover.hiddenByFilters', filteredOut)}
               {t('discover.emptyBody')}
             </p>
             <p className="mt-4">

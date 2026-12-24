@@ -19,6 +19,8 @@ function titleFor(path: string, hasProfile: boolean, lang: Lang): string | null 
       return name ? t('titles.profileOf', { name }) : t('titles.profile');
     case 'matches':
       return t('titles.matches');
+    case 'chats':
+      return t('titles.chats');
     case 'chat':
       return name ? t('titles.chatWith', { name }) : t('titles.chat');
     case 'me':

@@ -86,7 +86,7 @@ function Card({ title, subtitle, section, filters, onChange, isActive, onReset, 
 }
 
 export default function FilterSheet({ filters, onChange, count, onClose }: Props) {
-  const { t, lang, locale } = useT();
+  const { t, tp, lang, locale } = useT();
   const ref = useRef<HTMLDivElement>(null);
   useDialog(ref, onClose);
   const [query, setQuery] = useState('');
@@ -132,7 +132,7 @@ export default function FilterSheet({ filters, onChange, count, onClose }: Props
         <header className="flex items-center justify-between border-b border-slate-200 bg-white py-3 ps-14 pe-14">
           <div>
             <h2 className="text-xl font-extrabold">{t('filters.title')}</h2>
-            <p className="text-xs text-slate-600">{active > 0 ? t('filters.activeCount', { n: active }) : t('filters.noneActive')}</p>
+            <p className="text-xs text-slate-600">{active > 0 ? tp('filters.activeCount', active) : t('filters.noneActive')}</p>
           </div>
           <button type="button" onClick={onClose} aria-label={t('filters.close')} className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-lg">
             <span aria-hidden="true">✕</span>

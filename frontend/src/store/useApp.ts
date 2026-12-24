@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { DEMO_REPLIES, SEED_PROFILES } from '../data/seedProfiles';
+import { SEED_PROFILES } from '../data/seedProfiles';
+import { translate, type Lang, type MessageKey } from '../i18n';
 import { matchScore } from '../matching/score';
 import { cloudUser, pushMatch, pushMessage, pushProfile, pushSwipe, type CloudState } from './cloud';
 import { buildDeckFrom, isMutualLike, mergeMatches, mergeMessages, mergePool, missingMatches, type Candidate } from './deck';
@@ -175,9 +176,8 @@ export function isRealUser(id: string): boolean {
   return !SEED_PROFILES.some((p) => p.id === id);
 }
 
-const GAP_REPLY = 'ראיתי שיש לנו כמה נקודות לתאם, בוא/י נדבר עליהן בכנות';
-
-export function randomReply(hasGaps: boolean): string {
-  const pool = hasGaps ? [...DEMO_REPLIES, GAP_REPLY] : DEMO_REPLIES;
-  return pool[Math.floor(Math.random() * pool.length)];
+/** Demo auto-replies, in the language the user is using when they send the message. */
+export function randomReply(hasGaps: boolean, lang: Lang = 'he'): string {
+  const keys: MessageKey[] = ['demo.reply1', 'demo.reply2', 'demo.reply3', 'demo.reply4', ...(hasGaps ? (['demo.gapReply'] as MessageKey[]) : [])];
+  return translate(lang, keys[Math.floor(Math.random() * keys.length)]);
 }

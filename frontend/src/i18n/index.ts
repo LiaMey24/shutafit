@@ -14,6 +14,9 @@ const DICTS: Record<Lang, Messages> = { he, en };
 export const dirOf = (lang: Lang): Dir => (lang === 'he' ? 'rtl' : 'ltr');
 export const localeOf = (lang: Lang): string => (lang === 'he' ? 'he-IL' : 'en-IL');
 
+/** Base names of plural groups: a group `x` has the keys `xOne`, optionally `xTwo`, and `xOther`. */
+export type PluralBase = MessageKey extends infer K ? (K extends `${infer B}Other` ? B : never) : never;
+
 function lookup(dict: Messages, key: string): string | undefined {
   let cur: unknown = dict;
   for (const part of key.split('.')) {
@@ -28,6 +31,17 @@ export function translate(lang: Lang, key: MessageKey, params?: Record<string, s
   const raw = lookup(DICTS[lang], key) ?? lookup(he, key) ?? key;
   if (!params) return raw;
   return raw.replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name]) : m));
+}
+
+/**
+ * Plural-aware translate. Picks `<base>One`, `<base>Two` (Hebrew dual) or `<base>Other` using the
+ * language's CLDR plural rules (Intl.PluralRules); `{n}` is filled in automatically.
+ */
+export function translatePlural(lang: Lang, base: PluralBase, n: number, params: Record<string, string | number> = {}): string {
+  const rule = new Intl.PluralRules(lang === 'he' ? 'he-IL' : 'en').select(n);
+  const suffix = rule === 'one' ? 'One' : rule === 'two' ? 'Two' : 'Other';
+  const key = (lookup(DICTS[lang], `${base}${suffix}`) !== undefined ? `${base}${suffix}` : `${base}Other`) as MessageKey;
+  return translate(lang, key, { n, ...params });
 }
 
 export function isLang(v: unknown): v is Lang {
@@ -77,5 +91,6 @@ applyLang(useLang.getState().lang);
 export function useT() {
   const lang = useLang((s) => s.lang);
   const t = useCallback((key: MessageKey, params?: Record<string, string | number>) => translate(lang, key, params), [lang]);
-  return { t, lang, dir: dirOf(lang), locale: localeOf(lang) };
+  const tp = useCallback((base: PluralBase, n: number, params?: Record<string, string | number>) => translatePlural(lang, base, n, params), [lang]);
+  return { t, tp, lang, dir: dirOf(lang), locale: localeOf(lang) };
 }

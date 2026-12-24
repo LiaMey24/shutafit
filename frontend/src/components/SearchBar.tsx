@@ -4,7 +4,7 @@ import { useT } from '../i18n';
 
 /** Text search plus a button that opens the filter sheet. */
 export default function SearchBar({ onOpenFilters }: { onOpenFilters: () => void }) {
-  const { t } = useT();
+  const { t, tp } = useT();
   const filters = useFilters((s) => s.filters);
   const setFilters = useFilters((s) => s.set);
   const count = activeFilterCount(filters);
@@ -24,7 +24,7 @@ export default function SearchBar({ onOpenFilters }: { onOpenFilters: () => void
         className={`relative rounded-xl px-3 py-2 text-sm font-semibold shadow-sm ${count ? 'bg-brand-600 text-white' : 'bg-white text-slate-700'}`}
       >
         <span aria-hidden="true">⚙️</span> {t('search.filters')}
-        {count > 0 && <span className="sr-only">{t('search.activeFilters', { n: count })}</span>}
+        {count > 0 && <span className="sr-only">{tp('search.activeFilters', count)}</span>}
         {count > 0 && (
           <span aria-hidden="true" className="absolute -top-1.5 -start-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-coral-700 px-1 text-[11px] font-bold text-white">
             {count}
