@@ -1,16 +1,18 @@
 import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useT, type MessageKey } from '../i18n';
 import { TEXT_SCALES, useA11y, type A11yToggle } from './useA11y';
 import { useDialog } from './useDialog';
 
-const TOGGLES: { key: A11yToggle; label: string; hint: string }[] = [
-  { key: 'highContrast', label: 'ניגודיות גבוהה', hint: 'רקע כהה וטקסט בהיר' },
-  { key: 'highlightLinks', label: 'הדגשת קישורים וכפתורים', hint: 'מסגרת שחורה וטקסט מודגש לכל רכיב לחיץ' },
-  { key: 'readableFont', label: 'גופן קריא', hint: 'גופן פשוט עם ריווח רחב יותר' },
-  { key: 'stopAnimations', label: 'עצירת אנימציות', hint: 'ביטול תנועה ומעברים' },
+const TOGGLES: { key: A11yToggle; label: MessageKey; hint: MessageKey }[] = [
+  { key: 'highContrast', label: 'a11y.highContrast', hint: 'a11y.highContrastHint' },
+  { key: 'highlightLinks', label: 'a11y.highlightLinks', hint: 'a11y.highlightLinksHint' },
+  { key: 'readableFont', label: 'a11y.readableFont', hint: 'a11y.readableFontHint' },
+  { key: 'stopAnimations', label: 'a11y.stopAnimations', hint: 'a11y.stopAnimationsHint' },
 ];
 
 function ToggleRow({ k, label, hint }: { k: A11yToggle; label: string; hint: string }) {
+  const { t } = useT();
   const on = useA11y((s) => s[k]);
   const toggle = useA11y((s) => s.toggle);
   const hintId = useId();
@@ -31,13 +33,14 @@ function ToggleRow({ k, label, hint }: { k: A11yToggle; label: string; hint: str
             {hint}
           </span>
         </span>
-        <span className="shrink-0 text-sm font-bold">{on ? '✓ פעיל' : 'כבוי'}</span>
+        <span className="shrink-0 text-sm font-bold">{on ? t('a11y.on') : t('a11y.off')}</span>
       </button>
     </li>
   );
 }
 
 function A11yDialog({ onClose }: { onClose: () => void }) {
+  const { t, lang } = useT();
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const textScale = useA11y((s) => s.textScale);
@@ -58,16 +61,16 @@ function A11yDialog({ onClose }: { onClose: () => void }) {
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 id={titleId} className="text-xl font-extrabold text-slate-900">
-            תפריט נגישות
+            {t('a11y.menu')}
           </h2>
-          <button type="button" onClick={onClose} aria-label="סגירת תפריט הנגישות" className="rounded-full px-3 py-1 text-xl text-slate-600">
+          <button type="button" onClick={onClose} aria-label={t('a11y.close')} className="rounded-full px-3 py-1 text-xl text-slate-600">
             <span aria-hidden="true">✕</span>
           </button>
         </div>
 
         <section aria-labelledby={`${titleId}-size`} className="mb-4">
           <h3 id={`${titleId}-size`} className="mb-2 text-sm font-bold text-slate-600">
-            גודל טקסט
+            {t('a11y.textSize')}
           </h3>
           <div className="flex items-center gap-3">
             <button
@@ -76,8 +79,8 @@ function A11yDialog({ onClose }: { onClose: () => void }) {
               disabled={textScale <= TEXT_SCALES[0]}
               className="rounded-xl border-2 border-slate-200 px-4 py-2 font-bold disabled:opacity-40"
             >
-              <span aria-hidden="true">א-</span>
-              <span className="sr-only">הקטנת טקסט</span>
+              <span aria-hidden="true">{lang === 'he' ? 'א' : 'A'}-</span>
+              <span className="sr-only">{t('a11y.smaller')}</span>
             </button>
             <output aria-live="polite" className="flex-1 text-center font-bold">
               {textScale}%
@@ -88,24 +91,24 @@ function A11yDialog({ onClose }: { onClose: () => void }) {
               disabled={textScale >= TEXT_SCALES[TEXT_SCALES.length - 1]}
               className="rounded-xl border-2 border-slate-200 px-4 py-2 font-bold disabled:opacity-40"
             >
-              <span aria-hidden="true">א+</span>
-              <span className="sr-only">הגדלת טקסט</span>
+              <span aria-hidden="true">{lang === 'he' ? 'א' : 'A'}+</span>
+              <span className="sr-only">{t('a11y.larger')}</span>
             </button>
           </div>
         </section>
 
         <ul className="space-y-2">
-          {TOGGLES.map((t) => (
-            <ToggleRow key={t.key} k={t.key} label={t.label} hint={t.hint} />
+          {TOGGLES.map((x) => (
+            <ToggleRow key={x.key} k={x.key} label={t(x.label)} hint={t(x.hint)} />
           ))}
         </ul>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <button type="button" onClick={reset} className="rounded-xl border-2 border-slate-200 px-4 py-2 text-sm font-medium text-slate-700">
-            איפוס הגדרות נגישות
+            {t('a11y.reset')}
           </button>
           <Link to="/accessibility" onClick={onClose} className="text-sm font-bold text-brand-700 underline">
-            להצהרת הנגישות
+            {t('a11y.statement')}
           </Link>
         </div>
       </div>
@@ -115,6 +118,7 @@ function A11yDialog({ onClose }: { onClose: () => void }) {
 
 /** Floating accessibility button, shown on every screen, and its settings dialog. */
 export default function A11yToolbar() {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -122,7 +126,7 @@ export default function A11yToolbar() {
       <div className="pointer-events-none fixed inset-x-0 top-[42%] z-40 mx-auto max-w-[430px]">
         <button
           type="button"
-          aria-label="תפריט נגישות"
+          aria-label={t('a11y.menu')}
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen(true)}

@@ -30,7 +30,8 @@ export function Avatar({ name, photo, id, className = 'h-12 w-12 text-lg' }: { n
 
 /** Large hero image for cards: photo or a gradient with the initial. */
 export function Hero({ name, photo, id, className = '', alt }: { name: string; photo?: string; id: string; className?: string; alt?: string }) {
-  if (photo) return <img src={photo} alt={alt ?? `תמונת הפרופיל של ${name}`} className={`${className} object-cover`} draggable={false} />;
+  const { t } = useT();
+  if (photo) return <img src={photo} alt={alt ?? t('card.photoAlt', { name })} className={`${className} object-cover`} draggable={false} />;
   return (
     <div aria-hidden="true" className={`${className} flex items-center justify-center bg-gradient-to-br text-8xl font-extrabold text-white/90 ${GRADIENTS[hash(id) % GRADIENTS.length]}`}>
       {name.slice(0, 1)}
@@ -49,13 +50,6 @@ export function scoreLevelKey(score: number): MessageKey {
   if (score >= 75) return 'score.high';
   if (score >= 55) return 'score.mid';
   return 'score.low';
-}
-
-/** Hebrew text level (kept for screens that are not translated yet). */
-export function scoreLevel(score: number) {
-  if (score >= 75) return 'התאמה גבוהה';
-  if (score >= 55) return 'התאמה בינונית';
-  return 'התאמה נמוכה';
 }
 
 export function ScoreRing({ score, size = 64 }: { score: number; size?: number }) {
@@ -247,18 +241,20 @@ export function Section({ title, children }: { title: string; children: ReactNod
 }
 
 export function GapItem({ gap, otherName }: { gap: Gap; otherName: string }) {
+  const { t } = useT();
   return (
     <li className="flex items-start gap-2 text-sm">
       <span aria-hidden="true" className="mt-0.5">⚡</span>
       <span>
-        <span className="sr-only">פער: </span>
-        <b className="font-semibold">{gap.topic}:</b> את/ה „{gap.mine}” · {otherName} „{gap.theirs}”
+        <span className="sr-only">{t('insightsView.gapSr')}</span>
+        <b className="font-semibold">{gap.topic}:</b> {t('insightsView.gapLine', { mine: gap.mine, name: otherName, theirs: gap.theirs })}
       </span>
     </li>
   );
 }
 
 export function InsightsView({ insights, otherName, limit }: { insights: Insights; otherName: string; limit?: { shared: number; gaps: number } }) {
+  const { t } = useT();
   const shared = limit ? insights.shared.slice(0, limit.shared) : insights.shared;
   const gaps = limit ? insights.gaps.slice(0, limit.gaps) : insights.gaps;
   return (
@@ -266,7 +262,7 @@ export function InsightsView({ insights, otherName, limit }: { insights: Insight
       {shared.length > 0 && (
         <div>
           <div className="mb-1 text-xs font-bold text-emerald-700">
-            <span aria-hidden="true">✓ </span>מה משותף לכם
+            <span aria-hidden="true">✓ </span>{t('insightsView.shared')}
           </div>
           <ul className="space-y-1">
             {shared.map((s) => (
@@ -281,7 +277,7 @@ export function InsightsView({ insights, otherName, limit }: { insights: Insight
       {gaps.length > 0 && (
         <div>
           <div className="mb-1 text-xs font-bold text-amber-700">
-            <span aria-hidden="true">⚡ </span>נקודות לתיאום ציפיות
+            <span aria-hidden="true">⚡ </span>{t('insightsView.gaps')}
           </div>
           <ul className="space-y-1">
             {gaps.map((g) => (
@@ -290,7 +286,7 @@ export function InsightsView({ insights, otherName, limit }: { insights: Insight
           </ul>
         </div>
       )}
-      {shared.length === 0 && gaps.length === 0 && <p className="text-sm text-slate-500">אין פערים משמעותיים ביניכם.</p>}
+      {shared.length === 0 && gaps.length === 0 && <p className="text-sm text-slate-500">{t('insightsView.none')}</p>}
     </div>
   );
 }

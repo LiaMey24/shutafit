@@ -51,3 +51,20 @@ Each item below was **left out of the UI on purpose** instead of being faked. "O
 - The save: `saveProfileChecked` writes locally first, then waits for the database. The final button shows a loading state, and on failure an error with "Try again" (the answers stay saved on the device); the app only goes to Discover after a successful save. Without the database configured the save is instant. The error state was not exercised in the browser (no database in local review); the code path is the rejected promise from `pushProfileChecked`.
 - My Profile: the notifications settings row from the design is not built (no notification feature). The card preview (`/me/card`) shows the Discover card without the match ring and without the match-details tab, because the score is per viewer.
 
+
+## Final acceptance audit (spoken languages API/DB, localization)
+
+Verified against an isolated in-memory Postgres (PGlite, migrations 000–004 applied; the shared Neon database was never touched) with the real Express app and JWT verification:
+create (`["he","en"]`), edit, a save without the key (value unchanged), clear (`[]` is stored and returned by `/state` and `/social`), invalid input (`["xx1"]`, `["EN"]`, a string, numbers, 13 items, SQL text) rejected with 400, duplicates removed, no token 401. A real network failure (connection refused) through the frontend's `saveProfileChecked` kept the local value, left `languagesDirty` set, and the retry succeeded; a later login sync did not bring the old selection back.
+
+For **Michelle (matching, questionnaire, areas)**
+- `Profile.languages?: string[]` (stable ids `he,en,ru,ar,fr,es`, canonical order) is part of the profile model and is returned by `GET /api/social` (`others[].languages`, DB column `profiles.languages text[]`) and `GET /api/state`. Matching code can read `other.languages`; **nothing scores on it** (no change to `score.ts`, `hardFilters.ts`, `insights.ts`).
+- `PUT /api/profile` is an upsert: every call must send the **full row** (NOT NULL columns), a partial body returns 400. The frontend already does this (`toRow`). A body without a `languages` key leaves the stored value unchanged.
+- `CandidateDetail` maps `hardFilters` reasons (Hebrew words) to dictionary keys by exact text. If you rename or add a reason in `hardFilters.ts`, add it to `REASON_KEYS` there, or it is shown in Hebrew. Returning keys instead of words from `hardFilters.ts` would be cleaner (not done: her logic).
+
+For **Lia (deploy, upload, swipes, wording)**
+- Run migration `004_profile_languages.sql` before deploying the backend (the pre-deploy `npm run migrate` does this); until then every `PUT /profile` fails (unknown column). The frontend works against an older backend/DB (it keeps the local selection).
+- Photo upload / swipe behaviour untouched. Swipe directions stay physical (right = Like) in both languages.
+- Wording: Hebrew and English dictionaries are in `src/i18n/he.ts` / `en.ts` (same keys, enforced by a test).
+
+Still Hebrew in the English UI (data, not UI chrome): demo profile names, occupations and bios (`seedProfiles.ts` and the 20 DB demo rows) and users' own free text; the legal accessibility statement (`/accessibility`, needs a reviewed translation and its `[להשלמה]` placeholders filled); the Hebrew words returned by `hardFilters.ts` reasons (mapped in the UI).

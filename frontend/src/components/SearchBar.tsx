@@ -21,7 +21,7 @@ export default function SearchBar({ onOpenFilters }: { onOpenFilters: () => void
       <button
         type="button"
         onClick={onOpenFilters}
-        className={`relative rounded-xl px-3 py-2 text-sm font-semibold shadow-sm ${count ? 'bg-brand-600 text-white' : 'bg-white text-slate-700'}`}
+        className={`relative min-h-[44px] rounded-xl px-3 py-2 text-sm font-semibold shadow-sm ${count ? 'bg-brand-600 text-white' : 'bg-white text-slate-700'}`}
       >
         <span aria-hidden="true">⚙️</span> {t('search.filters')}
         {count > 0 && <span className="sr-only">{tp('search.activeFilters', count)}</span>}

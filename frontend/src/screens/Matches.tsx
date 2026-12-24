@@ -65,7 +65,7 @@ export default function Matches() {
         <div className="rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
           <div aria-hidden="true" className="text-5xl">💞</div>
           <p className="mt-3 text-slate-600">{t('matches.emptyText')}</p>
-          <Link to="/discover" className="mt-4 inline-block font-bold text-brand-600">
+          <Link to="/discover" className="mt-4 inline-flex min-h-[44px] items-center font-bold text-brand-600">
             {t('matches.discover')} <span aria-hidden="true" className="inline-block ltr:rotate-180">←</span>
           </Link>
         </div>
