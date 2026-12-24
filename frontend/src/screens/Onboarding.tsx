@@ -4,6 +4,7 @@ import { monthKey, monthLabel } from '../data/moveIn';
 import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS, type Option } from '../data/questions';
 import { normalizeLanguages } from '../data/languages';
 import { useApp } from '../store/useApp';
+import { cloudConfigured } from '../lib/neon';
 import { useT, type Lang } from '../i18n';
 import { habitQuestion, habitTopic, optionLabel } from '../i18n/labels';
 import type { Profile } from '../types';
@@ -60,6 +61,7 @@ const localized = (lang: Lang, list: Option[]): Option[] => list.map((o) => ({ i
 export default function Onboarding() {
   const existing = useApp((s) => s.me);
   const saveProfileChecked = useApp((s) => s.saveProfileChecked);
+  const loadDemoProfile = useApp((s) => s.loadDemoProfile);
   const navigate = useNavigate();
   const { t, lang, locale } = useT();
   const [step, setStep] = useState(0);
@@ -77,9 +79,10 @@ export default function Onboarding() {
     headingRef.current?.focus();
   }, [step]);
 
-  const setF = (patch: Partial<Profile['filters']>) => setD({ ...d, filters: { ...d.filters, ...patch } });
-  const setH = (patch: Partial<Profile['habits']>) => setD({ ...d, habits: { ...d.habits, ...patch } });
-  const setP = (patch: Partial<Profile['personality']>) => setD({ ...d, personality: { ...d.personality, ...patch } });
+  // Functional updates: two quick taps never overwrite each other with a stale copy of the answers.
+  const setF = (patch: Partial<Profile['filters']>) => setD((cur) => ({ ...cur, filters: { ...cur.filters, ...patch } }));
+  const setH = (patch: Partial<Profile['habits']>) => setD((cur) => ({ ...cur, habits: { ...cur.habits, ...patch } }));
+  const setP = (patch: Partial<Profile['personality']>) => setD((cur) => ({ ...cur, personality: { ...cur.personality, ...patch } }));
 
   const key = STEP_KEYS[step];
   const title = t(`onboarding.steps.${key}Title`);
@@ -174,6 +177,21 @@ export default function Onboarding() {
       <fieldset disabled={saving} className="min-w-0 flex-1 space-y-4 border-0 px-5 pb-6">
         {step === 0 && (
           <>
+            {!existing && !cloudConfigured && (
+              <div className="rounded-2xl border border-dashed border-brand-300 bg-brand-50 p-3 text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    loadDemoProfile();
+                    navigate('/discover');
+                  }}
+                  className="min-h-[44px] w-full rounded-xl bg-white font-bold text-brand-700 shadow-sm"
+                >
+                  {t('onboarding.useDemo')}
+                </button>
+                <p className="mt-1 text-xs text-slate-600">{t('onboarding.useDemoHint')}</p>
+              </div>
+            )}
             <div className="flex items-center gap-4">
               <Avatar name={d.name || '?'} photo={d.photo} id="me" className="h-20 w-20 text-3xl" />
               <label className="cursor-pointer rounded-xl border border-dashed border-brand-400 px-4 py-2 text-sm font-medium text-brand-600 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-brand-700">
@@ -193,7 +211,7 @@ export default function Onboarding() {
               <span aria-hidden="true" className="text-sm font-medium">{t('onboarding.fields.gender')}</span>
               <div className="flex gap-2">
                 {([['f', 'female', t('onboarding.fields.woman')], ['m', 'male', t('onboarding.fields.man')]] as const).map(([g, variant, label]) => (
-                  <Chip key={g} variant={variant} selected={d.gender === g} onClick={() => setD({ ...d, gender: d.gender === g ? undefined : g })} className="flex-1 rounded-xl">
+                  <Chip key={g} variant={variant} selected={d.gender === g} onClick={() => setD((cur) => ({ ...cur, gender: cur.gender === g ? undefined : g }))} className="flex-1 rounded-xl">
                     {label}
                   </Chip>
                 ))}
@@ -208,7 +226,7 @@ export default function Onboarding() {
               <textarea className={`${input} min-h-24`} maxLength={200} placeholder={t('onboarding.fields.bioPlaceholder')} value={d.bio} onChange={(e) => setD({ ...d, bio: e.target.value })} />
             </label>
             <Section title={t('languages.title')}>
-              <LanguagePicker value={d.languages} onChange={(languages) => setD({ ...d, languages })} />
+              <LanguagePicker value={d.languages} onChange={(languages) => setD((cur) => ({ ...cur, languages }))} />
               <p className="mt-2 text-xs text-slate-600">{t('languages.hint')}</p>
             </Section>
           </>
@@ -314,6 +332,11 @@ export default function Onboarding() {
           </p>
         )}
         <div className="flex gap-3">
+          {step === 0 && existing && (
+            <button type="button" onClick={() => navigate('/me')} className="min-h-[48px] rounded-2xl border border-slate-300 bg-white px-5 font-medium text-slate-700">
+              {t('onboarding.cancelEdit')}
+            </button>
+          )}
           {step > 0 && (
             <button type="button" disabled={saving} onClick={() => setStep(step - 1)} className="min-h-[48px] rounded-2xl border border-slate-300 bg-white px-5 font-medium text-slate-700 disabled:opacity-50">
               {t('common.back')}

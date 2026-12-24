@@ -231,10 +231,13 @@ export function YesNo({ label, value, onChange, hint }: { label: string; value: 
   );
 }
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm">
-      <h2 className="mb-2 text-sm font-bold text-slate-600">{title}</h2>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-bold text-slate-600">{title}</h2>
+        {action}
+      </div>
       {children}
     </section>
   );

@@ -124,3 +124,45 @@ describe('Discover filters for the new fields', () => {
     expect(matchesSearch(veg, f({ lifestyle: ['vegan'] }))).toBe(false);
   });
 });
+
+describe('own practice vs roommate preference (independence and legacy coupling)', () => {
+  it('smoking, pets and hosting: own practice and roommate preference are independent', () => {
+    const smokerWhoWantsNoSmokers = withConditionState({ ...base(), filters: { ...neutralFilters, smokes: true } }, 'smoking', 'excluded');
+    expect(smokerWhoWantsNoSmokers.filters.smokes).toBe(true);
+    expect(conditionState(smokerWhoWantsNoSmokers, 'smoking')).toBe('excluded');
+    const petOwnerWhoExcludesPets = withConditionState({ ...base(), filters: { ...neutralFilters, hasPet: true } }, 'pets', 'excluded');
+    expect(petOwnerWhoExcludesPets.filters.hasPet).toBe(true);
+    expect(conditionState(petOwnerWhoExcludesPets, 'pets')).toBe('excluded');
+    const hostsButExcludes = withConditionState({ ...base(), hostsPartners: true }, 'hosting', 'excluded');
+    expect(hostsButExcludes.hostsPartners).toBe(true);
+    expect(conditionState(hostsButExcludes, 'hosting')).toBe('excluded');
+    // and the other way round: changing the preference never touches the practice
+    expect(withConditionState(smokerWhoWantsNoSmokers, 'smoking', 'neutral').filters.smokes).toBe(true);
+  });
+
+  it('LEGACY COUPLING (kosher, Shabbat): a required preference exists only together with the own practice', () => {
+    // 1. choosing "required" also switches the person's own practice on
+    const required = withConditionState(base(), 'kosher', 'required');
+    expect(base().filters.keepsKosher).toBe(false);
+    expect(required.filters.keepsKosher).toBe(true);
+    // 2. a deal-breaker flag without the own practice is invisible in the UI (neutral) ...
+    const orphan = { ...base(), filters: { ...neutralFilters, keepsShabbat: false, shabbatIsDealBreaker: true } };
+    expect(conditionState(orphan, 'shabbat')).toBe('neutral');
+    // ... and the matching engine ignores it too, so the two readings agree
+    const other = { ...base(), filters: { ...neutralFilters, keepsShabbat: false } };
+    expect(passesHardFilters(orphan.filters, other.filters).ok).toBe(true);
+    // 3. "I keep it but accept others who do not" is representable (own practice on, deal-breaker off)
+    const tolerant = { ...base(), filters: { ...neutralFilters, keepsKosher: true, kosherIsDealBreaker: false } };
+    expect(conditionState(tolerant, 'kosher')).toBe('neutral');
+    // 4. "I do not keep it but require a roommate who does" is NOT representable in an enforced way
+    const wanted = withConditionState({ ...base(), filters: { ...neutralFilters, keepsKosher: false } }, 'kosher', 'required');
+    expect(wanted.filters.keepsKosher).toBe(true); // the own practice had to change to make it enforceable
+  });
+
+  it('excluded kosher / Shabbat do not need or change the own practice (stored, not enforced)', () => {
+    const p = withConditionState({ ...base(), filters: { ...neutralFilters, keepsKosher: true } }, 'kosher', 'excluded');
+    expect(p.filters.keepsKosher).toBe(true);
+    expect(p.conditionPrefs).toEqual({ kosher: 'excluded' });
+    expect(isEnforced('kosher', 'excluded')).toBe(false);
+  });
+});

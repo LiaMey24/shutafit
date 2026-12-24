@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { Avatar, Section } from '../components/ui';
 import { LanguageSwitch } from '../components/design';
 import LanguagePicker from '../components/LanguagePicker';
 import { AREAS, HABIT_QUESTIONS, HOBBIES, SOCIAL_QUESTION, WEEKENDS } from '../data/questions';
 import { monthLabel } from '../data/moveIn';
 import { cardConditions, cardLifestyle } from '../matching/cardData';
-import { ConditionTags, LifestyleTags } from '../components/ConditionUI';
+import { ConditionSections, ConditionTags, LifestyleChips, LifestyleTags } from '../components/ConditionUI';
+import { conditionState, lifestyleOf, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
 import { useT } from '../i18n';
 import { habitLevel, habitTopic, optionLabel } from '../i18n/labels';
 import { useApp } from '../store/useApp';
@@ -13,6 +16,15 @@ import { useTheme } from '../store/useTheme';
 import { cloudConfigured } from '../lib/neon';
 import { useAuth } from '../auth/useAuth';
 
+
+function EditToggle({ on, onClick }: { on: boolean; onClick: () => void }) {
+  const { t } = useT();
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick} className="min-h-[44px] px-2 text-sm font-bold text-brand-700 underline">
+      {on ? t('profile.doneSection') : t('profile.editSection')}
+    </button>
+  );
+}
 
 /**
  * My Profile (Stitch "Final UI"): header with edit / preview buttons, spoken languages (edited in
@@ -32,6 +44,9 @@ export default function MyProfile() {
   const setPremium = useApp((s) => s.setPremium);
   const reset = useApp((s) => s.reset);
   const saveProfile = useApp((s) => s.saveProfile);
+  const loadDemoProfile = useApp((s) => s.loadDemoProfile);
+  const [editing, setEditing] = useState<'conditions' | 'lifestyle' | null>(null);
+  const [confirming, setConfirming] = useState<'reset' | 'restore' | null>(null);
   const email = useAuth((s) => s.user?.email);
   const signOut = useAuth((s) => s.signOut);
   const f = me.filters;
@@ -40,7 +55,7 @@ export default function MyProfile() {
   const areas = f.areas.map((a) => optionLabel(lang, AREAS, a)).join(', ');
 
   return (
-    <div className="space-y-4 px-4 pt-16 pb-6">
+    <div className="space-y-4 px-4 pt-16 pb-28">
       <div className="flex items-center gap-4">
         <Avatar name={me.name} photo={me.photo} id="me" className="h-20 w-20 text-3xl" />
         <div className="min-w-0">
@@ -73,16 +88,31 @@ export default function MyProfile() {
         </dl>
       </Section>
 
-      <Section title={t('profile.conditions')}>
-        {conditions.required.length + conditions.excluded.length === 0 ? (
+      <Section title={t('profile.conditions')} action={<EditToggle on={editing === 'conditions'} onClick={() => setEditing(editing === 'conditions' ? null : 'conditions')} />}>
+        {editing === 'conditions' ? (
+          <>
+            <ConditionSections
+              requiredLabel={t('onboarding.step3.required')}
+              excludedLabel={t('onboarding.step3.excluded')}
+              stateOf={(id) => conditionState(me, id)}
+              onToggle={(id, side) => saveProfile(toggleCondition(me, id, side))}
+            />
+            <p className="mt-2 text-xs text-slate-600">{t('profile.savedRightAway')}</p>
+          </>
+        ) : conditions.required.length + conditions.excluded.length === 0 ? (
           <p className="text-sm text-slate-600">{t('profile.noOtherDealBreakers')}</p>
         ) : (
           <ConditionTags required={conditions.required} excluded={conditions.excluded} />
         )}
       </Section>
 
-      <Section title={t('profile.lifestyle')}>
-        {traits.length === 0 ? (
+      <Section title={t('profile.lifestyle')} action={<EditToggle on={editing === 'lifestyle'} onClick={() => setEditing(editing === 'lifestyle' ? null : 'lifestyle')} />}>
+        {editing === 'lifestyle' ? (
+          <>
+            <LifestyleChips label={t('profile.lifestyle')} selected={lifestyleOf(me)} onToggle={(id) => saveProfile(toggleLifestyleOf(me, id))} />
+            <p className="mt-2 text-xs text-slate-600">{t('profile.savedRightAway')}</p>
+          </>
+        ) : traits.length === 0 ? (
           <p className="text-sm text-slate-600">{t('card.noLifestyle')}</p>
         ) : (
           <LifestyleTags ids={traits} />
@@ -139,18 +169,42 @@ export default function MyProfile() {
         </div>
       </Section>
 
-      <button
-        type="button"
-        onClick={() => {
-          if (confirm(t('profile.resetConfirm'))) {
-            reset();
-            navigate('/onboarding');
-          }
-        }}
-        className="min-h-[44px] w-full py-2 text-sm text-slate-600 underline"
-      >
+      {!cloudConfigured && (
+        <button type="button" onClick={() => setConfirming('restore')} className="min-h-[44px] w-full py-2 text-sm font-medium text-brand-700 underline">
+          {t('profile.restoreDemo')}
+        </button>
+      )}
+      <button type="button" onClick={() => setConfirming('reset')} className="min-h-[44px] w-full py-2 text-sm text-slate-600 underline">
         {t('profile.resetDemo')}
       </button>
+
+      {confirming === 'reset' && (
+        <ConfirmDialog
+          danger
+          title={t('profile.resetConfirm')}
+          confirmLabel={t('profile.resetYes')}
+          cancelLabel={t('profile.confirmNo')}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            reset();
+            navigate('/onboarding');
+          }}
+        />
+      )}
+      {confirming === 'restore' && (
+        <ConfirmDialog
+          title={t('profile.restoreTitle')}
+          body={t('profile.restoreBody')}
+          confirmLabel={t('profile.restoreYes')}
+          cancelLabel={t('profile.confirmNo')}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            loadDemoProfile();
+            setConfirming(null);
+            setEditing(null);
+          }}
+        />
+      )}
 
       {cloudConfigured && (
         <div className="text-center text-sm">

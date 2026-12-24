@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import { normalizeLanguages } from '../data/languages';
+import { demoProfile } from '../data/demoProfile';
+import { cloudConfigured } from '../lib/neon';
 import { translate, type Lang, type MessageKey } from '../i18n';
 import { matchScore } from '../matching/score';
 import { cloudUser, pushMatch, pushMessage, pushProfileChecked, pushSwipe, type CloudState } from './cloud';
@@ -43,6 +45,8 @@ interface AppState {
   receiveMessages: (profileId: string, msgs: Message[]) => void;
   clearPendingMatch: () => void;
   saveProfile: (p: Profile) => void;
+  /** Offline demo mode only: replace the profile with the sample demo profile (also used to restore it). */
+  loadDemoProfile: () => void;
   /** Saves locally first, then waits for the database; rejects when the write fails (the local copy is kept). */
   saveProfileChecked: (p: Profile) => Promise<void>;
   /** Records a swipe; returns true when it created a mutual match. */
@@ -146,6 +150,11 @@ export const useApp = create<AppState>()(
 
       saveProfileChecked: async (p) => {
         await writeProfile(set, get, p);
+      },
+
+      loadDemoProfile: () => {
+        if (cloudConfigured) return; // never touches a real (signed-in) account
+        set({ me: demoProfile(), languagesDirty: false });
       },
 
       saveProfile: (p) => {
