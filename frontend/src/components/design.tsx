@@ -55,7 +55,9 @@ export function Tag({ variant, srLabel, children, className = '' }: { variant: C
 
 export interface SegmentOption<V extends string> {
   value: V;
-  label: string;
+  label: ReactNode;
+  /** Plain-text name for screen readers when the visible label contains symbols. */
+  ariaLabel?: string;
   /** Language of the label text, when it differs from the interface (e.g. "English" in Hebrew mode). */
   lang?: string;
   variant?: ChipVariant;
@@ -89,6 +91,7 @@ export function SegmentedControl<V extends string>({
             type="button"
             role="radio"
             aria-checked={on}
+            aria-label={o.ariaLabel}
             lang={o.lang}
             tabIndex={on || (current < 0 && i === 0) ? 0 : -1}
             onClick={() => onChange(o.value)}

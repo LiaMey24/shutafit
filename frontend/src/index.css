@@ -206,6 +206,7 @@ html.dark {
 .dark .hover\:border-brand-200:hover { border-color: #5a4fb0; }
 
 /* text */
+.dark .text-slate-900,
 .dark .text-slate-800 { color: #f1f5f9; }
 .dark .text-slate-700 { color: #e2e8f0; }
 .dark .text-slate-600 { color: #cbd5e1; }

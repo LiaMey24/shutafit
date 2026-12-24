@@ -1,5 +1,6 @@
 import { monthsFromNow } from '../data/moveIn';
 import type { Gender, Profile } from '../types';
+import { cardTraits, type TraitKey as LifestyleKey } from './cardData';
 
 /** Lifestyle conditions from the spec's layer 1 (smoking, pets, kosher, Shabbat). */
 export const TRAITS = [
@@ -29,6 +30,8 @@ export interface SearchFilters {
   exclude: TraitKey[];
   includeAreas: string[];
   excludeAreas: string[];
+  /** Lifestyle traits the roommate must have (yellow ○). Derived from habits, see cardTraits(). */
+  lifestyle: LifestyleKey[];
 }
 
 export const EMPTY_FILTERS: SearchFilters = {
@@ -41,10 +44,11 @@ export const EMPTY_FILTERS: SearchFilters = {
   exclude: [],
   includeAreas: [],
   excludeAreas: [],
+  lifestyle: [],
 };
 
 /** Independent sections of the filter sheet, each with its own reset. */
-export type Section = 'age' | 'budget' | 'moveIn' | 'gender' | 'include' | 'exclude' | 'areas';
+export type Section = 'age' | 'budget' | 'moveIn' | 'gender' | 'include' | 'exclude' | 'areas' | 'lifestyle';
 
 export function resetSection(f: SearchFilters, section: Section): SearchFilters {
   switch (section) {
@@ -55,6 +59,7 @@ export function resetSection(f: SearchFilters, section: Section): SearchFilters 
     case 'include': return { ...f, include: [] };
     case 'exclude': return { ...f, exclude: [] };
     case 'areas': return { ...f, includeAreas: [], excludeAreas: [] };
+    case 'lifestyle': return { ...f, lifestyle: [] };
   }
 }
 
@@ -67,10 +72,11 @@ export function isSectionActive(f: SearchFilters, section: Section): boolean {
     case 'include': return f.include.length > 0;
     case 'exclude': return f.exclude.length > 0;
     case 'areas': return f.includeAreas.length + f.excludeAreas.length > 0;
+    case 'lifestyle': return f.lifestyle.length > 0;
   }
 }
 
-const SECTIONS: Section[] = ['age', 'budget', 'moveIn', 'gender', 'include', 'exclude', 'areas'];
+const SECTIONS: Section[] = ['age', 'budget', 'moveIn', 'gender', 'include', 'exclude', 'areas', 'lifestyle'];
 
 /** Number of active sections (the text search is not counted). */
 export function activeFilterCount(f: SearchFilters): number {
@@ -90,6 +96,44 @@ export function toggleTrait(f: SearchFilters, key: TraitKey, list: 'include' | '
     [list]: on ? f[list].filter((k) => k !== key) : [...f[list], key],
     [other]: f[other].filter((k) => k !== key),
   };
+}
+
+/** Include / exclude a single area from a checkbox or an exclude button; an area is never in both lists. */
+export function toggleArea(f: SearchFilters, id: string, list: 'include' | 'exclude'): SearchFilters {
+  const key = list === 'include' ? 'includeAreas' : 'excludeAreas';
+  const otherKey = list === 'include' ? 'excludeAreas' : 'includeAreas';
+  const on = f[key].includes(id);
+  return { ...f, [key]: on ? f[key].filter((a) => a !== id) : [...f[key], id], [otherKey]: f[otherKey].filter((a) => a !== id) };
+}
+
+/** Lifestyle chips are plain on/off toggles. */
+export function toggleLifestyle(f: SearchFilters, key: LifestyleKey): SearchFilters {
+  return { ...f, lifestyle: f.lifestyle.includes(key) ? f.lifestyle.filter((k) => k !== key) : [...f.lifestyle, key] };
+}
+
+/**
+ * The move-in filter is stored as a window of months from now. The sheet offers three modes on top of it:
+ * flexible = the whole range (no filter), soon = this month and next, month = one chosen month.
+ */
+export type MoveInMode = 'soon' | 'month' | 'flexible';
+
+export function moveInMode(f: SearchFilters): MoveInMode {
+  const [a, b] = f.moveIn;
+  if (a === MOVE_IN_RANGE.min && b === MOVE_IN_RANGE.max) return 'flexible';
+  if (a === 0 && b === 1) return 'soon';
+  return 'month';
+}
+
+/** Switches mode. For "month" the current month offset is kept when it already is one, else next month. */
+export function setMoveInMode(f: SearchFilters, mode: MoveInMode): SearchFilters {
+  if (mode === 'flexible') return { ...f, moveIn: [MOVE_IN_RANGE.min, MOVE_IN_RANGE.max] };
+  if (mode === 'soon') return { ...f, moveIn: [0, 1] };
+  if (moveInMode(f) === 'month') return f;
+  return { ...f, moveIn: [1, 1] };
+}
+
+export function setMoveInMonth(f: SearchFilters, offset: number): SearchFilters {
+  return { ...f, moveIn: [offset, offset] };
 }
 
 /** Area chip cycle: off → include → exclude → off. */
@@ -124,6 +168,11 @@ export function matchesSearch(p: Profile, f: SearchFilters): boolean {
   const areas = p.filters.areas;
   if (f.includeAreas.length && !f.includeAreas.some((a) => areas.includes(a))) return false;
   if (f.excludeAreas.some((a) => areas.includes(a))) return false;
+
+  if (f.lifestyle.length) {
+    const traits = cardTraits(p);
+    if (f.lifestyle.some((k) => !traits.includes(k))) return false;
+  }
 
   if (f.include.some((k) => !p.filters[k])) return false;
   if (f.exclude.some((k) => p.filters[k])) return false;

@@ -5,6 +5,7 @@ import SwipeCard, { type SwipeCardHandle } from '../components/SwipeCard';
 import MatchModal from '../components/MatchModal';
 import { PrimaryButton, scoreLevelKey } from '../components/ui';
 import FilterSheet from '../components/FilterSheet';
+import DailyLimit from '../components/DailyLimit';
 import SearchBar from '../components/SearchBar';
 import { isEmptyFilters, matchesSearch } from '../matching/searchFilters';
 import { refreshSocial } from '../store/sync';
@@ -99,14 +100,7 @@ export default function Discover() {
 
       <div className="relative flex-1">
         {left <= 0 ? (
-          <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
-            <div aria-hidden="true" className="text-5xl">⭐</div>
-            <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">{t('discover.limitTitle')}</h2>
-            <p className="mt-1 text-sm text-slate-600">{t('discover.limitBody', { max: FREE_SWIPES_PER_DAY })}</p>
-            <PrimaryButton className="mt-5" onClick={() => setPremium(true)}>
-              {t('discover.tryPremium')}
-            </PrimaryButton>
-          </div>
+          <DailyLimit ref={stateHeading} used={FREE_SWIPES_PER_DAY} max={FREE_SWIPES_PER_DAY} onTryPremium={() => setPremium(true)} />
         ) : top ? (
           <>
             {deck[1] && <div aria-hidden="true" className="absolute inset-x-3 top-3 bottom-0 rounded-3xl bg-white/70 shadow" />}
