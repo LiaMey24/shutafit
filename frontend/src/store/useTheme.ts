@@ -16,7 +16,7 @@ function initial(): Theme {
 
 function apply(theme: Theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark');
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#12141f' : '#7357f6');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#12141f' : '#6b3fa0');
 }
 
 export const useTheme = create<{ theme: Theme; toggle: () => void }>((set, get) => ({

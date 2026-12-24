@@ -66,10 +66,10 @@ const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard({ me, pr
         <div className="absolute top-3 end-3">
           <ScoreRing score={score} />
         </div>
-        <motion.div aria-hidden="true" style={{ opacity: likeOpacity }} className="absolute top-6 start-5 rotate-12 rounded-lg border-4 border-emerald-500 px-3 py-1 text-2xl font-extrabold text-emerald-500">
+        <motion.div aria-hidden="true" style={{ opacity: likeOpacity }} className="absolute top-6 right-5 rotate-12 rounded-lg border-4 border-emerald-500 px-3 py-1 text-2xl font-extrabold text-emerald-500">
           מתאים לי
         </motion.div>
-        <motion.div aria-hidden="true" style={{ opacity: passOpacity }} className="absolute top-20 end-5 -rotate-12 rounded-lg border-4 border-coral-500 px-3 py-1 text-2xl font-extrabold text-coral-500">
+        <motion.div aria-hidden="true" style={{ opacity: passOpacity }} className="absolute top-20 left-5 -rotate-12 rounded-lg border-4 border-coral-500 px-3 py-1 text-2xl font-extrabold text-coral-500">
           לא הפעם
         </motion.div>
       </div>
@@ -82,7 +82,7 @@ const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard({ me, pr
         onPointerDownCapture={(e) => e.stopPropagation()}
         className="border-t border-slate-100 py-2.5 text-center text-sm font-medium text-brand-600"
       >
-        לפרופיל המלא<span className="sr-only"> של {profile.name}</span> ופירוט ההתאמה <span aria-hidden="true">←</span>
+        לפרופיל המלא<span className="sr-only"> של {profile.name}</span> ופירוט ההתאמה <span aria-hidden="true" className="inline-block ltr:rotate-180">←</span>
       </Link>
     </motion.article>
   );

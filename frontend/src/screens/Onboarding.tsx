@@ -5,13 +5,10 @@ import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKEND
 import { useApp } from '../store/useApp';
 import type { Profile } from '../types';
 import { Avatar, ChipSelect, PrimaryButton, ScalePicker, Section, YesNo } from '../components/ui';
+import { Chip, LanguageSwitch } from '../components/design';
+import { useT } from '../i18n';
 
-const STEPS = [
-  { title: 'נעים להכיר', sub: 'הפרופיל שלך מציג את האדם, לא את הדירה.', hint: 'כדי להמשיך יש למלא שם פרטי וגיל (16–99).' },
-  { title: 'תנאי סף', sub: 'מה שלא מתאים כאן, לא יוצג לך בכלל.', hint: 'כדי להמשיך יש לבחור לפחות אזור אחד.' },
-  { title: 'הרגלי מגורים', sub: 'תרחישים מהיומיום. אין תשובה נכונה, רק כנה.', hint: 'כדי להמשיך יש לענות על כל השאלות.' },
-  { title: 'אישיות ו-Vibe', sub: 'על מה נדבר בסלון?', hint: 'כדי לסיים יש לענות על הסוללה החברתית, לבחור סגנון סופ״ש ולפחות תחביב אחד.' },
-];
+const STEP_COUNT = 4;
 
 function emptyProfile(): Profile {
   return {
@@ -43,6 +40,13 @@ export default function Onboarding() {
   const existing = useApp((s) => s.me);
   const saveProfile = useApp((s) => s.saveProfile);
   const navigate = useNavigate();
+  const { t, locale } = useT();
+  const STEPS = [
+    { title: t('onboarding.steps.s1Title'), sub: t('onboarding.steps.s1Sub'), hint: t('onboarding.steps.s1Hint') },
+    { title: t('onboarding.steps.s2Title'), sub: t('onboarding.steps.s2Sub'), hint: t('onboarding.steps.s2Hint') },
+    { title: t('onboarding.steps.s3Title'), sub: t('onboarding.steps.s3Sub'), hint: t('onboarding.steps.s3Hint') },
+    { title: t('onboarding.steps.s4Title'), sub: t('onboarding.steps.s4Sub'), hint: t('onboarding.steps.s4Hint') },
+  ].slice(0, STEP_COUNT);
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Profile>(existing ?? emptyProfile());
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -99,19 +103,22 @@ export default function Onboarding() {
   return (
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-10 bg-slate-50/95 px-5 pt-5 pb-3 backdrop-blur">
-        <div className="mb-4 flex items-center justify-between pl-12">
-          <span className="text-xl font-extrabold text-brand-600">Shutafit</span>
+        <div className="mb-4 flex items-center justify-between pe-12">
+          <span className="text-xl font-extrabold text-brand-600">{t('common.appName')}</span>
           <span role="status" className="text-sm text-slate-600">
-            שלב {step + 1} מתוך {STEPS.length}
+            {t('onboarding.stepOf', { n: step + 1, total: STEPS.length })}
           </span>
+        </div>
+        <div className="mb-4">
+          <LanguageSwitch />
         </div>
         <div
           role="progressbar"
-          aria-label="התקדמות בשאלון"
+          aria-label={t('onboarding.progress')}
           aria-valuemin={1}
           aria-valuemax={STEPS.length}
           aria-valuenow={step + 1}
-          aria-valuetext={`שלב ${step + 1} מתוך ${STEPS.length}`}
+          aria-valuetext={t('onboarding.stepOf', { n: step + 1, total: STEPS.length })}
           className="flex gap-1.5"
         >
           {STEPS.map((_, i) => (
@@ -130,50 +137,50 @@ export default function Onboarding() {
             <div className="flex items-center gap-4">
               <Avatar name={d.name || '?'} photo={d.photo} id="me" className="h-20 w-20 text-3xl" />
               <label className="cursor-pointer rounded-xl border border-dashed border-brand-400 px-4 py-2 text-sm font-medium text-brand-600 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-brand-700">
-                {d.photo ? 'החלפת תמונה' : 'הוספת תמונה'}
+                {d.photo ? t('onboarding.fields.changePhoto') : t('onboarding.fields.addPhoto')}
                 <input type="file" accept="image/*" className="sr-only" onChange={onPhoto} />
               </label>
             </div>
             <label className="block space-y-1">
-              <span className="text-sm font-medium">שם פרטי (חובה)</span>
+              <span className="text-sm font-medium">{t('onboarding.fields.firstName')}</span>
               <input className={input} required aria-required="true" autoComplete="given-name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
             </label>
             <label className="block space-y-1">
-              <span className="text-sm font-medium">גיל (חובה, 16–99)</span>
+              <span className="text-sm font-medium">{t('onboarding.fields.age')}</span>
               <input className={input} type="number" inputMode="numeric" required aria-required="true" min={16} max={99} value={d.age || ''} onChange={(e) => setD({ ...d, age: Number(e.target.value) })} />
             </label>
-            <div className="space-y-1" role="group" aria-label="מגדר">
-              <span aria-hidden="true" className="text-sm font-medium">מגדר</span>
+            <div className="space-y-1" role="group" aria-label={t('onboarding.fields.gender')}>
+              <span aria-hidden="true" className="text-sm font-medium">{t('onboarding.fields.gender')}</span>
               <div className="flex gap-2">
-                {([['f', 'אישה'], ['m', 'גבר']] as const).map(([g, label]) => (
-                  <button
+                {([['f', 'female', t('onboarding.fields.woman')], ['m', 'male', t('onboarding.fields.man')]] as const).map(([g, variant, label]) => (
+                  <Chip
                     key={g}
-                    type="button"
-                    aria-pressed={d.gender === g}
+                    variant={variant}
+                    selected={d.gender === g}
                     onClick={() => setD({ ...d, gender: d.gender === g ? undefined : g })}
-                    className={`flex-1 rounded-xl border px-3 py-2 text-sm ${d.gender === g ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-200 bg-white'}`}
+                    className="flex-1 rounded-xl"
                   >
                     {label}
-                  </button>
+                  </Chip>
                 ))}
               </div>
             </div>
             <label className="block space-y-1">
-              <span className="text-sm font-medium">מועד כניסה מבוקש</span>
+              <span className="text-sm font-medium">{t('onboarding.fields.moveIn')}</span>
               <select className={input} value={d.moveIn ?? ''} onChange={(e) => setD({ ...d, moveIn: e.target.value || undefined })}>
-                <option value="">לא משנה</option>
+                <option value="">{t('onboarding.fields.moveInAny')}</option>
                 {Array.from({ length: 12 }, (_, i) => monthKey(i)).map((k) => (
-                  <option key={k} value={k}>{monthLabel(k)}</option>
+                  <option key={k} value={k}>{monthLabel(k, locale)}</option>
                 ))}
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-sm font-medium">עיסוק</span>
-              <input className={input} placeholder="למשל: סטודנט/ית לעיצוב" value={d.occupation} onChange={(e) => setD({ ...d, occupation: e.target.value })} />
+              <span className="text-sm font-medium">{t('onboarding.fields.occupation')}</span>
+              <input className={input} placeholder={t('onboarding.fields.occupationPlaceholder')} value={d.occupation} onChange={(e) => setD({ ...d, occupation: e.target.value })} />
             </label>
             <label className="block space-y-1">
-              <span className="text-sm font-medium">קצת עליי</span>
-              <textarea className={`${input} min-h-24`} maxLength={200} placeholder="מה חשוב לך בבית משותף?" value={d.bio} onChange={(e) => setD({ ...d, bio: e.target.value })} />
+              <span className="text-sm font-medium">{t('onboarding.fields.bio')}</span>
+              <textarea className={`${input} min-h-24`} maxLength={200} placeholder={t('onboarding.fields.bioPlaceholder')} value={d.bio} onChange={(e) => setD({ ...d, bio: e.target.value })} />
             </label>
           </>
         )}
@@ -248,11 +255,11 @@ export default function Onboarding() {
         )}
         {step > 0 && (
           <button type="button" onClick={() => setStep(step - 1)} className="rounded-2xl border border-slate-300 bg-white px-5 py-3 font-medium text-slate-700">
-            חזרה
+            {t('common.back')}
           </button>
         )}
         <PrimaryButton className="flex-1" disabled={!valid} aria-describedby={valid ? undefined : 'step-hint'} onClick={next}>
-          {step === STEPS.length - 1 ? (existing ? 'שמירה' : 'בואו נמצא שותפים') : 'המשך'}
+          {step === STEPS.length - 1 ? (existing ? t('common.save') : t('onboarding.finish')) : t('common.next')}
         </PrimaryButton>
       </footer>
     </div>

@@ -12,7 +12,7 @@ export function monthsFromNow(key: string, from = new Date()): number {
   return Math.max(0, (y - from.getFullYear()) * 12 + (m - 1 - from.getMonth()));
 }
 
-export function monthLabel(key: string): string {
+export function monthLabel(key: string, locale = 'he-IL'): string {
   const [y, m] = key.split('-').map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString('he-IL', { month: 'short', year: '2-digit' });
+  return new Date(y, m - 1, 1).toLocaleDateString(locale, { month: 'short', year: '2-digit' });
 }

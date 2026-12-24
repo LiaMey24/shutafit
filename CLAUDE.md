@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. The repo has two folders: `frontend/` (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion) and `backend/` (Node + Express + Postgres). Login is Neon Auth; data goes through the backend to Neon (see "Database and login"), `localStorage` stays as the local cache/fallback, and the demo "other users" are 20 hard-coded profiles (also in the DB with is_demo=true). Paths below that start with `src/` are inside `frontend/`. The UI is **Hebrew, right-to-left** (`<html dir="rtl" lang="he">`), sized for mobile (max width 430px).
+Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. The repo has two folders: `frontend/` (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion) and `backend/` (Node + Express + Postgres). Login is Neon Auth; data goes through the backend to Neon (see "Database and login"), `localStorage` stays as the local cache/fallback, and the demo "other users" are 20 hard-coded profiles (also in the DB with is_demo=true). Paths below that start with `src/` are inside `frontend/`. The UI is **Hebrew, right-to-left** by default (`<html dir="rtl" lang="he">`), with an English left-to-right option (see "Localization and design tokens"), sized for mobile (max width 430px).
 
 ## Commands
 
@@ -117,5 +117,13 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 
 - `src/components/SearchBar.tsx` + `FilterSheet.tsx` (state in `src/store/useFilters.ts`, pure logic and tests in `src/matching/searchFilters.ts`) filter the Discover deck and the Matches list. `Profile.gender` and `Profile.moveIn` are local-only optional fields (no DB column): they are kept across the login sync, and real users without them are hidden when a gender or move-in filter is active.
 - Matches: sort, new/chatting chips, `unmatch` in `useApp`. The DB has no delete policy for matches, so unmatched ids are kept in `unmatched` (persisted) and filtered out of every refresh.
-- `src/components/ThemeToggle.tsx` (top-left) toggles dark mode (`shutafit-theme`, dark palette remapped in `src/index.css`); the Home button is top-right. Screen headers reserve `ps-12`/`pe-12` for them.
+- `src/components/ThemeToggle.tsx` (end corner: top-left in Hebrew, top-right in English) toggles dark mode (`shutafit-theme`, dark palette remapped in `src/index.css`); the Home button is at the start corner (top-right in Hebrew). Screen headers reserve `ps-12`/`pe-12` for them.
 - `SplashIcon.tsx` shows a decorative splash (aria-hidden) for about 1.8 s per page load.
+
+## Localization and design tokens (branch `feat/mary-ui-languages`, phase 1)
+
+- **i18n**: `src/i18n/he.ts` is the source of truth for UI strings; `en.ts` must have the same keys (typed, and checked by `i18n.test.ts`). Use `const { t, lang, locale } = useT()` and `t('nav.discover')`; placeholders are `{name}`. The language is stored in `localStorage` key `shutafit-lang` (plain `he`/`en`, default `he`) and `index.html` applies `<html lang dir>` before first paint; `useLang().setLang()` flips them live. Use logical classes (`ms-`/`start-`/`end-`, `rtl:`/`ltr:` variants) so layouts mirror. Phase 1 translates the shell only (navigation, Settings, onboarding chrome, profile screen chrome, route titles, Like/Skip labels); the rest of the screens and the option labels in `src/data/questions.ts` are still Hebrew-only.
+- **Language switch**: `LanguageSwitch` (`src/components/design.tsx`) is in Settings on the profile screen and in the onboarding header.
+- **Physical swipe directions never mirror**: swipe right = Like, swipe left = Skip in both languages. The Like/Skip buttons in `Discover.tsx` sit in a `dir="ltr"` row (Skip left, Like right) and the card stamps use physical `left`/`right`.
+- **Design tokens** (Stitch "Shutafit — Final UI"): brand purple scale and the semantic colours `ok` (required ✓), `no` (excluded ✕), `life` (lifestyle ○), `fem`/`masc` (gender) are in `tailwind.config.js`; role mapping and rules (unselected = neutral gray, never purple for semantic chips, never colour alone) are in `src/design/tokens.ts`. Reusable pieces: `Chip`, `SegmentedControl`, `LanguageSwitch` (`src/components/design.tsx`), icons (`icons.tsx`). The Home button sits at the start corner and the theme toggle at the end corner.
+- Not built yet: a separate Chats tab (chats still open from Matches), Stitch screens for groups/Three-way FIT, filter chips for ✓/✕ conditions, spoken-languages multi-select.

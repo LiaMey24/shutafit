@@ -39,7 +39,7 @@ export function Hero({ name, photo, id, className = '' }: { name: string; photo?
 
 export function scoreColor(score: number) {
   if (score >= 75) return '#16a34a';
-  if (score >= 55) return '#7357f6';
+  if (score >= 55) return '#6b3fa0';
   return '#f59e0b';
 }
 
@@ -78,7 +78,7 @@ export function ScoreRing({ score, size = 64 }: { score: number; size?: number }
 }
 
 /** Arrow-key navigation for a custom radiogroup (Down, or Left in RTL = next; Up, or Right in RTL = previous). */
-function radioKeys(e: KeyboardEvent<HTMLElement>, index: number, count: number, select: (i: number) => void) {
+export function radioKeys(e: KeyboardEvent<HTMLElement>, index: number, count: number, select: (i: number) => void) {
   const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
   let next: number;
   switch (e.key) {

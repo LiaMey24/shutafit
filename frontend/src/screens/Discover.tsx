@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useT } from '../i18n';
 import SwipeCard, { type SwipeCardHandle } from '../components/SwipeCard';
 import MatchModal from '../components/MatchModal';
 import { PrimaryButton, scoreLevel } from '../components/ui';
@@ -15,6 +16,7 @@ import type { SwipeDir } from '../types';
 const SEED_PROFILES_COUNT = SEED_PROFILES.length;
 
 export default function Discover() {
+  const { t } = useT();
   const me = useApp((s) => s.me)!;
   const swipes = useApp((s) => s.swipes);
   const swipe = useApp((s) => s.swipe);
@@ -137,10 +139,13 @@ export default function Discover() {
       </div>
 
       {canSwipe && (
-        <div className="flex items-center justify-center gap-8 pt-4">
+        <div className="pt-3">
+          <p className="mb-2 text-center text-xs text-slate-600">{t('discover.swipeHint')}</p>
+          {/* Physical order, not mirrored: Skip is always on the LEFT and Like on the RIGHT (matches the swipe directions), in Hebrew and English. */}
+          <div dir="ltr" className="flex items-center justify-center gap-8">
           <button
             type="button"
-            aria-label={`לא הפעם: ${top.profile.name}`}
+            aria-label={t('discover.skipAction', { name: top.profile.name })}
             onClick={() => cardRef.current?.fly('pass')}
             className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-3xl text-coral-700 shadow-lg transition hover:scale-105"
           >
@@ -148,12 +153,13 @@ export default function Discover() {
           </button>
           <button
             type="button"
-            aria-label={`מתאים לי: ${top.profile.name}`}
+            aria-label={t('discover.likeAction', { name: top.profile.name })}
             onClick={() => cardRef.current?.fly('like')}
             className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-500 text-3xl text-white shadow-lg shadow-brand-500/30 transition hover:scale-105"
           >
             <span aria-hidden="true">♥</span>
           </button>
+          </div>
         </div>
       )}
 

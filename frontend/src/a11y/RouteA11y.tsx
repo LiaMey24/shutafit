@@ -2,27 +2,29 @@ import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getProfile, useApp } from '../store/useApp';
 import { focusMain } from './useDialog';
+import { translate, useLang, useT, type Lang } from '../i18n';
 
-function titleFor(path: string, hasProfile: boolean): string | null {
+function titleFor(path: string, hasProfile: boolean, lang: Lang): string | null {
+  const t = (key: Parameters<typeof translate>[1], p?: Record<string, string>) => translate(lang, key, p);
   const [, section, id] = path.split('/');
   const name = id ? getProfile(id)?.name : undefined;
   switch (section) {
     case 'onboarding':
-      return hasProfile ? 'עריכת פרופיל ושאלון' : 'הרשמה ושאלון';
+      return hasProfile ? t('titles.onboardingEdit') : t('titles.onboardingNew');
     case 'login':
-      return 'התחברות והרשמה';
+      return t('titles.login');
     case 'discover':
-      return 'גילוי שותפים';
+      return t('titles.discover');
     case 'profile':
-      return name ? `הפרופיל של ${name}` : 'פרופיל';
+      return name ? t('titles.profileOf', { name }) : t('titles.profile');
     case 'matches':
-      return 'ההתאמות שלי';
+      return t('titles.matches');
     case 'chat':
-      return name ? `צ׳אט עם ${name}` : 'צ׳אט';
+      return name ? t('titles.chatWith', { name }) : t('titles.chat');
     case 'me':
-      return 'הפרופיל שלי';
+      return t('titles.me');
     case 'accessibility':
-      return 'הצהרת נגישות';
+      return t('titles.accessibility');
     default:
       return null;
   }
@@ -32,12 +34,13 @@ function titleFor(path: string, hasProfile: boolean): string | null {
 export function useRouteA11y() {
   const { pathname } = useLocation();
   const hasProfile = useApp((s) => !!s.me);
+  const lang = useLang((s) => s.lang);
   const first = useRef(true);
 
   useEffect(() => {
-    const title = titleFor(pathname, hasProfile);
+    const title = titleFor(pathname, hasProfile, lang);
     document.title = title ? `${title} | Shutafit` : 'Shutafit';
-  }, [pathname, hasProfile]);
+  }, [pathname, hasProfile, lang]);
 
   useEffect(() => {
     if (first.current) {
@@ -54,13 +57,14 @@ export function useRouteA11y() {
 
 /** "Skip to main content". A button, because the URL hash belongs to HashRouter. */
 export function SkipLink() {
+  const { t } = useT();
   return (
     <button
       type="button"
       onClick={focusMain}
       className="sr-only z-[80] rounded-xl bg-brand-700 px-4 py-2 font-bold text-white focus:not-sr-only focus:fixed focus:start-3 focus:top-3"
     >
-      דילוג לתוכן הראשי
+      {t('nav.skip')}
     </button>
   );
 }

@@ -18,12 +18,16 @@ import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
 import SplashIcon from './components/SplashIcon';
+import { CompassIcon, HeartIcon, PersonIcon } from './components/icons';
+import { useT } from './i18n';
+import type { ReactElement } from 'react';
 
 /** Everything except /login and /accessibility needs a logged-in user (no check when the database is not configured). */
 function RequireAuth({ children }: { children: ReactNode }) {
   const status = useAuth((s) => s.status);
+  const { t } = useT();
   if (status === 'loading' || status === 'syncing') {
-    return <p role="status" className="p-8 text-center text-slate-700">טוען...</p>;
+    return <p role="status" className="p-8 text-center text-slate-700">{t('common.loading')}</p>;
   }
   return status === 'in' ? <>{children}</> : <Navigate to="/login" replace />;
 }
@@ -33,30 +37,37 @@ function RequireProfile({ children }: { children: ReactNode }) {
   return me ? <>{children}</> : <Navigate to="/onboarding" replace />;
 }
 
+/**
+ * Bottom navigation (Stitch style: icon + label, the active tab is a soft purple pill).
+ * Three tabs for now: the app has no separate Chats list yet (chats open from Matches).
+ */
 function BottomNav() {
+  const { t } = useT();
   const unread = useApp((s) => s.matches.filter((m) => !(s.messages[m.profileId]?.length)).length);
-  const item = (to: string, icon: string, label: string, badge = 0) => (
+  const item = (to: string, icon: ReactElement, label: string, badge = 0) => (
     <NavLink
       to={to}
       className={({ isActive }) =>
-        `relative flex flex-1 flex-col items-center gap-0.5 py-2 text-xs ${isActive ? 'font-bold text-brand-600' : 'text-slate-600'}`
+        `flex min-h-[48px] flex-1 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-xs transition ${isActive ? 'bg-brand-100 font-bold text-brand-600' : 'text-slate-600'}`
       }
     >
-      <span aria-hidden="true" className="text-xl leading-none">{icon}</span>
+      <span className="relative">
+        {icon}
+        {badge > 0 && (
+          <span className="absolute -top-1.5 -end-3 rounded-full bg-coral-700 px-1.5 text-[0.625rem] font-bold leading-4 text-white">
+            {badge}
+            <span className="sr-only">{t('nav.newBadge')}</span>
+          </span>
+        )}
+      </span>
       {label}
-      {badge > 0 && (
-        <span className="absolute top-1 left-1/2 -translate-x-4 rounded-full bg-coral-700 px-1.5 text-[0.625rem] font-bold text-white">
-          {badge}
-          <span className="sr-only"> חדשות</span>
-        </span>
-      )}
     </NavLink>
   );
   return (
-    <nav aria-label="ניווט ראשי" className="sticky bottom-0 z-20 flex border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      {item('/discover', '🏠', 'גילוי')}
-      {item('/matches', '💬', 'התאמות', unread)}
-      {item('/me', '👤', 'הפרופיל שלי')}
+    <nav aria-label={t('nav.main')} className="sticky bottom-0 z-20 flex gap-1 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur">
+      {item('/discover', <CompassIcon />, t('nav.discover'))}
+      {item('/matches', <HeartIcon />, t('nav.matches'), unread)}
+      {item('/me', <PersonIcon />, t('nav.profile'))}
     </nav>
   );
 }

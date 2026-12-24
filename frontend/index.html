@@ -3,9 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#7357f6" />
+    <meta name="theme-color" content="#6b3fa0" />
     <title>Shutafit</title>
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <script>
+      // Apply the saved interface language (he = RTL, en = LTR) before first paint.
+      (function () {
+        try {
+          var l = localStorage.getItem('shutafit-lang');
+          if (l !== 'en' && l !== 'he') l = 'he';
+          document.documentElement.lang = l;
+          document.documentElement.dir = l === 'en' ? 'ltr' : 'rtl';
+        } catch (e) {}
+      })();
+    </script>
     <script>
       // Apply the saved (or system) theme before first paint to avoid a light flash.
       (function () {
@@ -18,7 +29,7 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="root"></div>
