@@ -83,7 +83,7 @@ export default function GroupDetail() {
             const p = profileOf(m.profileId);
             return (
               <li key={m.profileId} className="flex items-center gap-2 text-sm">
-                <Avatar name={p?.name ?? '?'} photo={p?.photo} id={m.profileId} className="h-9 w-9" />
+                <Avatar photo={p?.photo} id={m.profileId} className="h-9 w-9" />
                 <span className="font-medium">{p ? p.name : 'משתמש/ת'}</span>
                 {m.status === 'invited' && <span className="rounded-full bg-amber-50 px-2 text-xs text-amber-800">ממתין/ה לאישור</span>}
               </li>

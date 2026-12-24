@@ -17,22 +17,35 @@ function hash(s: string) {
   return Math.abs(h);
 }
 
-/** Small avatar. Decorative: every place that shows it also shows the name as text. */
-export function Avatar({ name, photo, id, className = 'h-12 w-12 text-lg' }: { name: string; photo?: string; id: string; className?: string }) {
-  if (photo) return <img src={photo} alt="" className={`${className} rounded-full object-cover`} />;
+/** Placeholder for people without a picture. Takes its color from the text color. */
+function Silhouette() {
   return (
-    <div aria-hidden="true" className={`${className} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-white ${GRADIENTS[hash(id) % GRADIENTS.length]}`}>
-      {name.slice(0, 1)}
+    <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" fill="currentColor" className="h-full w-full">
+      <circle cx={50} cy={38} r={19} />
+      <path d="M12 100c0-24 16-37 38-37s38 13 38 37Z" />
+    </svg>
+  );
+}
+
+const placeholder = (id: string) =>
+  `flex shrink-0 justify-center overflow-hidden bg-gradient-to-br text-white/90 ${GRADIENTS[hash(id) % GRADIENTS.length]}`;
+
+/** Small avatar: photo, or a silhouette on the person's gradient. Decorative: every place that shows it also shows the name as text. */
+export function Avatar({ photo, id, className = 'h-12 w-12' }: { photo?: string; id: string; className?: string }) {
+  if (photo) return <img src={photo} alt="" className={`${className} shrink-0 rounded-full object-cover`} />;
+  return (
+    <div aria-hidden="true" className={`${className} rounded-full ${placeholder(id)}`}>
+      <Silhouette />
     </div>
   );
 }
 
-/** Large hero image for cards: photo or a gradient with the initial. */
+/** Large hero image for cards: photo, or a silhouette on the person's gradient. */
 export function Hero({ name, photo, id, className = '' }: { name: string; photo?: string; id: string; className?: string }) {
   if (photo) return <img src={photo} alt={`תמונת הפרופיל של ${name}`} className={`${className} object-cover`} draggable={false} />;
   return (
-    <div aria-hidden="true" className={`${className} flex items-center justify-center bg-gradient-to-br text-8xl font-extrabold text-white/90 ${GRADIENTS[hash(id) % GRADIENTS.length]}`}>
-      {name.slice(0, 1)}
+    <div aria-hidden="true" className={`${className} ${placeholder(id)}`}>
+      <Silhouette />
     </div>
   );
 }

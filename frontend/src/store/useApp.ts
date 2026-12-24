@@ -1,9 +1,10 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import { DEMO_REPLIES, SEED_PROFILES } from '../data/seedProfiles';
 import { matchScore } from '../matching/score';
 import { cloudUser, pushMatch, pushMessage, pushProfile, pushSwipe, type CloudState } from './cloud';
 import { buildDeckFrom, isMutualLike, mergeMatches, mergeMessages, mergePool, missingMatches, type Candidate } from './deck';
+import { lastWriteOk, safeStorage } from './safeStorage';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
 /** Free tier: swipes per day (spec §9). */
@@ -33,7 +34,8 @@ interface AppState {
   applySocial: (s: { others: Profile[]; likedMe: string[]; matches: Match[] }) => void;
   receiveMessages: (profileId: string, msgs: Message[]) => void;
   clearPendingMatch: () => void;
-  saveProfile: (p: Profile) => void;
+  /** Returns false when the profile was stored nowhere: the browser storage is full and there is no login. */
+  saveProfile: (p: Profile) => boolean;
   /** Records a swipe; returns true when it created a mutual match. */
   swipe: (profileId: string, dir: SwipeDir) => boolean;
   sendMessage: (profileId: string, text: string, from?: string) => void;
@@ -100,7 +102,9 @@ export const useApp = create<AppState>()(
 
       saveProfile: (p) => {
         set({ me: p });
+        const stored = lastWriteOk() || cloudUser() !== null;
         void pushProfile(p);
+        return stored;
       },
 
       swipe: (profileId, dir) => {
@@ -154,7 +158,7 @@ export const useApp = create<AppState>()(
       reset: () =>
         set({ me: null, swipes: {}, matches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [] }),
     }),
-    { name: 'shutafit-v1' },
+    { name: 'shutafit-v1', storage: createJSONStorage(() => safeStorage(localStorage)) },
   ),
 );
 

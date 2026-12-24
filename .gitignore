@@ -8,3 +8,4 @@ dist
 .neon
 test-results/
 playwright-report/
+.vite
