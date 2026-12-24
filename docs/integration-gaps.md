@@ -68,3 +68,24 @@ For **Lia (deploy, upload, swipes, wording)**
 - Wording: Hebrew and English dictionaries are in `src/i18n/he.ts` / `en.ts` (same keys, enforced by a test).
 
 Still Hebrew in the English UI (data, not UI chrome): demo profile names, occupations and bios (`seedProfiles.ts` and the 20 DB demo rows) and users' own free text; the legal accessibility statement (`/accessibility`, needs a reviewed translation and its `[להשלמה]` placeholders filled); the Hebrew words returned by `hardFilters.ts` reasons (mapped in the UI).
+
+## Conditions and lifestyle (final design: five conditions × three states, eight lifestyle chips)
+
+**What the code did before:** `HardFilters` mixes the person's own practice (`smokes`, `hasPet`, `keepsKosher`, `keepsShabbat`) with what they tolerate (`okWithSmoker`, `okWithPet`, `kosherIsDealBreaker`, `shabbatIsDealBreaker`). `hardFilters.ts` blocks a pair only for: smokers when `!okWithSmoker`, pets when `!okWithPet`, and kosher/Shabbat when I keep it, mark it a deal-breaker and the other person does not. "Lifestyle" was never stored: `cardTraits()` derived five traits from the 1–5 habit answers.
+
+**What changed (all additive, nothing deleted or renamed):** `src/matching/conditions.ts` is the one place that maps the design to the data.
+- Each of the five conditions (smoking, pets, Shabbat, kosher, hosting romantic partners overnight) is `required`, `excluded` or `neutral` for the *roommate*. Choosing it on one side clears the other; unselected chips are gray. Used by onboarding step 3, My Profile, Discover cards and the Discover filters (`ConditionUI.tsx` is the shared presentation).
+- The existing fields stay the source of truth for what the engine already enforces (smoking excluded → `okWithSmoker=false`, pets excluded → `okWithPet=false`, kosher/Shabbat required → `keeps*` + `*IsDealBreaker`). Turning "required kosher" off does not reset `keepsKosher` (the person's own practice is kept).
+- Everything the old fields cannot express (required smoking/pets, excluded kosher/Shabbat, both states of hosting) is stored in new optional `Profile.conditionPrefs`. Own practice for hosting is `Profile.hostsPartners`. The eight lifestyle chips are `Profile.lifestyle` (`workFromHome, quiet, earlyBird, nightOwl, hostsFriends, lgbtq, vegetarian, vegan`); when it is undefined (old profiles, the demo profiles) the five habit-derived traits are shown, so nothing disappears. Choosing chips never changes the habit answers.
+- Discover filters: separate sections for budget, age, area, gender, spoken languages (new, matches people who speak at least one selected language; people who did not say are hidden while it is on), required conditions and not-for-me conditions (now all five), and lifestyle (all eight).
+
+**Purely UI (done):** the three-section step 3, shared chip components, filter sections, dark-mode label contrast, translations (`conditionNames.*`, `lifestyleNames.*`, `filters.languages*`, `onboarding.step3.*`).
+
+**New profile fields, local-only for now:** `conditionPrefs`, `hostsPartners`, `lifestyle` are saved on the device and kept across the login sync (like `gender` / `moveIn`), but **not sent to the database**, because that needs a migration. A proposal is in `docs/proposed-migrations/005_profile_conditions_lifestyle.sql` (deliberately outside `backend/db/migrations`; syntax-checked on a throwaway database; not applied anywhere). To adopt it: move it, add the three columns to `PROFILE_COLUMNS` with validation in `backend/src/routes.ts`, and to `toRow`/`fromRow` in `cloud.ts`; deploy migration → backend → frontend.
+
+**Needs Michelle (matching is untouched):**
+1. States the engine does **not** enforce yet: required smoking, required pets, excluded kosher, excluded Shabbat, and both hosting states. They show on profiles and work in the Discover filters, but a "required" there does not remove people from the deck. Decide whether `hardFilters.ts` should enforce them (that changes who sees whom) and how.
+2. "Required kosher/Shabbat" is read as "I keep it and a roommate who does not is a deal-breaker" (existing semantics); choosing the chip therefore also sets my own `keepsKosher`/`keepsShabbat`. Should a deal-breaker be possible without keeping it myself?
+3. Wording: "required smoking" means the roommate must smoke. Confirm that is intended, or hide that chip.
+4. Hosting needs data for every profile: `hostsPartners` is unknown for the 20 demo profiles and existing users (a "required hosting" filter hides them, "not for me" keeps them).
+5. Lifestyle chips and the habit scales can disagree (chip "quiet home" vs noise answer 4). The score still reads only the habit scales. Decide whether chips should ever feed the score (not done) or stay descriptive.

@@ -16,32 +16,17 @@ import {
   setMoveInMode,
   setMoveInMonth,
   toggleArea,
+  toggleLanguageFilter,
   toggleLifestyle,
   toggleTrait,
   type MoveInMode,
   type Section,
   type SearchFilters,
-  type TraitKey,
 } from '../matching/searchFilters';
-import type { TraitKey as LifestyleKey } from '../matching/cardData';
+import { LANGUAGE_IDS } from '../data/languages';
+import { ConditionSections, LifestyleChips } from './ConditionUI';
 import { Chip, SegmentedControl, type SegmentOption } from './design';
 import RangeSlider from './RangeSlider';
-
-/** Short condition names from the approved design (the four conditions the profile data supports). */
-const COND_LABEL: Record<TraitKey, MessageKey> = {
-  smokes: 'filters.condSmoking',
-  hasPet: 'filters.condPets',
-  keepsShabbat: 'filters.condShabbat',
-  keepsKosher: 'filters.condKosher',
-};
-const COND_ORDER: TraitKey[] = ['smokes', 'hasPet', 'keepsShabbat', 'keepsKosher'];
-const LIFESTYLE: { key: LifestyleKey; label: MessageKey }[] = [
-  { key: 'workFromHome', label: 'card.traitWorkFromHome' },
-  { key: 'quiet', label: 'card.traitQuiet' },
-  { key: 'earlyBird', label: 'card.traitEarlyBird' },
-  { key: 'nightOwl', label: 'card.traitNightOwl' },
-  { key: 'hostsFriends', label: 'card.traitHostsFriends' },
-];
 
 interface Props {
   filters: SearchFilters;
@@ -192,7 +177,7 @@ export default function FilterSheet({ filters, onChange, count, onClose }: Props
                     <label className="flex min-h-[48px] flex-1 cursor-pointer items-center gap-3">
                       <input type="checkbox" checked={inc} onChange={() => onChange(toggleArea(filters, a.id, 'include'))} className="h-5 w-5 accent-brand-500" />
                       <span className="text-sm">{name}</span>
-                      {exc && <span className="text-xs font-bold text-no-800"><span aria-hidden="true">✕ </span>{t('filters.locationExcluded')}</span>}
+                      {exc && <span className="text-xs font-bold text-no-800 dark:text-no-200"><span aria-hidden="true">✕ </span>{t('filters.locationExcluded')}</span>}
                     </label>
                     <button
                       type="button"
@@ -229,6 +214,16 @@ export default function FilterSheet({ filters, onChange, count, onClose }: Props
             )}
           </Card>
 
+          <Card title={t('filters.languages')} subtitle={t('filters.languagesHint')} section="languages" filters={filters} onChange={onChange}>
+            <div role="group" aria-label={t('filters.languages')} className="flex flex-wrap gap-2">
+              {LANGUAGE_IDS.map((id) => (
+                <Chip key={id} variant="brand" selected={filters.languages.includes(id)} onClick={() => onChange(toggleLanguageFilter(filters, id))}>
+                  {t(`languages.${id}` as MessageKey)}
+                </Chip>
+              ))}
+            </div>
+          </Card>
+
           <Card
             title={t('filters.conditions')}
             section="include"
@@ -238,33 +233,16 @@ export default function FilterSheet({ filters, onChange, count, onClose }: Props
             onReset={() => onChange(resetSection(resetSection(filters, 'include'), 'exclude'))}
           >
             <p className="mb-3 text-xs text-slate-600">{t('filters.conditionsHint')}</p>
-            <h4 className="mb-2 text-sm font-bold text-ok-800"><span aria-hidden="true">✓ </span>{t('filters.required')}</h4>
-            <div role="group" aria-label={t('filters.required')} className="flex flex-wrap gap-2">
-              {COND_ORDER.map((k) => (
-                <Chip key={k} variant="required" selected={filters.include.includes(k)} disabled={filters.exclude.includes(k)} onClick={() => onChange(toggleTrait(filters, k, 'include'))}>
-                  {t(COND_LABEL[k])}
-                </Chip>
-              ))}
-            </div>
-            <hr className="my-3 border-slate-200" />
-            <h4 className="mb-2 text-sm font-bold text-no-800"><span aria-hidden="true">✕ </span>{t('filters.excluded')}</h4>
-            <div role="group" aria-label={t('filters.excluded')} className="flex flex-wrap gap-2">
-              {COND_ORDER.map((k) => (
-                <Chip key={k} variant="excluded" selected={filters.exclude.includes(k)} disabled={filters.include.includes(k)} onClick={() => onChange(toggleTrait(filters, k, 'exclude'))}>
-                  {t(COND_LABEL[k])}
-                </Chip>
-              ))}
-            </div>
+            <ConditionSections
+              requiredLabel={t('filters.required')}
+              excludedLabel={t('filters.excluded')}
+              stateOf={(id) => (filters.include.includes(id) ? 'required' : filters.exclude.includes(id) ? 'excluded' : 'neutral')}
+              onToggle={(id, side) => onChange(toggleTrait(filters, id, side === 'required' ? 'include' : 'exclude'))}
+            />
           </Card>
 
           <Card title={t('filters.lifestyle')} subtitle={t('filters.lifestyleHint')} section="lifestyle" filters={filters} onChange={onChange}>
-            <div className="flex flex-wrap gap-2">
-              {LIFESTYLE.map((l) => (
-                <Chip key={l.key} variant="lifestyle" selected={filters.lifestyle.includes(l.key)} onClick={() => onChange(toggleLifestyle(filters, l.key))}>
-                  {t(l.label)}
-                </Chip>
-              ))}
-            </div>
+            <LifestyleChips label={t('filters.lifestyle')} selected={filters.lifestyle} onToggle={(id) => onChange(toggleLifestyle(filters, id))} />
           </Card>
         </div>
 

@@ -65,9 +65,9 @@ describe('lifestyle filter', () => {
 
 describe('conditions and areas never sit on both sides', () => {
   it('toggleTrait keeps a trait out of the opposite list', () => {
-    const f = toggleTrait(toggleTrait(EMPTY_FILTERS, 'hasPet', 'include'), 'hasPet', 'exclude');
+    const f = toggleTrait(toggleTrait(EMPTY_FILTERS, 'pets', 'include'), 'pets', 'exclude');
     expect(f.include).toEqual([]);
-    expect(f.exclude).toEqual(['hasPet']);
+    expect(f.exclude).toEqual(['pets']);
   });
 
   it('toggleArea includes, excludes and deselects', () => {

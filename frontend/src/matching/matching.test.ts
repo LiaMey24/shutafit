@@ -174,13 +174,13 @@ describe('search filters', () => {
 
   it('includes and excludes lifestyle traits, never both', () => {
     const smoker = withFilters({ smokes: true });
-    expect(matchesSearch(smoker, f({ include: ['smokes'] }))).toBe(true);
-    expect(matchesSearch(smoker, f({ exclude: ['smokes'] }))).toBe(false);
-    expect(matchesSearch(p, f({ include: ['smokes'] }))).toBe(false);
-    expect(matchesSearch(p, f({ exclude: ['smokes'] }))).toBe(true);
-    const both = toggleTrait(toggleTrait(EMPTY_FILTERS, 'smokes', 'include'), 'smokes', 'exclude');
+    expect(matchesSearch(smoker, f({ include: ['smoking'] }))).toBe(true);
+    expect(matchesSearch(smoker, f({ exclude: ['smoking'] }))).toBe(false);
+    expect(matchesSearch(p, f({ include: ['smoking'] }))).toBe(false);
+    expect(matchesSearch(p, f({ exclude: ['smoking'] }))).toBe(true);
+    const both = toggleTrait(toggleTrait(EMPTY_FILTERS, 'smoking', 'include'), 'smoking', 'exclude');
     expect(both.include).toEqual([]);
-    expect(both.exclude).toEqual(['smokes']);
+    expect(both.exclude).toEqual(['smoking']);
   });
 
   it('includes and excludes areas', () => {
@@ -192,12 +192,12 @@ describe('search filters', () => {
   });
 
   it('each section resets on its own', () => {
-    const busy = f({ age: [20, 25], budget: [2000, 3000], gender: 'f', include: ['hasPet'], exclude: ['smokes'], includeAreas: ['tlv'] });
+    const busy = f({ age: [20, 25], budget: [2000, 3000], gender: 'f', include: ['pets'], exclude: ['smoking'], includeAreas: ['tlv'] });
     expect(activeFilterCount(busy)).toBe(6);
     const afterAge = resetSection(busy, 'age');
     expect(afterAge.age).toEqual(EMPTY_FILTERS.age);
     expect(afterAge.budget).toEqual([2000, 3000]);
-    expect(afterAge.include).toEqual(['hasPet']);
+    expect(afterAge.include).toEqual(['pets']);
     expect(resetSection(busy, 'areas').includeAreas).toEqual([]);
     expect(activeFilterCount(resetSection(resetSection(busy, 'include'), 'exclude'))).toBe(4);
   });

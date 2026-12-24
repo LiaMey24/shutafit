@@ -1,25 +1,18 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, Section } from '../components/ui';
-import { Tag, LanguageSwitch } from '../components/design';
+import { LanguageSwitch } from '../components/design';
 import LanguagePicker from '../components/LanguagePicker';
 import { AREAS, HABIT_QUESTIONS, HOBBIES, SOCIAL_QUESTION, WEEKENDS } from '../data/questions';
 import { monthLabel } from '../data/moveIn';
-import { cardConditions, cardTraits, type ConditionKey, type TraitKey } from '../matching/cardData';
-import { useT, type MessageKey } from '../i18n';
+import { cardConditions, cardLifestyle } from '../matching/cardData';
+import { ConditionTags, LifestyleTags } from '../components/ConditionUI';
+import { useT } from '../i18n';
 import { habitLevel, habitTopic, optionLabel } from '../i18n/labels';
 import { useApp } from '../store/useApp';
 import { useTheme } from '../store/useTheme';
 import { cloudConfigured } from '../lib/neon';
 import { useAuth } from '../auth/useAuth';
 
-const COND_LABEL: Record<ConditionKey, MessageKey> = { noSmoking: 'card.condNoSmoking', shabbat: 'card.condShabbat', kosher: 'card.condKosher', pets: 'card.condPets' };
-const TRAIT_LABEL: Record<TraitKey, MessageKey> = {
-  workFromHome: 'card.traitWorkFromHome',
-  quiet: 'card.traitQuiet',
-  earlyBird: 'card.traitEarlyBird',
-  nightOwl: 'card.traitNightOwl',
-  hostsFriends: 'card.traitHostsFriends',
-};
 
 /**
  * My Profile (Stitch "Final UI"): header with edit / preview buttons, spoken languages (edited in
@@ -43,7 +36,7 @@ export default function MyProfile() {
   const signOut = useAuth((s) => s.signOut);
   const f = me.filters;
   const conditions = cardConditions(me);
-  const traits = cardTraits(me);
+  const traits = cardLifestyle(me);
   const areas = f.areas.map((a) => optionLabel(lang, AREAS, a)).join(', ');
 
   return (
@@ -84,14 +77,7 @@ export default function MyProfile() {
         {conditions.required.length + conditions.excluded.length === 0 ? (
           <p className="text-sm text-slate-600">{t('profile.noOtherDealBreakers')}</p>
         ) : (
-          <ul className="flex flex-wrap gap-2">
-            {conditions.required.map((k) => (
-              <li key={`r-${k}`}><Tag variant="required" srLabel={t('card.required')}>{t(COND_LABEL[k])}</Tag></li>
-            ))}
-            {conditions.excluded.map((k) => (
-              <li key={`x-${k}`}><Tag variant="excluded" srLabel={t('card.excluded')}>{t(COND_LABEL[k])}</Tag></li>
-            ))}
-          </ul>
+          <ConditionTags required={conditions.required} excluded={conditions.excluded} />
         )}
       </Section>
 
@@ -99,11 +85,7 @@ export default function MyProfile() {
         {traits.length === 0 ? (
           <p className="text-sm text-slate-600">{t('card.noLifestyle')}</p>
         ) : (
-          <ul className="flex flex-wrap gap-2">
-            {traits.map((k) => (
-              <li key={k}><Tag variant="lifestyle" srLabel={t('card.lifestyle')}>{t(TRAIT_LABEL[k])}</Tag></li>
-            ))}
-          </ul>
+          <LifestyleTags ids={traits} />
         )}
       </Section>
 

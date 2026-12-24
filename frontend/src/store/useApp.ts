@@ -110,8 +110,10 @@ export const useApp = create<AppState>()(
           }
           aware = true;
         }
-        // gender / moveIn are local-only fields (no DB column): keep them across the login sync.
-        const me = c.me ? { ...c.me, gender: c.me.gender ?? local?.gender, moveIn: c.me.moveIn ?? local?.moveIn, languages } : null;
+        // gender / moveIn / conditionPrefs / hostsPartners / lifestyle are local-only fields (no DB column yet): keep them across the login sync.
+        const me = c.me
+          ? { ...c.me, gender: c.me.gender ?? local?.gender, moveIn: c.me.moveIn ?? local?.moveIn, conditionPrefs: local?.conditionPrefs, hostsPartners: local?.hostsPartners, lifestyle: local?.lifestyle, languages }
+          : null;
         set({ me, languagesDirty: dirty, languagesAware: aware, swipes: c.swipes, matches: c.matches.filter((m) => !unmatched.includes(m.profileId)), messages: c.messages, others: c.others, likedMe: c.likedMe, pendingMatchId: null });
         if (me && dirty) get().saveProfile(me); // retry the upload of the unconfirmed selection
       },

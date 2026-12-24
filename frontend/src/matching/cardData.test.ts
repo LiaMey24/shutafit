@@ -42,8 +42,8 @@ describe('cardConditions', () => {
     const p = makeProfile();
     p.filters = { ...p.filters, okWithSmoker: false, okWithPet: false, keepsShabbat: true, shabbatIsDealBreaker: true, keepsKosher: true, kosherIsDealBreaker: true };
     const c = cardConditions(p);
-    expect(c.required).toEqual(['noSmoking', 'shabbat', 'kosher']);
-    expect(c.excluded).toEqual(['pets']);
+    expect(c.required).toEqual(['shabbat', 'kosher']);
+    expect(c.excluded).toEqual(['smoking', 'pets']);
     expect(c.required.filter((k) => c.excluded.includes(k))).toEqual([]);
   });
 

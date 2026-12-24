@@ -1,8 +1,10 @@
 import type { Profile } from '../types';
 import { habitsScore } from './score';
 
-/** Conditions shown on a profile card, taken from the profile's own deal-breaker settings. */
-export type ConditionKey = 'noSmoking' | 'shabbat' | 'kosher' | 'pets';
+import { conditionState, CONDITION_IDS, derivedTraits, lifestyleOf, type ConditionId, type LifestyleId } from './conditions';
+
+export type ConditionKey = ConditionId;
+export type TraitKey = LifestyleId;
 
 export interface CardConditions {
   /** ✓ חובה: must be true for a roommate. */
@@ -11,34 +13,19 @@ export interface CardConditions {
   excluded: ConditionKey[];
 }
 
-/**
- * Maps the person's hard filters to the approved condition chips.
- * Only conditions they actually care about appear; the rest are irrelevant and are not shown.
- */
+/** The profile's roommate conditions in the approved two-section form (see conditions.ts). Neutral ones are not listed. */
 export function cardConditions(p: Profile): CardConditions {
-  const f = p.filters;
-  const required: ConditionKey[] = [];
-  const excluded: ConditionKey[] = [];
-  if (!f.okWithSmoker) required.push('noSmoking');
-  if (f.keepsShabbat && f.shabbatIsDealBreaker) required.push('shabbat');
-  if (f.keepsKosher && f.kosherIsDealBreaker) required.push('kosher');
-  if (!f.okWithPet) excluded.push('pets');
-  return { required, excluded };
+  return {
+    required: CONDITION_IDS.filter((id) => conditionState(p, id) === 'required'),
+    excluded: CONDITION_IDS.filter((id) => conditionState(p, id) === 'excluded'),
+  };
 }
 
-export type TraitKey = 'workFromHome' | 'quiet' | 'earlyBird' | 'nightOwl' | 'hostsFriends';
+/** Habit-derived lifestyle traits (the fallback when no lifestyle chips were selected). */
+export const cardTraits = derivedTraits;
 
-/** Lifestyle traits (yellow ○ chips) derived from the 1–5 habit answers. Only clear leanings are shown. */
-export function cardTraits(p: Profile): TraitKey[] {
-  const h = p.habits;
-  const out: TraitKey[] = [];
-  if (h.presence >= 4) out.push('workFromHome');
-  if (h.noise <= 2) out.push('quiet');
-  if (h.sleep <= 2) out.push('earlyBird');
-  if (h.sleep >= 4) out.push('nightOwl');
-  if (h.guests >= 4) out.push('hostsFriends');
-  return out;
-}
+/** Lifestyle chips shown on cards and profiles: the selected ones, or the habit-derived fallback. */
+export const cardLifestyle = lifestyleOf;
 
 export type CategoryKey = 'budget' | 'area' | 'conditions' | 'lifestyle' | 'moveIn';
 

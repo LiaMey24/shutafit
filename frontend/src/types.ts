@@ -56,6 +56,15 @@ export interface Profile {
   bio: string;
   /** Spoken languages (ids such as "he", "en", "ru"; see the `languages.*` dictionary keys). Local-only and optional. */
   languages?: string[];
+  /**
+   * Roommate conditions the legacy hard-filter fields cannot express (see matching/conditions.ts).
+   * Local-only until the database migration for it is approved; not enforced by the matching engine.
+   */
+  conditionPrefs?: Partial<Record<'smoking' | 'pets' | 'shabbat' | 'kosher' | 'hosting', 'required' | 'excluded'>>;
+  /** Hosts a romantic partner overnight (own practice, used by the "hosting" condition filter). Local-only for now. */
+  hostsPartners?: boolean;
+  /** Lifestyle chips the person selected (ids in matching/conditions.ts). Undefined = derive from habits. Local-only for now. */
+  lifestyle?: string[];
   /** Data URL of an uploaded photo; avatar falls back to initials. */
   photo?: string;
   filters: HardFilters;

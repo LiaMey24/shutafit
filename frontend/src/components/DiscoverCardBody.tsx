@@ -1,21 +1,13 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { buildInsights } from '../matching/insights';
-import { cardConditions, cardTraits, categoryScores, type CategoryKey, type ConditionKey, type TraitKey } from '../matching/cardData';
+import { cardConditions, cardLifestyle, categoryScores, type CategoryKey } from '../matching/cardData';
+import { ConditionTags, LifestyleTags } from './ConditionUI';
 import { useT, type MessageKey } from '../i18n';
 import type { Profile } from '../types';
-import { Tag } from './design';
 
 type TabId = 'about' | 'conditions' | 'match';
 const ALL_TABS: TabId[] = ['about', 'conditions', 'match'];
 const TAB_LABEL: Record<TabId, MessageKey> = { about: 'card.tabAbout', conditions: 'card.tabConditions', match: 'card.tabMatch' };
-const COND_LABEL: Record<ConditionKey, MessageKey> = { noSmoking: 'card.condNoSmoking', shabbat: 'card.condShabbat', kosher: 'card.condKosher', pets: 'card.condPets' };
-const TRAIT_LABEL: Record<TraitKey, MessageKey> = {
-  workFromHome: 'card.traitWorkFromHome',
-  quiet: 'card.traitQuiet',
-  earlyBird: 'card.traitEarlyBird',
-  nightOwl: 'card.traitNightOwl',
-  hostsFriends: 'card.traitHostsFriends',
-};
 const CAT_LABEL: Record<CategoryKey, MessageKey> = { budget: 'card.catBudget', area: 'card.catArea', conditions: 'card.catConditions', lifestyle: 'card.catLifestyle', moveIn: 'card.catMoveIn' };
 const LANG_KEY = (id: string): MessageKey | null => (['he', 'en', 'ru', 'ar', 'fr', 'es'].includes(id) ? (`languages.${id}` as MessageKey) : null);
 
@@ -44,7 +36,7 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
   const insights = useMemo(() => (me ? buildInsights(me, profile, lang) : { shared: [], gaps: [] }), [me, profile, lang]);
   const categories = useMemo(() => (me ? categoryScores(me, profile) : []), [me, profile]);
   const conditions = cardConditions(profile);
-  const traits = cardTraits(profile);
+  const traits = cardLifestyle(profile);
 
   function go(i: number, focus = false) {
     const n = Math.min(TABS.length - 1, Math.max(0, i));
@@ -150,18 +142,7 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
               {conditions.required.length + conditions.excluded.length === 0 ? (
                 <p className="text-sm text-slate-600">{t('card.noConditions')}</p>
               ) : (
-                <ul className="flex flex-wrap gap-2">
-                  {conditions.required.map((k) => (
-                    <li key={`r-${k}`}>
-                      <Tag variant="required" srLabel={t('card.required')}>{t(COND_LABEL[k])}</Tag>
-                    </li>
-                  ))}
-                  {conditions.excluded.map((k) => (
-                    <li key={`x-${k}`}>
-                      <Tag variant="excluded" srLabel={t('card.excluded')}>{t(COND_LABEL[k])}</Tag>
-                    </li>
-                  ))}
-                </ul>
+                <ConditionTags required={conditions.required} excluded={conditions.excluded} />
               )}
             </section>
             <section>
@@ -169,19 +150,13 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
               {traits.length === 0 ? (
                 <p className="text-sm text-slate-600">{t('card.noLifestyle')}</p>
               ) : (
-                <ul className="flex flex-wrap gap-2">
-                  {traits.map((k) => (
-                    <li key={k}>
-                      <Tag variant="lifestyle" srLabel={t('card.lifestyle')}>{t(TRAIT_LABEL[k])}</Tag>
-                    </li>
-                  ))}
-                </ul>
+                <LifestyleTags ids={traits} />
               )}
             </section>
             <p aria-hidden="true" className="flex flex-wrap items-center justify-center gap-x-3 border-t border-slate-200 pt-2 text-[0.6875rem]">
-              <span className="font-medium text-ok-800">✓ {t('card.required')}</span>
-              <span className="font-medium text-no-800">✕ {t('card.excluded')}</span>
-              <span className="font-medium text-life-800">○ {t('card.lifestyle')}</span>
+              <span className="font-medium text-ok-800 dark:text-ok-200">✓ {t('card.required')}</span>
+              <span className="font-medium text-no-800 dark:text-no-200">✕ {t('card.excluded')}</span>
+              <span className="font-medium text-life-800 dark:text-life-200">○ {t('card.lifestyle')}</span>
             </p>
           </div>
         )}

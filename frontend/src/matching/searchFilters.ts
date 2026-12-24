@@ -1,15 +1,10 @@
 import { monthsFromNow } from '../data/moveIn';
 import type { Gender, Profile } from '../types';
-import { cardTraits, type TraitKey as LifestyleKey } from './cardData';
+import { practices, lifestyleOf, type ConditionId, type LifestyleId } from './conditions';
 
-/** Lifestyle conditions from the spec's layer 1 (smoking, pets, kosher, Shabbat). */
-export const TRAITS = [
-  { key: 'smokes', label: 'מעשן/ת', icon: '🚬' },
-  { key: 'hasPet', label: 'חיית מחמד', icon: '🐾' },
-  { key: 'keepsKosher', label: 'שומר/ת כשרות', icon: '🍴' },
-  { key: 'keepsShabbat', label: 'שומר/ת שבת', icon: '🕯️' },
-] as const;
-export type TraitKey = (typeof TRAITS)[number]['key'];
+type LifestyleKey = LifestyleId;
+/** Conditions used by the Discover filters: the same five as in the profile (see conditions.ts). */
+export type TraitKey = ConditionId;
 
 /** Slider ranges. The top end of each slider means "no upper limit" (40+ / 5,500+). */
 export const AGE_RANGE = { min: 18, max: 40, step: 1 } as const;
@@ -32,6 +27,8 @@ export interface SearchFilters {
   excludeAreas: string[];
   /** Lifestyle traits the roommate must have (yellow ○). Derived from habits, see cardTraits(). */
   lifestyle: LifestyleKey[];
+  /** Spoken languages: shows people who speak at least one of them. */
+  languages: string[];
 }
 
 export const EMPTY_FILTERS: SearchFilters = {
@@ -45,10 +42,11 @@ export const EMPTY_FILTERS: SearchFilters = {
   includeAreas: [],
   excludeAreas: [],
   lifestyle: [],
+  languages: [],
 };
 
 /** Independent sections of the filter sheet, each with its own reset. */
-export type Section = 'age' | 'budget' | 'moveIn' | 'gender' | 'include' | 'exclude' | 'areas' | 'lifestyle';
+export type Section = 'age' | 'budget' | 'moveIn' | 'gender' | 'include' | 'exclude' | 'areas' | 'lifestyle' | 'languages';
 
 export function resetSection(f: SearchFilters, section: Section): SearchFilters {
   switch (section) {
@@ -60,6 +58,7 @@ export function resetSection(f: SearchFilters, section: Section): SearchFilters 
     case 'exclude': return { ...f, exclude: [] };
     case 'areas': return { ...f, includeAreas: [], excludeAreas: [] };
     case 'lifestyle': return { ...f, lifestyle: [] };
+    case 'languages': return { ...f, languages: [] };
   }
 }
 
@@ -73,10 +72,11 @@ export function isSectionActive(f: SearchFilters, section: Section): boolean {
     case 'exclude': return f.exclude.length > 0;
     case 'areas': return f.includeAreas.length + f.excludeAreas.length > 0;
     case 'lifestyle': return f.lifestyle.length > 0;
+    case 'languages': return f.languages.length > 0;
   }
 }
 
-const SECTIONS: Section[] = ['age', 'budget', 'moveIn', 'gender', 'include', 'exclude', 'areas', 'lifestyle'];
+const SECTIONS: Section[] = ['age', 'budget', 'moveIn', 'gender', 'include', 'exclude', 'areas', 'lifestyle', 'languages'];
 
 /** Number of active sections (the text search is not counted). */
 export function activeFilterCount(f: SearchFilters): number {
@@ -104,6 +104,11 @@ export function toggleArea(f: SearchFilters, id: string, list: 'include' | 'excl
   const otherKey = list === 'include' ? 'excludeAreas' : 'includeAreas';
   const on = f[key].includes(id);
   return { ...f, [key]: on ? f[key].filter((a) => a !== id) : [...f[key], id], [otherKey]: f[otherKey].filter((a) => a !== id) };
+}
+
+/** Language chips are plain on/off toggles. */
+export function toggleLanguageFilter(f: SearchFilters, id: string): SearchFilters {
+  return { ...f, languages: f.languages.includes(id) ? f.languages.filter((k) => k !== id) : [...f.languages, id] };
 }
 
 /** Lifestyle chips are plain on/off toggles. */
@@ -170,11 +175,15 @@ export function matchesSearch(p: Profile, f: SearchFilters): boolean {
   if (f.excludeAreas.some((a) => areas.includes(a))) return false;
 
   if (f.lifestyle.length) {
-    const traits = cardTraits(p);
+    const traits = lifestyleOf(p);
     if (f.lifestyle.some((k) => !traits.includes(k))) return false;
   }
 
-  if (f.include.some((k) => !p.filters[k])) return false;
-  if (f.exclude.some((k) => p.filters[k])) return false;
+  // Spoken languages: people who did not say which languages they speak are hidden while this filter is on.
+  if (f.languages.length && !(p.languages ?? []).some((l) => f.languages.includes(l))) return false;
+
+  // Required: the person must have/do it (unknown counts as no). Not for me: hide people known to have/do it.
+  if (f.include.some((k) => practices(p, k) !== true)) return false;
+  if (f.exclude.some((k) => practices(p, k) === true)) return false;
   return true;
 }

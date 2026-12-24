@@ -9,6 +9,8 @@ import { habitQuestion, habitTopic, optionLabel } from '../i18n/labels';
 import type { Profile } from '../types';
 import { Avatar, ChipSelect, PrimaryButton, ScalePicker, Section, YesNo } from '../components/ui';
 import { Chip, LanguageSwitch } from '../components/design';
+import { ConditionSections, LifestyleChips } from '../components/ConditionUI';
+import { conditionState, lifestyleOf, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
 import LanguagePicker from '../components/LanguagePicker';
 
 const STEP_COUNT = 4;
@@ -128,12 +130,7 @@ export default function Onboarding() {
     }
   }
 
-  // Deal-breaker chips (step 3), backed by the existing hard-filter fields.
   const f = d.filters;
-  const requiredKosher = f.keepsKosher && f.kosherIsDealBreaker;
-  const requiredShabbat = f.keepsShabbat && f.shabbatIsDealBreaker;
-  const noSmokers = !f.okWithSmoker;
-  const noPets = !f.okWithPet;
 
   const saving = status === 'saving';
 
@@ -248,39 +245,23 @@ export default function Onboarding() {
           <>
             <Section title={t('onboarding.step3.conditions')}>
               <p className="mb-3 text-xs text-slate-600">{t('onboarding.step3.conditionsHint')}</p>
-              <h3 className="mb-2 text-sm font-bold text-ok-800"><span aria-hidden="true">✓ </span>{t('onboarding.step3.required')}</h3>
-              <div role="group" aria-label={t('onboarding.step3.required')} className="flex flex-wrap gap-2">
-                <Chip
-                  variant="required"
-                  selected={requiredKosher}
-                  onClick={() => (requiredKosher ? setF({ kosherIsDealBreaker: false }) : setF({ keepsKosher: true, kosherIsDealBreaker: true }))}
-                >
-                  {t('filters.condKosher')}
-                </Chip>
-                <Chip
-                  variant="required"
-                  selected={requiredShabbat}
-                  onClick={() => (requiredShabbat ? setF({ shabbatIsDealBreaker: false }) : setF({ keepsShabbat: true, shabbatIsDealBreaker: true }))}
-                >
-                  {t('filters.condShabbat')}
-                </Chip>
-              </div>
-              <hr className="my-3 border-slate-200" />
-              <h3 className="mb-2 text-sm font-bold text-no-800"><span aria-hidden="true">✕ </span>{t('onboarding.step3.excluded')}</h3>
-              <div role="group" aria-label={t('onboarding.step3.excluded')} className="flex flex-wrap gap-2">
-                <Chip variant="excluded" selected={noSmokers} onClick={() => setF({ okWithSmoker: noSmokers })}>
-                  {t('filters.condSmoking')}
-                </Chip>
-                <Chip variant="excluded" selected={noPets} onClick={() => setF({ okWithPet: noPets })}>
-                  {t('filters.condPets')}
-                </Chip>
-              </div>
+              <ConditionSections
+                requiredLabel={t('onboarding.step3.required')}
+                excludedLabel={t('onboarding.step3.excluded')}
+                stateOf={(id) => conditionState(d, id)}
+                onToggle={(id, side) => setD((cur) => toggleCondition(cur, id, side))}
+              />
             </Section>
             <Section title={t('onboarding.step3.mine')}>
               <YesNo label={t('onboarding.step3.iSmoke')} value={f.smokes} onChange={(smokes) => setF({ smokes })} />
               <YesNo label={t('onboarding.step3.iHavePet')} value={f.hasPet} onChange={(hasPet) => setF({ hasPet })} />
               <YesNo label={t('onboarding.step3.iKeepKosher')} value={f.keepsKosher} onChange={(keepsKosher) => setF({ keepsKosher, kosherIsDealBreaker: keepsKosher && f.kosherIsDealBreaker })} />
               <YesNo label={t('onboarding.step3.iKeepShabbat')} value={f.keepsShabbat} onChange={(keepsShabbat) => setF({ keepsShabbat, shabbatIsDealBreaker: keepsShabbat && f.shabbatIsDealBreaker })} />
+              <YesNo label={t('onboarding.step3.iHostPartners')} value={d.hostsPartners ?? false} onChange={(hostsPartners) => setD((cur) => ({ ...cur, hostsPartners }))} />
+            </Section>
+            <Section title={t('onboarding.step3.lifestyle')}>
+              <p className="mb-3 text-xs text-slate-600">{t('onboarding.step3.lifestyleHint')}</p>
+              <LifestyleChips label={t('onboarding.step3.lifestyle')} selected={lifestyleOf(d)} onToggle={(id) => setD((cur) => toggleLifestyleOf(cur, id))} />
             </Section>
           </>
         )}
