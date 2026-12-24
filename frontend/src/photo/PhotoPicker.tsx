@@ -1,12 +1,14 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import { useDialog } from '../a11y/useDialog';
 import { Avatar, PrimaryButton } from '../components/ui';
-import CameraStep from './CameraStep';
+import CameraStep, { type Facing } from './CameraStep';
 import CropStep from './CropStep';
 import type { Crop } from './cropMath';
 import { PhotoError, exportCrop, releaseSource, sourceFromFile, type PhotoSource } from './image';
 
 type Step = 'view' | 'choose' | 'camera' | 'crop';
+/** Where the photo in the crop step came from; decides whether and how it can be retaken. */
+type Origin = 'gallery' | 'camera' | 'device';
 
 const TITLES: Record<Step, string> = {
   view: 'תמונת הפרופיל שלך',
@@ -28,11 +30,15 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
   const titleId = useId();
   const [step, setStep] = useState<Step>(photo ? 'view' : 'choose');
   const [source, setSource] = useState<PhotoSource | null>(null);
+  const [origin, setOrigin] = useState<Origin>('gallery');
+  /** Kept here, so a retake opens the same camera. */
+  const [facing, setFacing] = useState<Facing>('user');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   /** Number of the latest load; an older one, or one that ends after closing, is thrown away. */
   const job = useRef(0);
-  const shownStep = useRef(step);
+  const shown = useRef({ step, source });
+  const alert = useRef<HTMLDivElement>(null);
   useDialog(ref, () => onClose());
 
   useEffect(() => () => void job.current++, []);
@@ -41,21 +47,27 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
     if (source) return () => releaseSource(source);
   }, [source]);
 
-  // The button that was pressed is gone after a step change, so focus goes to the new title.
+  // The button that was pressed is gone after a step change or a new photo, so focus goes to the title.
   useEffect(() => {
-    if (shownStep.current === step) return;
-    shownStep.current = step;
+    if (shown.current.step === step && shown.current.source === source) return;
+    shown.current = { step, source };
     heading.current?.focus();
-  }, [step]);
+  }, [step, source]);
+
+  // The buttons of the crop step can be far below the message.
+  useEffect(() => {
+    if (error) alert.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
 
   function go(next: Step) {
     job.current++;
     setLoading(false);
     setError('');
+    setSource(null);
     setStep(next);
   }
 
-  async function load(pending: Promise<PhotoSource>) {
+  async function load(pending: Promise<PhotoSource>, from: Origin) {
     const id = ++job.current;
     setError('');
     setLoading(true);
@@ -63,20 +75,28 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
       const loaded = await pending;
       if (id !== job.current) return releaseSource(loaded);
       setSource(loaded);
+      setOrigin(from);
       setStep('crop');
     } catch (e) {
       if (id !== job.current) return;
       setError(e instanceof PhotoError ? e.message : 'משהו השתבש בטעינת התמונה. כדאי לנסות שוב.');
-      setStep('choose');
+      // A failed retake keeps the photo that is already being cropped.
+      setStep(source ? 'crop' : 'choose');
     }
     setLoading(false);
   }
 
-  function onFile(e: ChangeEvent<HTMLInputElement>) {
+  function onFile(e: ChangeEvent<HTMLInputElement>, from: Origin) {
     const file = e.target.files?.[0];
     // Without the reset, choosing the same file again fires no change event.
     e.target.value = '';
-    if (file) void load(sourceFromFile(file));
+    if (file) void load(sourceFromFile(file), from);
+  }
+
+  function retake() {
+    if (origin === 'camera') go('camera');
+    // The current photo stays until a new one arrives, so cancelling changes nothing.
+    else deviceCamera.current?.click();
   }
 
   function save(next: string | undefined, message: string) {
@@ -120,7 +140,7 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
           </header>
 
           <div className="space-y-3 p-5">
-            <div role="alert">
+            <div ref={alert} role="alert">
               {error && <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{error}</p>}
             </div>
             <p role="status" className={loading ? 'text-center text-sm text-slate-600' : 'sr-only'}>{loading ? 'התמונה נטענת...' : ''}</p>
@@ -147,7 +167,14 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
                 <PrimaryButton type="button" className="w-full" onClick={() => gallery.current?.click()}>
                   <span aria-hidden="true">🖼️ </span>בחירה מהגלריה
                 </PrimaryButton>
-                <button type="button" className={secondary} onClick={() => go('camera')}>
+                <button
+                  type="button"
+                  className={secondary}
+                  onClick={() => {
+                    setFacing('user');
+                    go('camera');
+                  }}
+                >
                   <span aria-hidden="true">📷 </span>צילום במצלמה
                 </button>
               </>
@@ -155,7 +182,9 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
 
             {step === 'camera' && (
               <CameraStep
-                onCapture={(pending) => void load(pending)}
+                facing={facing}
+                onFacing={setFacing}
+                onCapture={(pending) => void load(pending, 'camera')}
                 onDeviceCamera={() => deviceCamera.current?.click()}
                 onGallery={() => gallery.current?.click()}
                 onBack={() => go('choose')}
@@ -163,14 +192,22 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
             )}
 
             {step === 'crop' && source && (
-              <CropStep source={source} onConfirm={confirmCrop} onChooseOther={() => go('choose')} onCancel={() => onClose()} />
+              <CropStep
+                // A retake can replace the photo without leaving this step: start its crop afresh.
+                key={source.url}
+                source={source}
+                onConfirm={confirmCrop}
+                onRetake={origin === 'gallery' ? undefined : retake}
+                onChooseOther={() => go('choose')}
+                onCancel={() => onClose()}
+              />
             )}
           </div>
         </div>
       </div>
       {/* Outside the dialog element: hidden inputs cannot take focus and would break its focus trap. */}
-      <input ref={gallery} type="file" accept="image/*" hidden onChange={onFile} />
-      <input ref={deviceCamera} type="file" accept="image/*" capture="user" hidden onChange={onFile} />
+      <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => onFile(e, 'gallery')} />
+      <input ref={deviceCamera} type="file" accept="image/*" capture="user" hidden onChange={(e) => onFile(e, 'device')} />
     </>
   );
 }

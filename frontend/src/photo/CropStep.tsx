@@ -4,6 +4,9 @@ import { CircleGuide } from './CircleGuide';
 import { MAX_ZOOM, MIN_ZOOM, initialCrop, panCrop, previewBox, zoomCrop, type Crop } from './cropMath';
 import type { PhotoSource } from './image';
 
+/** Buttons share a row only while their text fits on one line; larger text stacks them. */
+const secondary = 'flex-auto rounded-2xl border border-slate-300 bg-white px-3 py-3 font-medium text-slate-700';
+
 /** One keyboard / button move, as a fraction of the frame. */
 const STEP = 0.05;
 const ZOOM_STEP = 0.1;
@@ -23,9 +26,11 @@ const middle = (pts: Point[]): Point => ({
 });
 const spread = (pts: Point[]) => (pts.length < 2 ? 0 : Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
 
-export default function CropStep({ source, onConfirm, onChooseOther, onCancel }: {
+export default function CropStep({ source, onConfirm, onRetake, onChooseOther, onCancel }: {
   source: PhotoSource;
   onConfirm: (crop: Crop) => void;
+  /** Only for photos that were just taken. */
+  onRetake?: () => void;
   onChooseOther: () => void;
   onCancel: () => void;
 }) {
@@ -152,11 +157,16 @@ export default function CropStep({ source, onConfirm, onChooseOther, onCancel }:
       <p role="status" className="min-h-5 text-center text-xs text-slate-600">{status}</p>
 
       <PrimaryButton type="button" className="w-full" onClick={() => onConfirm(crop)}>שמירת התמונה</PrimaryButton>
-      <div className="flex gap-3">
-        <button type="button" onClick={onChooseOther} className="flex-1 rounded-2xl border border-slate-300 bg-white px-3 py-3 font-medium text-slate-700">
+      <div className="flex flex-wrap gap-3">
+        {onRetake && (
+          <button type="button" onClick={onRetake} className={secondary}>
+            צילום מחדש
+          </button>
+        )}
+        <button type="button" onClick={onChooseOther} className={secondary}>
           בחירת תמונה אחרת
         </button>
-        <button type="button" onClick={onCancel} className="flex-1 rounded-2xl border border-slate-300 bg-white px-3 py-3 font-medium text-slate-700">
+        <button type="button" onClick={onCancel} className={`${secondary} ${onRetake ? 'w-full' : ''}`}>
           ביטול
         </button>
       </div>

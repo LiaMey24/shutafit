@@ -13,8 +13,12 @@ function cameraMessage(e: unknown): string {
 
 const secondary = 'w-full rounded-2xl border border-slate-300 bg-white px-5 py-3 font-medium text-slate-700';
 
+export type Facing = 'user' | 'environment';
+
 /** Live camera preview. The stream is stopped whenever this unmounts, fails or switches camera. */
-export default function CameraStep({ onCapture, onDeviceCamera, onGallery, onBack }: {
+export default function CameraStep({ facing, onFacing, onCapture, onDeviceCamera, onGallery, onBack }: {
+  facing: Facing;
+  onFacing: (facing: Facing) => void;
   onCapture: (source: Promise<PhotoSource>) => void;
   /** Opens the phone's own camera app instead. */
   onDeviceCamera: () => void;
@@ -22,7 +26,6 @@ export default function CameraStep({ onCapture, onDeviceCamera, onGallery, onBac
   onBack: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
-  const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [mirrored, setMirrored] = useState(true);
   const [ready, setReady] = useState(false);
   const [canSwitch, setCanSwitch] = useState(false);
@@ -103,7 +106,7 @@ export default function CameraStep({ onCapture, onDeviceCamera, onGallery, onBac
             <span aria-hidden="true">📸 </span>צילום
           </PrimaryButton>
           {canSwitch && (
-            <button type="button" className={secondary} onClick={() => setFacing(facing === 'user' ? 'environment' : 'user')}>
+            <button type="button" className={secondary} onClick={() => onFacing(facing === 'user' ? 'environment' : 'user')}>
               החלפת מצלמה
             </button>
           )}
