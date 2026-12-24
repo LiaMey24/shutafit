@@ -1,0 +1,204 @@
+import { api } from '../lib/api';
+import type { Match, Message, Profile, SwipeDir } from '../types';
+
+/**
+ * Database sync for the logged-in user (through our backend; the database enforces RLS).
+ * The local profile id is always 'me'; in the database a user's profile id is their auth user id.
+ * Writes are fire-and-forget: the localStorage store stays the source of truth for rendering.
+ */
+
+let uid: string | null = null;
+export function setCloudUser(id: string | null) {
+  uid = id;
+}
+export const cloudUser = () => uid;
+
+function warn(what: string, error: unknown) {
+  if (error) console.warn(`[cloud] ${what} failed`, error);
+}
+
+/** Writes run strictly in order (a swipe needs its profile row, a match needs its swipe row). */
+let queue: Promise<unknown> = Promise.resolve();
+function enqueue(fn: () => Promise<void>): Promise<void> {
+  const next = queue.then(fn).catch((e) => warn('queued write', e));
+  queue = next;
+  return next;
+}
+
+type Row = Record<string, unknown>;
+
+function toRow(p: Profile): Row {
+  return {
+    name: p.name,
+    age: p.age,
+    occupation: p.occupation,
+    bio: p.bio,
+    photo: p.photo ?? null,
+    max_budget: p.filters.maxBudget,
+    areas: p.filters.areas,
+    smokes: p.filters.smokes,
+    ok_with_smoker: p.filters.okWithSmoker,
+    has_pet: p.filters.hasPet,
+    ok_with_pet: p.filters.okWithPet,
+    keeps_kosher: p.filters.keepsKosher,
+    kosher_is_deal_breaker: p.filters.kosherIsDealBreaker,
+    keeps_shabbat: p.filters.keepsShabbat,
+    shabbat_is_deal_breaker: p.filters.shabbatIsDealBreaker,
+    cleanliness: p.habits.cleanliness,
+    sleep: p.habits.sleep,
+    presence: p.habits.presence,
+    guests: p.habits.guests,
+    noise: p.habits.noise,
+    social_battery: p.personality.socialBattery,
+    weekend: p.personality.weekend,
+    hobbies: p.personality.hobbies,
+    shows: p.personality.shows,
+    music: p.personality.music,
+  };
+}
+
+function fromRow(r: Row, id = 'me'): Profile {
+  return {
+    id,
+    name: r.name as string,
+    age: r.age as number,
+    occupation: r.occupation as string,
+    bio: r.bio as string,
+    photo: (r.photo as string | null) ?? undefined,
+    filters: {
+      maxBudget: r.max_budget as number,
+      areas: r.areas as string[],
+      smokes: r.smokes as boolean,
+      okWithSmoker: r.ok_with_smoker as boolean,
+      hasPet: r.has_pet as boolean,
+      okWithPet: r.ok_with_pet as boolean,
+      keepsKosher: r.keeps_kosher as boolean,
+      kosherIsDealBreaker: r.kosher_is_deal_breaker as boolean,
+      keepsShabbat: r.keeps_shabbat as boolean,
+      shabbatIsDealBreaker: r.shabbat_is_deal_breaker as boolean,
+    },
+    habits: {
+      cleanliness: r.cleanliness as number,
+      sleep: r.sleep as number,
+      presence: r.presence as number,
+      guests: r.guests as number,
+      noise: r.noise as number,
+    },
+    personality: {
+      socialBattery: r.social_battery as number,
+      weekend: r.weekend as Profile['personality']['weekend'],
+      hobbies: r.hobbies as string[],
+      shows: r.shows as string[],
+      music: r.music as string[],
+    },
+  };
+}
+
+/** Identification row (public.app_users): created on first login, last_login_at refreshed on each login. */
+export async function registerLogin(name: string) {
+  await api('PUT', '/me', { name }).catch((e) => warn('register login', e));
+}
+
+const toMatches = (rows: Row[], userId: string): Match[] =>
+  rows.map((r) => ({
+    profileId: (r.profile_a === userId ? r.profile_b : r.profile_a) as string,
+    createdAt: new Date(r.created_at as string).getTime(),
+  }));
+
+export interface CloudState {
+  me: Profile | null;
+  swipes: Record<string, SwipeDir>;
+  matches: Match[];
+  messages: Record<string, Message[]>;
+  /** Other real (non-demo) users' profiles, ids = their auth user ids. */
+  others: Profile[];
+  /** Ids of users who liked me. */
+  likedMe: string[];
+}
+
+/** Other real users, who liked me, and my matches. */
+export async function loadSocial(userId: string): Promise<{ others: Profile[]; likedMe: string[]; matches: Match[] }> {
+  const data = await api<{ others: Row[]; likedMe: Row[]; matches: Row[] }>('GET', '/social');
+  return {
+    others: data.others.map((r) => fromRow(r, r.id as string)),
+    likedMe: data.likedMe.map((r) => r.from_profile_id as string),
+    matches: toMatches(data.matches, userId),
+  };
+}
+
+/** Messages sent to me by one real user (my own messages are already local). */
+export async function loadIncoming(fromId: string): Promise<Message[]> {
+  const rows = await api<Row[]>('GET', `/messages/${encodeURIComponent(fromId)}`);
+  return rows.map((r) => ({ id: r.id as string, from: fromId, text: r.body as string, ts: new Date(r.sent_at as string).getTime() }));
+}
+
+/** Creates the match row (both sides may try; duplicates are ignored). */
+export function pushMatch(profileId: string) {
+  if (!cloudUser()) return Promise.resolve();
+  return enqueue(async () => {
+    await api('PUT', `/matches/${encodeURIComponent(profileId)}`);
+  });
+}
+
+export async function loadCloudState(userId: string): Promise<CloudState> {
+  const data = await api<{ profile: Row | null; swipes: Row[]; matches: Row[]; messages: Row[] }>('GET', '/state');
+
+  const swipes: Record<string, SwipeDir> = {};
+  for (const r of data.swipes) swipes[r.to_profile_id as string] = r.direction as SwipeDir;
+
+  const matches = toMatches(data.matches, userId);
+
+  const messages: Record<string, Message[]> = {};
+  for (const r of data.messages) {
+    const mine = r.sender_id === userId;
+    const other = (mine ? r.recipient_id : r.sender_id) as string;
+    (messages[other] ??= []).push({
+      id: r.id as string,
+      from: mine ? 'me' : other,
+      text: r.body as string,
+      ts: new Date(r.sent_at as string).getTime(),
+    });
+  }
+
+  let others: Profile[] = [];
+  let likedMe: string[] = [];
+  try {
+    ({ others, likedMe } = await loadSocial(userId));
+  } catch (e) {
+    warn('load other users', e);
+  }
+  return { me: data.profile ? fromRow(data.profile) : null, swipes, matches, messages, others, likedMe };
+}
+
+export function pushProfile(p: Profile) {
+  if (!cloudUser()) return Promise.resolve();
+  return enqueue(async () => {
+    await api('PUT', '/profile', toRow(p));
+  });
+}
+
+/**
+ * Writes the swipe. For real users, `checkMutual` makes the server re-check after the write
+ * (they may have liked me since the last refresh) and the promise resolves true when that
+ * created a match the UI did not know about yet.
+ */
+export function pushSwipe(profileId: string, dir: SwipeDir, matched: boolean, checkMutual = false): Promise<boolean> {
+  if (!cloudUser()) return Promise.resolve(false);
+  let late = false;
+  return enqueue(async () => {
+    ({ late } = await api<{ late: boolean }>('PUT', `/swipes/${encodeURIComponent(profileId)}`, { direction: dir, matched, checkMutual }));
+  }).then(() => late);
+}
+
+export function pushMessage(profileId: string, msg: Message) {
+  if (!cloudUser()) return Promise.resolve();
+  return enqueue(async () => {
+    await api('POST', '/messages', {
+      id: msg.id,
+      peerId: profileId,
+      fromPeer: msg.from !== 'me',
+      body: msg.text,
+      sentAt: new Date(msg.ts).toISOString(),
+    });
+  });
+}

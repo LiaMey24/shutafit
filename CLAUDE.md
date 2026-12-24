@@ -4,16 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. It is a client-only web app (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion). There is no backend: all state lives in `localStorage`, and the "other users" are 20 hard-coded demo profiles. The UI is **Hebrew, right-to-left** (`<html dir="rtl" lang="he">`), sized for mobile (max width 430px).
+Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. The repo has two folders: `frontend/` (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion) and `backend/` (Node + Express + Postgres). Login is Neon Auth; data goes through the backend to Neon (see "Database and login"), `localStorage` stays as the local cache/fallback, and the demo "other users" are 20 hard-coded profiles (also in the DB with is_demo=true). Paths below that start with `src/` are inside `frontend/`. The UI is **Hebrew, right-to-left** (`<html dir="rtl" lang="he">`), sized for mobile (max width 430px).
 
 ## Commands
 
+Run inside `frontend/` or `backend/` (each has its own `package.json`):
+
 ```bash
-npm run dev                                  # dev server on http://localhost:5173
-npm run build                                # tsc -b type-check, then vite build
-npm test                                     # vitest run (all tests)
-npx vitest run src/matching/matching.test.ts # one file
-npx vitest run -t "gives 100"                # tests whose name matches
+npm run dev       # frontend: http://localhost:5173 · backend: port 3001, needs backend/.env
+npm run build     # type-check and build
+npm test          # vitest
+npm run migrate   # backend only: apply db/migrations to DATABASE_URL
 ```
 
 There is no linter. `npm run build` is the type check (strict mode, `noUnusedLocals`/`noUnusedParameters` on).
@@ -36,16 +37,96 @@ The product spec's "3-layer questionnaire" drives the whole data model and match
 
 `src/store/useApp.ts` is the one Zustand store, persisted under the localStorage key `shutafit-v1` (change the key if the state shape changes incompatibly). It also exports `buildDeck` (hard filter → remove already-swiped → sort by score) and the demo behavior: seed users "like back" with a probability tied to the match score, and the chat sends a canned reply after a delay. Zustand v5 is in use: selectors must not return a new object or array on every call, or rendering loops. Select primitives separately.
 
-Routing uses `HashRouter` (`src/App.tsx`). Routes other than `/onboarding` are wrapped in `RequireProfile`, which redirects to onboarding when there is no `me`. Onboarding also serves as "edit profile" (it starts from the existing `me`).
+A mutual match opens `src/components/MatchModal.tsx`: a full-screen pastel mint overlay (Tailwind `mint-200` background, `mint-700` text) with a large "MATCH!" headline, both avatars, and buttons to open the chat or keep browsing. It is shown from `Discover.tsx` and `CandidateDetail.tsx` when `swipe()` returns true. To test it without onboarding, seed a `me` profile into `localStorage` under `shutafit-v1`.
+
+
+`src/components/HomeButton.tsx` is a global 🏠 button rendered once in `App.tsx`. It is pinned (`fixed`, `z-[60]`, above `MatchModal`) to the top-right of the 430px app column on every route except `/onboarding` and `/login`, and navigates to `/discover`. Screen headers reserve right padding (`ps-12`/`ps-16`) so they don't sit under it; keep that in mind when adding new screens or headers. `Discover.tsx` clears the match overlay when the location key changes, so tapping Home while on `/discover` dismisses it.
+Routing uses `HashRouter` (`src/App.tsx`). Routes other than `/onboarding` and `/accessibility` are wrapped in `RequireProfile`, which redirects to onboarding when there is no `me`. Onboarding also serves as "edit profile" (it starts from the existing `me`).
+
+## Database and login
+
+- Neon project `round-king-23647417` (owned by Lia's account; the team's database). Branches `dev` (Railway `dev` environment and local work) and `production` (Railway `production` only). Auth = Neon Auth, email+password, enabled on both branches. Each new site origin must be added with `neonctl neon-auth domain add <url> --project-id round-king-23647417 --branch <branch>`. (PR #13 was first built against a separate project, `snowy-frost-45468642`; that one is not used by the team setup.)
+- `public.schema_migrations` records which files of `backend/db/migrations/` are applied on each branch. 000–003 were already in effect on `round-king` before the runner existed, so they were registered there as applied (000's `grant authenticated to current_user` would fail there anyway: Neon's Data API created that role and already gave `neondb_owner` SET on it, without the ADMIN option needed to grant it again). The runner only applies newer files.
+- The browser logs in with Neon Auth and sends the JWT to the backend (`backend/src/routes.ts`). The backend verifies it and runs every query as the `authenticated` role (`backend/src/db.ts`), so **Row Level Security** decides access. No DB password ever goes to the browser or git.
+- Schema changes: add a new file in `backend/db/migrations/` (never edit an applied one), with RLS, policies and GRANTs. It is applied before each backend deploy.
+- Demo profiles live in both `frontend/src/data/seedProfiles.ts` and the database; a new one also needs a migration.
+- Frontend code: `src/lib/neon.ts` (auth client), `src/lib/api.ts` (backend calls), `src/store/cloud.ts` (row mapping, ordered writes). With no `.env.local` the app runs offline without login.
+
+## Deployment
+
+Railway project `shutafit` in Lia's Railway account (built with the Railway CLI; `railway login` once per machine). Two environments, each with services `frontend` and `backend` from GitHub repo `LiaMey24/shutafit`:
+
+| Environment | Git branch | Neon branch | Frontend | Backend |
+|---|---|---|---|---|
+| `production` | `master` | `production` | https://frontend-production-53a92850.up.railway.app | https://backend-production-e7d0f142.up.railway.app |
+| `dev` | `Dev` | `dev` | https://frontend-dev-6499af8e.up.railway.app | https://backend-dev-202504b5.up.railway.app |
+
+- A push to `master` / `Dev` redeploys that environment; watch paths (`/frontend/**`, `/backend/**`) rebuild only the service whose folder changed.
+- Settings live on the Railway services, not in files (Railway rejects `railway.json`: "Config as Code is deprecated"). Frontend: root `/frontend`, build `npm run build`, start `npm start`, health check `/`. Backend: root `/backend`, build `npm run build`, pre-deploy `npm run migrate`, start `npm start`, health check `/health`. `railway environment edit --service-config` did not apply them, so they were set with `railway api` (`serviceInstanceUpdate`); the per-environment git branch is set with `deploymentTriggerUpdate`.
+- Variables: frontend `VITE_NEON_AUTH_URL`, `VITE_API_URL` (the backend URL; both read at build time, so redeploy after changing them). Backend `DATABASE_URL` (direct Neon URL, piped from `neonctl cs <branch>` into `railway variable set DATABASE_URL --stdin`, never printed), `NEON_AUTH_URL`, `FRONTEND_ORIGIN` (CORS, comma-separated). Railway sets `PORT`.
+- Each frontend domain is a Neon Auth trusted domain on its branch; add any new domain there too, or login fails.
+- Try the working tree on `dev` without merging: `railway up -s <service> -e dev --ci` from the repo root (the next push to `Dev` replaces it).
+
+## Accessibility
+
+The app targets Israeli Standard IS 5568 part 1 (WCAG 2.0 AA, aiming for 2.1 AA), as Israeli accessibility law requires. The layer lives in `src/a11y/`:
+
+- `useA11y.ts`: a separate Zustand store persisted under `shutafit-a11y` (not `shutafit-v1`) holding text size, high contrast, link/button highlighting, readable font and stop animations. `useApplyA11y()` applies them to `<html>` as a font size and the classes `a11y-contrast`, `a11y-links`, `a11y-font` and `a11y-no-motion`, which `src/index.css` styles. `useMotionOff()` combines the OS reduced-motion setting with "stop animations". `App.tsx` wraps everything in Framer Motion's `MotionConfig`.
+- `A11yToolbar.tsx`: the floating "תפריט נגישות" button and its dialog.
+- `useDialog.ts`: shared modal behavior: focus trap, Escape, and focus return. `MatchModal` uses it too.
+- `RouteA11y.tsx`: the skip link, which is a button that focuses `<main id="main">` because the hash belongs to HashRouter. It also sets a Hebrew `document.title` per route and moves focus to the screen's h1 on navigation.
+
+Link/button highlighting draws a solid black frame and bold text, and turns text links black and underlined. Buttons with a colored fill keep their text color for contrast, and the frame turns white in high-contrast mode.
+
+The legally required accessibility statement is `src/screens/AccessibilityStatement.tsx` at `/accessibility`. Its contact details are `[להשלמה]` placeholders the team must fill in, and its update date must change when the statement changes. When adding UI, keep to these rules:
+- real buttons and links, with Hebrew `aria-label`s on icon-only controls
+- alt text on images
+- radiogroup semantics for option pickers
+- `aria-live` for dynamic messages
+- logical RTL classes (`ms-`/`me-`/`start-`/`end-`)
+- 4.5:1 text contrast
 
 ## Scope
 
-Done (phase 1): onboarding, hard filters, score, shared/friction insights, swipe deck, profile detail, mutual match, chat, and the simulated freemium limit of 10 swipes a day.
+Done (phase 1): onboarding, hard filters, score, shared/friction insights, swipe deck, profile detail, mutual match (full-screen mint "MATCH!" screen), chat, a global Home button, and the simulated freemium limit of 10 swipes a day.
 
 Phase 2, planned and not built: roommate groups and a "house profile" (group compatibility = pairwise scores of all members; a house profile = members' habits averaged, so a candidate gets one score against it). Per the spec, auto-generated ice-breaker sentences, advanced pet profiles, and verification are out of scope.
 
 UI text is Hebrew, using slash forms for gender (`מחפש/ת`). Keep new strings consistent with that.
 
+## Real-user deck, matching and chat
+
+- The deck (`buildDeck` in `src/store/useApp.ts`, pure logic in `src/store/deck.ts` with tests) merges the 20 demo profiles with real users (`profiles` rows with is_demo=false, not me), loaded into the store as `others`. Ids of real users are their auth user ids. `getProfile` looks in demo profiles first, then `others`.
+- `src/store/sync.ts`: `refreshSocial()` (other users, who liked me, matches) runs on login, when Discover opens, every 15 s and on tab focus; `refreshChat()` polls incoming messages every 3 s while a real-user chat is open (no Realtime). Messages from matched real users are also pulled in the 15 s refresh.
+- A like on a real user is a match when they already liked me (`likedMe`), or when the post-write DB check finds their like; the match is created in `matches` and the MATCH! screen shows (`pendingMatchId` also surfaces matches created from the other side). Demo users keep the simulated like-back and canned replies; real users never get canned replies.
+- DB changes live in `backend/db/migrations/` (`000_roles.sql` lets the backend act as `authenticated`, `001_initial_schema.sql` is the base schema, `002_real_user_deck.sql` tightens the matches INSERT policy: a match with a real user needs their like on record, `003_demo_profiles.sql` seeds the demo rows). The backend's pre-deploy step applies new files on each environment's branch.
+
+## Subagents
+
+Project subagents live in `.claude/agents/`.
+
+- `accessability` (`.claude/agents/accessability.md`): audits and fixes accessibility against WCAG 2.1 AA / IS 5568, with a focus on Hebrew RTL, screen-reader labels, keyboard and focus (including the swipe deck and `MatchModal`), contrast and reduced motion. It works under the Dev workflow (feature branches off `Dev`) and runs `npm run build` and `npm test` after changes.
+- `PFP` (`.claude/agents/pfp.md`): owns the profile picture feature (see "Profile picture"). It works on feature branches off `Dev` and runs the builds and tests after changes.
+
 ## Workflow
 
 `master` is protected. Never push directly to `master` (and do not use the admin bypass). Work on a feature branch, push that branch, and open a pull request into `master` for review and merge.
+
+Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
+
+## Profile picture
+
+- `src/photo/PhotoPicker.tsx` is the one picker, used in Onboarding (updates the draft) and MyProfile (saves at once). Its dialog has four steps: `view` (large picture, replace, remove), `choose` (gallery or camera), `camera` and `crop`. Nothing is saved before the crop step is confirmed. The dialog is `z-[65]`: above the Home and theme buttons, below the accessibility dialog.
+- `CameraStep.tsx` shows a live `getUserMedia` preview (needs HTTPS or localhost) and stops the stream whenever it unmounts. When the camera is missing, denied or busy it offers `<input capture="user">` and the gallery. The front camera preview is mirrored, the saved picture is not.
+- `CropStep.tsx`: drag, pinch, wheel, zoom slider, arrow buttons, and the keyboard (arrows, +, -). The geometry is pure code in `cropMath.ts`, with tests. A photo that was just taken also gets "צילום מחדש": after the live camera it reopens the same camera (front/back), after the device's camera app it reopens that app and keeps the current photo if the person cancels. Gallery photos don't show it.
+- `image.ts`: files up to 30MB are redrawn on a canvas of at most 2048px (upright per EXIF, metadata dropped). The result is a square JPEG data URL of up to 512px and about 160K characters in `Profile.photo`, saved through `saveProfile` to localStorage and `profiles.photo`. Photos are processed only in the browser.
+- `Avatar` and `Hero` (`src/components/ui.tsx`) show a silhouette on the person's gradient when there is no photo.
+- `src/store/safeStorage.ts` wraps localStorage for `useApp`: when it is full it drops the cached `others` and retries, and never throws. `saveProfile` returns false when the profile was stored nowhere (storage full and not logged in); the screens then restore the previous picture and say so.
+- Overlays drawn over a photo need the `photo-overlay` class, or high contrast paints them solid black.
+
+## Search, filters, theme, splash
+
+- `src/components/SearchBar.tsx` + `FilterSheet.tsx` (state in `src/store/useFilters.ts`, pure logic and tests in `src/matching/searchFilters.ts`) filter the Discover deck and the Matches list. `Profile.gender` and `Profile.moveIn` are local-only optional fields (no DB column): they are kept across the login sync, and real users without them are hidden when a gender or move-in filter is active.
+- Matches: sort, new/chatting chips, `unmatch` in `useApp`. The DB has no delete policy for matches, so unmatched ids are kept in `unmatched` (persisted) and filtered out of every refresh.
+- `src/components/ThemeToggle.tsx` (top-left) toggles dark mode (`shutafit-theme`, dark palette remapped in `src/index.css`); the Home button is top-right. Screen headers reserve `ps-12`/`pe-12` for them.
+- `SplashIcon.tsx` shows a decorative splash (aria-hidden) for about 1.8 s per page load.
