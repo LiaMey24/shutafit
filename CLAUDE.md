@@ -90,9 +90,19 @@ The legally required accessibility statement is `src/screens/AccessibilityStatem
 
 Done (phase 1): onboarding, hard filters, score, shared/friction insights, swipe deck, profile detail, mutual match (full-screen mint "MATCH!" screen), chat, a global Home button, and the simulated freemium limit of 10 swipes a day.
 
-Phase 2, planned and not built: roommate groups and a "house profile" (group compatibility = pairwise scores of all members; a house profile = members' habits averaged, so a candidate gets one score against it). Per the spec, auto-generated ice-breaker sentences, advanced pet profiles, and verification are out of scope.
+Roommate groups are built (see "Roommate groups"). Still phase 2: scoring a single candidate against a group's house profile, for existing apartments. Per the spec, auto-generated ice-breaker sentences, advanced pet profiles, and verification are out of scope.
 
 UI text is Hebrew, using slash forms for gender (`מחפש/ת`). Keep new strings consistent with that.
+
+## Roommate groups
+
+- Built from my mutual matches. A real person is only `invited` and must accept; demo profiles join at once. At most 5 members, invited included. Only accepted members read or post in the group chat or invite (their own matches). A group with no real member left is deleted.
+- The database enforces all of this (`backend/db/migrations/004_groups.sql`: RLS, column grants, triggers); `backend/src/groups.ts` is the API. Apply migration 004 to a Neon branch before deploying this backend to it.
+- Frontend: `src/store/useGroups.ts` (server state, not persisted, polled), `src/screens/Groups.tsx` and `GroupDetail.tsx`, `src/matching/group.ts` (pairwise scores, deal-breaker clashes, averaged house profile).
+
+## End-to-end tests
+
+`cd e2e && npm install && npm test`: the real frontend, backend and migrations against a throwaway local Postgres, with the login service stubbed (`frontend/e2e/neon.stub.ts`). Uses the installed Chrome. It never touches Neon.
 
 ## Real-user deck, matching and chat
 

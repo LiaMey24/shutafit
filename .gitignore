@@ -6,4 +6,6 @@ dist
 .env.local
 .env*.local
 .neon
+test-results/
+playwright-report/
 .vite
