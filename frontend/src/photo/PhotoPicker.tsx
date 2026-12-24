@@ -186,8 +186,9 @@ export default function PhotoPicker({ photo, onSave, showLabel = false }: {
   const [status, setStatus] = useState('');
   const label = photo ? 'הצגה או החלפה של תמונת הפרופיל' : 'הוספת תמונת פרופיל';
 
+  // One wrapper element: a parent's space-y margin would otherwise push the full-screen dialog down.
   return (
-    <>
+    <div className="shrink-0">
       <button
         type="button"
         aria-label={showLabel ? undefined : label}
@@ -217,6 +218,6 @@ export default function PhotoPicker({ photo, onSave, showLabel = false }: {
           }}
         />
       )}
-    </>
+    </div>
   );
 }
