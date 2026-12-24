@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Avatar, Section } from '../components/ui';
+import { Section } from '../components/ui';
+import PhotoPicker from '../photo/PhotoPicker';
 import { AREAS, HABIT_QUESTIONS, HOBBIES, SOCIAL_QUESTION, WEEKENDS, labelOf } from '../data/questions';
 import { useApp } from '../store/useApp';
 import { cloudConfigured } from '../lib/neon';
@@ -11,11 +12,18 @@ export default function MyProfile() {
   const swiped = useApp((s) => Object.keys(s.swipes).length);
   const matchCount = useApp((s) => s.matches.length);
   const premium = useApp((s) => s.premium);
+  const saveProfile = useApp((s) => s.saveProfile);
   const setPremium = useApp((s) => s.setPremium);
   const reset = useApp((s) => s.reset);
   const email = useAuth((s) => s.user?.email);
   const signOut = useAuth((s) => s.signOut);
   const f = me.filters;
+
+  function savePhoto(photo: string | undefined) {
+    if (saveProfile({ ...me, photo })) return true;
+    saveProfile(me);
+    return false;
+  }
 
   const dealBreakers = [
     !f.okWithSmoker && 'בלי מעשנים',
@@ -27,7 +35,7 @@ export default function MyProfile() {
   return (
     <div className="space-y-4 px-4 pt-16 pb-6">
       <div className="flex items-center gap-4">
-        <Avatar name={me.name} photo={me.photo} id="me" className="h-20 w-20 text-3xl" />
+        <PhotoPicker photo={me.photo} onSave={savePhoto} />
         <div>
           <h1 className="text-2xl font-extrabold">{me.name}, {me.age}</h1>
           <div className="text-slate-600">{me.occupation}</div>
