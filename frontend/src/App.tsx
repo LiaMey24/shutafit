@@ -14,6 +14,7 @@ import Matches from './screens/Matches';
 import Chat from './screens/Chat';
 import MyProfile from './screens/MyProfile';
 import Chats from './screens/Chats';
+import ProfileCardPreview from './screens/ProfileCardPreview';
 import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
@@ -112,6 +113,7 @@ export default function App() {
             <Route path="/matches" element={<RequireAuth><WithNav><Matches /></WithNav></RequireAuth>} />
             <Route path="/chats" element={<RequireAuth><WithNav><Chats /></WithNav></RequireAuth>} />
             <Route path="/chat/:id" element={<RequireAuth><RequireProfile><Chat /></RequireProfile></RequireAuth>} />
+            <Route path="/me/card" element={<RequireAuth><WithNav><ProfileCardPreview /></WithNav></RequireAuth>} />
             <Route path="/me" element={<RequireAuth><WithNav><MyProfile /></WithNav></RequireAuth>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

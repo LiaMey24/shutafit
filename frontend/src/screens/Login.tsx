@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
-import { authErrorMessage, useAuth } from '../auth/useAuth';
+import { authErrorKey, useAuth } from '../auth/useAuth';
+import { LanguageSwitch } from '../components/design';
+import { useT } from '../i18n';
 
 const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 placeholder:text-slate-500 focus:border-brand-400';
 
 export default function Login() {
+  const { t } = useT();
   const status = useAuth((s) => s.status);
   const signIn = useAuth((s) => s.signIn);
   const signUp = useAuth((s) => s.signUp);
@@ -23,7 +26,7 @@ export default function Login() {
     e.preventDefault();
     setError('');
     if (signup && password.length < 8) {
-      setError('הסיסמה קצרה מדי. יש להזין לפחות 8 תווים.');
+      setError(t('login.errPasswordShort'));
       return;
     }
     setBusy(true);
@@ -31,32 +34,35 @@ export default function Login() {
       if (signup) await signUp(name.trim() || email.split('@')[0], email.trim(), password);
       else await signIn(email.trim(), password);
     } catch (err) {
-      setError(authErrorMessage(err));
+      setError(t(authErrorKey(err)));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="flex min-h-full flex-col justify-center px-6 py-10">
-      <h1 className="text-center text-3xl font-extrabold text-brand-700">{signup ? 'יצירת חשבון' : 'התחברות'}</h1>
+    <div className="flex min-h-full flex-col justify-center px-6 pb-10 pt-16">
+      <div className="mb-6">
+        <LanguageSwitch />
+      </div>
+      <h1 className="text-center text-3xl font-extrabold text-brand-700">{signup ? t('login.signUpTitle') : t('login.signInTitle')}</h1>
       <p className="mb-6 mt-1 text-center text-slate-700">
-        {signup ? 'כמה פרטים ואפשר להתחיל למצוא שותפים.' : 'ברוכים השבים ל-Shutafit.'}
+        {signup ? t('login.signUpSub') : t('login.signInSub')}
       </p>
 
       <form onSubmit={submit} className="space-y-4" noValidate={false}>
         {signup && (
           <div>
-            <label htmlFor="name" className="mb-1 block font-medium">שם</label>
+            <label htmlFor="name" className="mb-1 block font-medium">{t('login.name')}</label>
             <input id="name" className={input} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
           </div>
         )}
         <div>
-          <label htmlFor="email" className="mb-1 block font-medium">אימייל</label>
+          <label htmlFor="email" className="mb-1 block font-medium">{t('login.email')}</label>
           <input id="email" type="email" dir="ltr" className={`${input} text-start`} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         <div>
-          <label htmlFor="password" className="mb-1 block font-medium">סיסמה</label>
+          <label htmlFor="password" className="mb-1 block font-medium">{t('login.password')}</label>
           <input
             id="password"
             type="password"
@@ -69,7 +75,7 @@ export default function Login() {
             aria-describedby={signup ? 'pw-hint' : undefined}
             required
           />
-          {signup && <p id="pw-hint" className="mt-1 text-sm text-slate-700">לפחות 8 תווים.</p>}
+          {signup && <p id="pw-hint" className="mt-1 text-sm text-slate-700">{t('login.passwordHint')}</p>}
         </div>
 
         <div aria-live="assertive" role="alert" className="min-h-[1.5rem] text-sm font-medium text-coral-700">
@@ -79,14 +85,14 @@ export default function Login() {
         <button
           type="submit"
           disabled={busy || status === 'loading'}
-          className="w-full rounded-2xl bg-brand-700 py-3 font-bold text-white disabled:opacity-60"
+          className="min-h-[48px] w-full rounded-2xl bg-brand-700 py-3 font-bold text-white disabled:opacity-60"
         >
-          {busy ? 'רגע...' : signup ? 'הרשמה' : 'כניסה'}
+          {busy ? t('login.busy') : signup ? t('login.signUpButton') : t('login.signInButton')}
         </button>
       </form>
 
       <p className="mt-6 text-center">
-        {signup ? 'כבר יש חשבון?' : 'עוד אין חשבון?'}{' '}
+        {signup ? t('login.haveAccount') : t('login.noAccount')}{' '}
         <button
           type="button"
           onClick={() => {
@@ -95,7 +101,7 @@ export default function Login() {
           }}
           className="font-bold text-brand-700 underline"
         >
-          {signup ? 'התחברות' : 'הרשמה'}
+          {signup ? t('login.toSignIn') : t('login.toSignUp')}
         </button>
       </p>
     </div>

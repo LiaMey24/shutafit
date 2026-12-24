@@ -24,7 +24,7 @@ function titleFor(path: string, hasProfile: boolean, lang: Lang): string | null 
     case 'chat':
       return name ? t('titles.chatWith', { name }) : t('titles.chat');
     case 'me':
-      return t('titles.me');
+      return id === 'card' ? t('titles.cardPreview') : t('titles.me');
     case 'accessibility':
       return t('titles.accessibility');
     default:

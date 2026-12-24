@@ -205,6 +205,7 @@ export function ScalePicker({ question, options, value, onChange }: { question: 
 
 export function YesNo({ label, value, onChange, hint }: { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string }) {
   const id = useId();
+  const { t } = useT();
   return (
     <div className="flex items-center justify-between gap-3 py-2.5">
       <div>
@@ -228,7 +229,7 @@ export function YesNo({ label, value, onChange, hint }: { label: string; value: 
             onClick={() => onChange(v)}
             className={`px-4 py-1.5 ${value === v ? 'bg-brand-500 text-white' : 'bg-white text-slate-600'}`}
           >
-            {v ? 'כן' : 'לא'}
+            {v ? t('common.yes') : t('common.no')}
           </button>
         ))}
       </div>

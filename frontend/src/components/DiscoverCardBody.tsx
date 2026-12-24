@@ -6,7 +6,7 @@ import type { Profile } from '../types';
 import { Tag } from './design';
 
 type TabId = 'about' | 'conditions' | 'match';
-const TABS: TabId[] = ['about', 'conditions', 'match'];
+const ALL_TABS: TabId[] = ['about', 'conditions', 'match'];
 const TAB_LABEL: Record<TabId, MessageKey> = { about: 'card.tabAbout', conditions: 'card.tabConditions', match: 'card.tabMatch' };
 const COND_LABEL: Record<ConditionKey, MessageKey> = { noSmoking: 'card.condNoSmoking', shabbat: 'card.condShabbat', kosher: 'card.condKosher', pets: 'card.condPets' };
 const TRAIT_LABEL: Record<TraitKey, MessageKey> = {
@@ -31,16 +31,18 @@ const SWIPE_RATIO = 1.5;
  * like or a skip: pointer-down is stopped here so the card's own drag gesture, which lives on the
  * photo area, is not started.
  */
-export default function DiscoverCardBody({ me, profile }: { me: Profile; profile: Profile }) {
+export default function DiscoverCardBody({ me, profile }: { me?: Profile; profile: Profile }) {
   const { t, lang, dir } = useT();
+  // Without a viewer (previewing my own card) there is nothing to compare, so the match tab is left out.
+  const TABS = me ? ALL_TABS : ALL_TABS.filter((x) => x !== 'match');
   const [tab, setTab] = useState<TabId>('about');
   const uid = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const start = useRef<{ x: number; y: number } | null>(null);
   const index = TABS.indexOf(tab);
 
-  const insights = useMemo(() => buildInsights(me, profile, lang), [me, profile, lang]);
-  const categories = useMemo(() => categoryScores(me, profile), [me, profile]);
+  const insights = useMemo(() => (me ? buildInsights(me, profile, lang) : { shared: [], gaps: [] }), [me, profile, lang]);
+  const categories = useMemo(() => (me ? categoryScores(me, profile) : []), [me, profile]);
   const conditions = cardConditions(profile);
   const traits = cardTraits(profile);
 

@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { SEED_PROFILES } from '../data/seedProfiles';
+import { normalizeLanguages } from '../data/languages';
 import { translate, type Lang, type MessageKey } from '../i18n';
 import { matchScore } from '../matching/score';
-import { cloudUser, pushMatch, pushMessage, pushProfile, pushSwipe, type CloudState } from './cloud';
+import { cloudUser, pushMatch, pushMessage, pushProfileChecked, pushSwipe, type CloudState } from './cloud';
 import { buildDeckFrom, isMutualLike, mergeMatches, mergeMessages, mergePool, missingMatches, type Candidate } from './deck';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
@@ -27,6 +28,13 @@ interface AppState {
   pendingMatchId: string | null;
   /** Ids I unmatched. The database has no delete policy for matches, so the refresh must not bring them back. */
   unmatched: string[];
+  /**
+   * Spoken-languages sync bookkeeping (see hydrate). `languagesDirty`: my last local change to the
+   * selection (including clearing it) has not been confirmed by the database yet, so a login sync must
+   * not overwrite it. `languagesAware`: this device has already seen the database's languages column.
+   */
+  languagesDirty: boolean;
+  languagesAware: boolean;
 
   /** Replaces local state with what the database holds for the logged-in user. */
   hydrate: (c: CloudState) => void;
@@ -35,6 +43,8 @@ interface AppState {
   receiveMessages: (profileId: string, msgs: Message[]) => void;
   clearPendingMatch: () => void;
   saveProfile: (p: Profile) => void;
+  /** Saves locally first, then waits for the database; rejects when the write fails (the local copy is kept). */
+  saveProfileChecked: (p: Profile) => Promise<void>;
   /** Records a swipe; returns true when it created a mutual match. */
   swipe: (profileId: string, dir: SwipeDir) => boolean;
   sendMessage: (profileId: string, text: string, from?: string) => void;
@@ -52,6 +62,19 @@ function demoLikesBack(me: Profile, other: Profile): boolean {
   return Math.random() < chance;
 }
 
+const sameLanguages = (a: string[] | undefined, b: string[] | undefined) => JSON.stringify(normalizeLanguages(a)) === JSON.stringify(normalizeLanguages(b));
+
+/**
+ * Saves a profile: locally first, then to the database (rejects if that fails; the local copy stays).
+ * A changed spoken-languages selection is marked unconfirmed until the database accepted it.
+ */
+async function writeProfile(set: (p: Partial<AppState>) => void, get: () => AppState, p: Profile): Promise<void> {
+  const changed = !sameLanguages(get().me?.languages, p.languages);
+  set({ me: p, ...(changed ? { languagesDirty: true } : {}) });
+  await pushProfileChecked(p);
+  if (sameLanguages(get().me?.languages, p.languages)) set({ languagesDirty: false });
+}
+
 export const useApp = create<AppState>()(
   persist(
     (set, get) => ({
@@ -65,12 +88,32 @@ export const useApp = create<AppState>()(
       likedMe: [],
       pendingMatchId: null,
       unmatched: [],
+      languagesDirty: false,
+      languagesAware: false,
 
       hydrate: (c) => {
-        const { unmatched, me: local } = get();
+        const { unmatched, me: local, languagesDirty, languagesAware } = get();
+        const cloudLangs = c.me?.languages; // undefined: the database has no languages column yet
+        let languages = local?.languages;
+        let dirty = languagesDirty;
+        let aware = languagesAware;
+        if (cloudLangs !== undefined) {
+          if (languagesDirty) {
+            // My last change (e.g. clearing every language) was never confirmed: keep it, do not restore the old database copy.
+            languages = local?.languages ?? [];
+          } else if (!languagesAware && cloudLangs.length === 0 && local?.languages?.length) {
+            // First time this device sees the column: selections made before the migration exist only locally. Upload them.
+            languages = local.languages;
+            dirty = true;
+          } else {
+            languages = cloudLangs; // the database is the source of truth (an empty list means they were cleared)
+          }
+          aware = true;
+        }
         // gender / moveIn are local-only fields (no DB column): keep them across the login sync.
-        const me = c.me ? { ...c.me, gender: c.me.gender ?? local?.gender, moveIn: c.me.moveIn ?? local?.moveIn } : null;
-        set({ me, swipes: c.swipes, matches: c.matches.filter((m) => !unmatched.includes(m.profileId)), messages: c.messages, others: c.others, likedMe: c.likedMe, pendingMatchId: null });
+        const me = c.me ? { ...c.me, gender: c.me.gender ?? local?.gender, moveIn: c.me.moveIn ?? local?.moveIn, languages } : null;
+        set({ me, languagesDirty: dirty, languagesAware: aware, swipes: c.swipes, matches: c.matches.filter((m) => !unmatched.includes(m.profileId)), messages: c.messages, others: c.others, likedMe: c.likedMe, pendingMatchId: null });
+        if (me && dirty) get().saveProfile(me); // retry the upload of the unconfirmed selection
       },
 
       applySocial: (s) => {
@@ -99,9 +142,12 @@ export const useApp = create<AppState>()(
 
       clearPendingMatch: () => set({ pendingMatchId: null }),
 
+      saveProfileChecked: async (p) => {
+        await writeProfile(set, get, p);
+      },
+
       saveProfile: (p) => {
-        set({ me: p });
-        void pushProfile(p);
+        void writeProfile(set, get, p).catch((e) => console.warn('[cloud] profile write failed', e));
       },
 
       swipe: (profileId, dir) => {
@@ -153,7 +199,7 @@ export const useApp = create<AppState>()(
       setPremium: (v) => set({ premium: v }),
 
       reset: () =>
-        set({ me: null, swipes: {}, matches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [] }),
+        set({ me: null, swipes: {}, matches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false }),
     }),
     { name: 'shutafit-v1' },
   ),

@@ -1,4 +1,5 @@
 import { api } from '../lib/api';
+import { normalizeLanguages } from '../data/languages';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
 /**
@@ -27,7 +28,7 @@ function enqueue(fn: () => Promise<void>): Promise<void> {
 
 type Row = Record<string, unknown>;
 
-function toRow(p: Profile): Row {
+export function toRow(p: Profile): Row {
   return {
     name: p.name,
     age: p.age,
@@ -54,10 +55,12 @@ function toRow(p: Profile): Row {
     hobbies: p.personality.hobbies,
     shows: p.personality.shows,
     music: p.personality.music,
+    // Needs backend/db/migrations/004_profile_languages.sql; an older backend ignores this column.
+    languages: normalizeLanguages(p.languages),
   };
 }
 
-function fromRow(r: Row, id = 'me'): Profile {
+export function fromRow(r: Row, id = 'me'): Profile {
   return {
     id,
     name: r.name as string,
@@ -65,6 +68,8 @@ function fromRow(r: Row, id = 'me'): Profile {
     occupation: r.occupation as string,
     bio: r.bio as string,
     photo: (r.photo as string | null) ?? undefined,
+    // Absent until the languages column exists in the database.
+    languages: r.languages === undefined ? undefined : normalizeLanguages(r.languages),
     filters: {
       maxBudget: r.max_budget as number,
       areas: r.areas as string[],
@@ -168,6 +173,17 @@ export async function loadCloudState(userId: string): Promise<CloudState> {
     warn('load other users', e);
   }
   return { me: data.profile ? fromRow(data.profile) : null, swipes, matches, messages, others, likedMe };
+}
+
+/**
+ * Like pushProfile, but the promise REJECTS when the write fails (onboarding shows an error with a
+ * retry button). Still runs in order with the other writes, and a failure does not block the queue.
+ */
+export function pushProfileChecked(p: Profile): Promise<void> {
+  if (!cloudUser()) return Promise.resolve();
+  const run = queue.then(() => api('PUT', '/profile', toRow(p))).then(() => undefined);
+  queue = run.catch((e) => warn('profile write', e));
+  return run;
 }
 
 export function pushProfile(p: Profile) {
