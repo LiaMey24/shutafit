@@ -7,6 +7,7 @@ import { buildInsights } from '../matching/insights';
 import { matchScore } from '../matching/score';
 import type { Profile } from '../types';
 import { Avatar } from './ui';
+import { CheckIcon, LikeIcon, SendIcon, SparklesIcon } from './icons';
 
 /** Decorative confetti dots (static, so they respect "stop animations" and reduced motion). */
 const DOTS = [
@@ -53,7 +54,7 @@ export default function MatchModal({ me, other, onClose }: { me: Profile; other:
         ))}
         <div className="relative z-10 flex w-full flex-1 flex-col items-center">
         <span className="rounded-full border border-brand-200 bg-brand-100 px-4 py-1.5 text-sm font-bold text-brand-700">
-          {t('match.badge')} <span aria-hidden="true">✦</span>
+          <span className="inline-flex items-center gap-1.5">{t('match.badge')} <SparklesIcon size={16} /></span>
         </span>
         <motion.h2
           id={titleId}
@@ -74,13 +75,13 @@ export default function MatchModal({ me, other, onClose }: { me: Profile; other:
         <div className="my-8 flex items-center justify-center">
           <Avatar name={me.name} photo={me.photo} id="me" className="h-28 w-28 border-4 border-white text-4xl shadow-lg" />
           <span aria-hidden="true" className="z-10 -mx-4 flex h-11 w-11 items-center justify-center rounded-full border-4 border-white bg-brand-500 text-white shadow">
-            ♥
+            <LikeIcon size={20} fill="currentColor" />
           </span>
           <Avatar name={other.name} photo={other.photo} id={other.id} className="h-28 w-28 border-4 border-white text-4xl shadow-lg" />
         </div>
 
         <p className="rounded-full border border-brand-200 bg-brand-100 px-5 py-2 text-lg font-bold text-brand-700">
-          <bdi dir="ltr">{score}%</bdi> {t('match.percentWord')} <span aria-hidden="true">✔</span>
+          <span className="inline-flex items-center gap-1.5"><bdi dir="ltr">{score}%</bdi> {t('match.percentWord')} <CheckIcon size={20} /></span>
         </p>
 
         {shared.length > 0 && (
@@ -103,7 +104,7 @@ export default function MatchModal({ me, other, onClose }: { me: Profile; other:
             onClick={() => navigate(`/chat/${other.id}`)}
             className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-brand-500 font-bold text-white shadow-lg shadow-brand-500/25 transition hover:bg-brand-600"
           >
-            {t('match.sendMessage')} <span aria-hidden="true" className="inline-block ltr:rotate-0 rtl:-scale-x-100">➤</span>
+            {t('match.sendMessage')} <SendIcon width={18} height={18} className="rtl:-scale-x-100" />
           </button>
           <button type="button" onClick={onClose} className="min-h-[52px] w-full rounded-xl border border-brand-200 bg-brand-100 font-bold text-brand-700">
             {t('match.keepDiscovering')}

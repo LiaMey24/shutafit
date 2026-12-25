@@ -1,15 +1,18 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { buildInsights } from '../matching/insights';
 import { cardConditions, cardLifestyle, categoryScores, type CategoryKey } from '../matching/cardData';
-import { ConditionTags, LifestyleTags } from './ConditionUI';
+import { ConditionSubsections, hasConditions, LifestyleTags } from './ConditionUI';
 import { useT, type MessageKey } from '../i18n';
+import { languageLabel } from '../i18n/labels';
 import type { Profile } from '../types';
+import { GapIcon } from './icons';
 
 type TabId = 'about' | 'conditions' | 'match';
 const ALL_TABS: TabId[] = ['about', 'conditions', 'match'];
 const TAB_LABEL: Record<TabId, MessageKey> = { about: 'card.tabAbout', conditions: 'card.tabConditions', match: 'card.tabMatch' };
 const CAT_LABEL: Record<CategoryKey, MessageKey> = { budget: 'card.catBudget', area: 'card.catArea', conditions: 'card.catConditions', lifestyle: 'card.catLifestyle', moveIn: 'card.catMoveIn' };
-const LANG_KEY = (id: string): MessageKey | null => (['he', 'en', 'ru', 'ar', 'fr', 'es'].includes(id) ? (`languages.${id}` as MessageKey) : null);
+
+const FADE = 'linear-gradient(to bottom, #000 calc(100% - 22px), transparent)';
 
 /** Horizontal movement (px) that counts as a tab swipe, and how much more horizontal than vertical it must be. */
 const SWIPE_MIN = 48;
@@ -30,6 +33,7 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
   const [tab, setTab] = useState<TabId>('about');
   const uid = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const panelRef = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const index = TABS.indexOf(tab);
 
@@ -37,6 +41,11 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
   const categories = useMemo(() => (me ? categoryScores(me, profile) : []), [me, profile]);
   const conditions = cardConditions(profile);
   const traits = cardLifestyle(profile);
+
+  // A new tab always starts at its top: a scroll position left over from the previous tab would hide its first heading.
+  useEffect(() => {
+    panelRef.current?.scrollTo({ top: 0 });
+  }, [tab]);
 
   function go(i: number, focus = false) {
     const n = Math.min(TABS.length - 1, Math.max(0, i));
@@ -67,7 +76,7 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
     go(index + step);
   }
 
-  const aboutLangs = (profile.languages ?? []).map((id) => ({ id, key: LANG_KEY(id) }));
+  const aboutLangs = (profile.languages ?? []).map((id) => ({ id, name: languageLabel(id, lang) }));
 
   return (
     <div
@@ -80,12 +89,7 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
       onPointerUp={onPointerUp}
       onPointerCancel={() => (start.current = null)}
     >
-      <div className="px-4 pt-3">
-        <div aria-hidden="true" className="mb-2.5 flex items-center justify-center gap-1.5">
-          {TABS.map((id, i) => (
-            <span key={id} className={`h-1.5 rounded-full transition-all ${i === index ? 'w-6 bg-brand-500' : 'w-1.5 bg-slate-300'}`} />
-          ))}
-        </div>
+      <div className="px-4 pt-2.5">
         <div role="tablist" aria-label={t('card.tabsLabel')} className="flex gap-1 rounded-xl border border-slate-200 bg-brand-50 p-1">
           {TABS.map((id, i) => (
             <button
@@ -110,23 +114,26 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
       </div>
 
       <div
+        ref={panelRef}
         role="tabpanel"
         id={`${uid}-panel-${tab}`}
         aria-labelledby={`${uid}-tab-${tab}`}
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-3"
+        className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-6 [scroll-padding-block:12px]"
+        // Soft fade at the bottom edge: content that continues below is never cut off by a hard line.
+        style={{ WebkitMaskImage: FADE, maskImage: FADE }}
       >
         {tab === 'about' && (
           <div className="space-y-3">
             <h3 className="font-bold">{t('card.aboutTitle')}</h3>
-            <p className="text-sm leading-relaxed text-slate-700">{profile.bio || t('card.noBio')}</p>
+            <p className="text-sm leading-relaxed text-slate-700">{profile.bio ? <bdi>{profile.bio}</bdi> : t('card.noBio')}</p>
             {aboutLangs.length > 0 && (
               <div>
                 <h4 className="mb-1.5 text-xs font-medium text-slate-600">{t('card.spokenLanguages')}</h4>
                 <ul className="flex flex-wrap gap-2">
-                  {aboutLangs.map(({ id, key }) => (
+                  {aboutLangs.map(({ id, name }) => (
                     <li key={id} className="rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm">
-                      {key ? t(key) : id}
+                      {name}
                     </li>
                   ))}
                 </ul>
@@ -137,27 +144,19 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
 
         {tab === 'conditions' && (
           <div className="space-y-4">
-            <section>
-              <h3 className="mb-2 font-bold">{t('card.conditionsTitle')}</h3>
-              {conditions.required.length + conditions.excluded.length === 0 ? (
-                <p className="text-sm text-slate-600">{t('card.noConditions')}</p>
-              ) : (
-                <ConditionTags required={conditions.required} excluded={conditions.excluded} />
-              )}
-            </section>
-            <section>
-              <h3 className="mb-2 font-bold">{t('card.lifestyleTitle')}</h3>
-              {traits.length === 0 ? (
-                <p className="text-sm text-slate-600">{t('card.noLifestyle')}</p>
-              ) : (
+            {hasConditions(conditions) && (
+              <section>
+                <h3 className="mb-2 font-bold">{t('card.conditionsTitle')}</h3>
+                <ConditionSubsections required={conditions.required} excluded={conditions.excluded} />
+              </section>
+            )}
+            {traits.length > 0 && (
+              <section>
+                <h3 className="mb-2 font-bold">{t('card.lifestyleTitle')}</h3>
                 <LifestyleTags ids={traits} />
-              )}
-            </section>
-            <p aria-hidden="true" className="flex flex-wrap items-center justify-center gap-x-3 border-t border-slate-200 pt-2 text-[0.6875rem]">
-              <span className="font-medium text-ok-800 dark:text-ok-200">✓ {t('card.required')}</span>
-              <span className="font-medium text-no-800 dark:text-no-200">✕ {t('card.excluded')}</span>
-              <span className="font-medium text-life-800 dark:text-life-200">○ {t('card.lifestyle')}</span>
-            </p>
+              </section>
+            )}
+            {!hasConditions(conditions) && traits.length === 0 && <p className="text-sm text-slate-600">{t('card.nothingSelected')}</p>}
           </div>
         )}
 
@@ -177,26 +176,13 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
                 </li>
               ))}
             </ul>
-            {insights.shared.length > 0 && (
-              <section className="border-t border-slate-200 pt-3">
-                <h3 className="mb-2 font-bold">{t('card.shared')}</h3>
-                <ul className="space-y-1.5">
-                  {insights.shared.slice(0, 5).map((s) => (
-                    <li key={s} className="flex items-start gap-2 text-sm">
-                      <span aria-hidden="true" className="mt-0.5 text-ok-600">✓</span>
-                      <span>{s}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
             {insights.gaps.length > 0 && (
               <section>
                 <h3 className="mb-2 font-bold">{t('card.gaps')}</h3>
                 <ul className="space-y-1.5">
                   {insights.gaps.slice(0, 3).map((g) => (
                     <li key={g.topic} className="flex items-start gap-2 text-sm">
-                      <span aria-hidden="true" className="mt-0.5">⚡</span>
+                      <GapIcon size={16} className="mt-0.5 shrink-0" />
                       <span>
                         <span className="sr-only">{t('card.gap')}: </span>
                         <b className="font-semibold">{g.topic}:</b> {t('card.gapLine', { mine: g.mine, name: profile.name, theirs: g.theirs })}
@@ -206,7 +192,6 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
                 </ul>
               </section>
             )}
-            {insights.shared.length === 0 && insights.gaps.length === 0 && <p className="text-sm text-slate-600">{t('card.nothingToShow')}</p>}
           </div>
         )}
       </div>

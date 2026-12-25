@@ -16,6 +16,9 @@ body {
 @media (min-width: 640px) {
   body {
     background: radial-gradient(circle at 20% 10%, #e8e4ff, #f1f5f9 60%);
+    /* Painted once for the viewport: otherwise the gradient is sized to the first screen and repeats (a visible seam) when the page scrolls. */
+    background-attachment: fixed;
+    background-repeat: no-repeat;
   }
 }
 
@@ -179,6 +182,8 @@ html.dark {
 @media (min-width: 640px) {
   .dark body {
     background: radial-gradient(circle at 20% 10%, #241f4d, #0b0d16 60%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
   }
 }
 

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useT, type MessageKey } from '../i18n';
 import { TEXT_SCALES, useA11y, type A11yToggle } from './useA11y';
 import { useDialog } from './useDialog';
+import { CloseIcon } from '../components/icons';
 
 const TOGGLES: { key: A11yToggle; label: MessageKey; hint: MessageKey }[] = [
   { key: 'highContrast', label: 'a11y.highContrast', hint: 'a11y.highContrastHint' },
@@ -63,8 +64,8 @@ function A11yDialog({ onClose }: { onClose: () => void }) {
           <h2 id={titleId} className="text-xl font-extrabold text-slate-900">
             {t('a11y.menu')}
           </h2>
-          <button type="button" onClick={onClose} aria-label={t('a11y.close')} className="rounded-full px-3 py-1 text-xl text-slate-600">
-            <span aria-hidden="true">✕</span>
+          <button type="button" onClick={onClose} aria-label={t('a11y.close')} className="flex h-11 w-11 items-center justify-center rounded-full text-slate-600">
+            <CloseIcon size={22} />
           </button>
         </div>
 
@@ -122,15 +123,15 @@ export default function A11yToolbar() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      {/* Sits on the left (end) edge at mid-height, clear of headers, the bottom nav and action bars. */}
-      <div className="pointer-events-none fixed inset-x-0 top-[42%] z-40 mx-auto max-w-[430px]">
+      {/* Top END corner, the mirror of the Home button (top start): content never scrolls under it from the side, so pages need no side gutter. */}
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-[55] mx-auto max-w-[430px]">
         <button
           type="button"
           aria-label={t('a11y.menu')}
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen(true)}
-          className="a11y-fab pointer-events-auto absolute end-0 flex h-[44px] w-[44px] items-center justify-center rounded-s-xl bg-brand-700 text-white shadow-lg"
+          className="a11y-fab pointer-events-auto absolute end-3 top-[10px] flex h-[44px] w-[44px] items-center justify-center rounded-full bg-brand-700 text-white shadow-lg ring-1 ring-white/60"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
             <circle cx="12" cy="4" r="2" />

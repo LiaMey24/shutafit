@@ -1,6 +1,14 @@
 import { useT, type MessageKey } from '../i18n';
 import { CONDITION_IDS, LIFESTYLE_IDS, type ConditionId, type ConditionState, type LifestyleId } from '../matching/conditions';
 import { Chip, Tag } from './design';
+import { HostingIcon, KosherIcon, PetsIcon, ShabbatIcon, SmokingIcon } from './icons';
+
+const CONDITION_ICON = { smoking: SmokingIcon, pets: PetsIcon, shabbat: ShabbatIcon, kosher: KosherIcon, hosting: HostingIcon } as const;
+
+function CondLabel({ id, label, icon }: { id: ConditionId; label: string; icon: boolean }) {
+  const Icon = CONDITION_ICON[id];
+  return icon ? <span className="inline-flex items-center gap-1"><Icon size={14} />{label}</span> : <>{label}</>;
+}
 
 export const CONDITION_LABEL: Record<ConditionId, MessageKey> = {
   smoking: 'conditionNames.smoking',
@@ -12,13 +20,9 @@ export const CONDITION_LABEL: Record<ConditionId, MessageKey> = {
 
 export const LIFESTYLE_LABEL: Record<LifestyleId, MessageKey> = {
   workFromHome: 'lifestyleNames.workFromHome',
-  quiet: 'lifestyleNames.quiet',
-  earlyBird: 'lifestyleNames.earlyBird',
-  nightOwl: 'lifestyleNames.nightOwl',
-  hostsFriends: 'lifestyleNames.hostsFriends',
-  lgbtq: 'lifestyleNames.lgbtq',
   vegetarian: 'lifestyleNames.vegetarian',
   vegan: 'lifestyleNames.vegan',
+  lgbtq: 'lifestyleNames.lgbtq',
 };
 
 /** One side of the conditions: five chips, green (required) or red (not for me). Unselected chips are gray. */
@@ -96,17 +100,45 @@ export function LifestyleChips({ selected, onToggle, label }: { selected: readon
 }
 
 /** Read-only presentation of a profile's conditions and lifestyle (cards, My Profile, card preview). */
-export function ConditionTags({ required, excluded }: { required: ConditionId[]; excluded: ConditionId[] }) {
+export function ConditionTags({ required, excluded, withIcons = false }: { required: ConditionId[]; excluded: ConditionId[]; withIcons?: boolean }) {
   const { t } = useT();
   return (
     <ul className="flex flex-wrap gap-2">
       {required.map((k) => (
-        <li key={`r-${k}`}><Tag variant="required" srLabel={t('card.required')}>{t(CONDITION_LABEL[k])}</Tag></li>
+        <li key={`r-${k}`}><Tag variant="required" srLabel={t('card.required')}><CondLabel id={k} label={t(CONDITION_LABEL[k])} icon={withIcons} /></Tag></li>
       ))}
       {excluded.map((k) => (
-        <li key={`x-${k}`}><Tag variant="excluded" srLabel={t('card.excluded')}>{t(CONDITION_LABEL[k])}</Tag></li>
+        <li key={`x-${k}`}><Tag variant="excluded" srLabel={t('card.excluded')}><CondLabel id={k} label={t(CONDITION_LABEL[k])} icon={withIcons} /></Tag></li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * Read-only conditions as two distinct subsections: a green "Required" and a red "Not suitable".
+ * An empty side is not rendered at all, and nothing is rendered when both are empty (the caller hides
+ * its own heading with `hasConditions`). Only explicitly selected conditions are ever listed.
+ */
+export const hasConditions = (c: { required: readonly unknown[]; excluded: readonly unknown[] }): boolean => c.required.length + c.excluded.length > 0;
+
+export function ConditionSubsections({ required, excluded, withIcons = false }: { required: ConditionId[]; excluded: ConditionId[]; withIcons?: boolean }) {
+  const { t } = useT();
+  if (!hasConditions({ required, excluded })) return null;
+  return (
+    <div className="space-y-3">
+      {required.length > 0 && (
+        <section data-subsection="required">
+          <h4 className="mb-1.5 text-xs font-bold text-ok-800 dark:text-ok-200"><span aria-hidden="true">✓ </span>{t('card.required')}</h4>
+          <ConditionTags required={required} excluded={[]} withIcons={withIcons} />
+        </section>
+      )}
+      {excluded.length > 0 && (
+        <section data-subsection="excluded">
+          <h4 className="mb-1.5 text-xs font-bold text-no-800 dark:text-no-200"><span aria-hidden="true">✕ </span>{t('card.excluded')}</h4>
+          <ConditionTags required={[]} excluded={excluded} withIcons={withIcons} />
+        </section>
+      )}
+    </div>
   );
 }
 

@@ -6,6 +6,7 @@ import { useT } from '../i18n';
 import type { Profile, SwipeDir } from '../types';
 import DiscoverCardBody from './DiscoverCardBody';
 import ProfileCardHead from './ProfileCardHead';
+import { ArrowIcon } from './icons';
 
 export interface SwipeCardHandle {
   fly: (dir: SwipeDir) => void;
@@ -62,7 +63,7 @@ const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard({ me, pr
         score={score}
         overlay={
           <>
-            <motion.div aria-hidden="true" style={{ opacity: likeOpacity }} className="absolute top-6 right-5 rotate-12 rounded-lg border-4 border-ok-600 bg-white/80 px-3 py-1 text-2xl font-extrabold text-ok-800">
+            <motion.div aria-hidden="true" style={{ opacity: likeOpacity }} className="absolute top-20 right-5 rotate-12 rounded-lg border-4 border-ok-600 bg-white/80 px-3 py-1 text-2xl font-extrabold text-ok-800">
               ✓ {t('card.likeStamp')}
             </motion.div>
             <motion.div aria-hidden="true" style={{ opacity: passOpacity }} className="absolute top-20 left-5 -rotate-12 rounded-lg border-4 border-no-600 bg-white/80 px-3 py-1 text-2xl font-extrabold text-no-800">
@@ -81,7 +82,7 @@ const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard({ me, pr
         className="shrink-0 border-t border-slate-200 bg-white py-2.5 text-center text-sm font-medium text-brand-600"
       >
         {t('card.fullProfile')}
-        <span className="sr-only">{t('card.fullProfileOf', { name: profile.name })}</span> <span aria-hidden="true" className="inline-block ltr:rotate-180">←</span>
+        <span className="sr-only">{t('card.fullProfileOf', { name: profile.name })}</span> <ArrowIcon width={16} height={16} className="inline-block align-[-3px] rtl:rotate-180" />
       </Link>
     </motion.article>
   );

@@ -2,6 +2,7 @@ import { useId, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } 
 import type { Option } from '../data/questions';
 import type { Gap, Insights } from '../matching/insights';
 import { useT, type MessageKey } from '../i18n';
+import { GapIcon } from './icons';
 
 const GRADIENTS = [
   'from-brand-400 to-brand-700',
@@ -73,7 +74,7 @@ export function ScoreRing({ score, size = 64 }: { score: number; size?: number }
         />
       </svg>
       <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-        <span className="font-extrabold text-slate-800" style={{ fontSize: size * 0.28 }}>{score}%</span>
+        <span dir="ltr" className="font-extrabold text-slate-800" style={{ fontSize: size * 0.28 }}>{score}%</span>
         {size >= 64 && <span className="mt-0.5 text-[0.625rem] text-slate-600">{t('score.caption')}</span>}
       </div>
     </div>
@@ -247,7 +248,7 @@ export function GapItem({ gap, otherName }: { gap: Gap; otherName: string }) {
   const { t } = useT();
   return (
     <li className="flex items-start gap-2 text-sm">
-      <span aria-hidden="true" className="mt-0.5">⚡</span>
+      <GapIcon size={16} className="mt-0.5 shrink-0" />
       <span>
         <span className="sr-only">{t('insightsView.gapSr')}</span>
         <b className="font-semibold">{gap.topic}:</b> {t('insightsView.gapLine', { mine: gap.mine, name: otherName, theirs: gap.theirs })}
@@ -280,7 +281,7 @@ export function InsightsView({ insights, otherName, limit }: { insights: Insight
       {gaps.length > 0 && (
         <div>
           <div className="mb-1 text-xs font-bold text-amber-700">
-            <span aria-hidden="true">⚡ </span>{t('insightsView.gaps')}
+            <span className="inline-flex items-center gap-1"><GapIcon size={14} />{t('insightsView.gaps')}</span>
           </div>
           <ul className="space-y-1">
             {gaps.map((g) => (
@@ -301,5 +302,18 @@ export function PrimaryButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
       {...rest}
       className={`rounded-2xl bg-brand-500 px-5 py-3 font-bold text-white shadow-lg shadow-brand-500/25 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
     />
+  );
+}
+
+/**
+ * Page title for the main tabs (My Profile, Matches, Chats): same type, same logical-start alignment, and a solid sticky bar so
+ * scrolling content never slides under the floating Home button (start corner) or accessibility button (end corner).
+ * The 64 px start padding clears the Home button in both directions.
+ */
+export function PageTitle({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky top-0 z-30 flex h-16 items-center bg-slate-50 ps-16 pe-16">
+      <h1 className="text-2xl font-extrabold">{children}</h1>
+    </div>
   );
 }

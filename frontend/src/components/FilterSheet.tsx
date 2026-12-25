@@ -2,12 +2,13 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useDialog } from '../a11y/useDialog';
 import { AREAS } from '../data/questions';
 import { monthKey, monthLabel } from '../data/moveIn';
-import { useT, type MessageKey } from '../i18n';
+import { useT } from '../i18n';
 import { optionLabel } from '../i18n/labels';
 import {
   AGE_RANGE,
   BUDGET_RANGE,
   EMPTY_FILTERS,
+  MIN_SCORE,
   MOVE_IN_RANGE,
   activeFilterCount,
   isSectionActive,
@@ -16,17 +17,19 @@ import {
   setMoveInMode,
   setMoveInMonth,
   toggleArea,
-  toggleLanguageFilter,
   toggleLifestyle,
   toggleTrait,
+  type FilterScope,
   type MoveInMode,
   type Section,
   type SearchFilters,
 } from '../matching/searchFilters';
-import { LANGUAGE_IDS } from '../data/languages';
+import LanguageMultiSelect from './LanguageMultiSelect';
 import { ConditionSections, LifestyleChips } from './ConditionUI';
-import { Chip, SegmentedControl, type SegmentOption } from './design';
+import { SegmentedControl, type SegmentOption } from './design';
 import RangeSlider from './RangeSlider';
+import { CloseIcon } from './icons';
+import { formatShekel } from '../data/format';
 
 interface Props {
   filters: SearchFilters;
@@ -34,6 +37,8 @@ interface Props {
   /** Number of people the current filters leave. */
   count: number;
   onClose: () => void;
+  /** The minimum-compatibility card is only offered on Discover. */
+  scope?: FilterScope;
 }
 
 function Card({ title, subtitle, section, filters, onChange, isActive, onReset, children }: {
@@ -70,17 +75,17 @@ function Card({ title, subtitle, section, filters, onChange, isActive, onReset, 
   );
 }
 
-export default function FilterSheet({ filters, onChange, count, onClose }: Props) {
+export default function FilterSheet({ filters, onChange, count, onClose, scope = 'discover' }: Props) {
   const { t, tp, lang, locale } = useT();
   const ref = useRef<HTMLDivElement>(null);
   useDialog(ref, onClose);
   const [query, setQuery] = useState('');
 
-  const shekel = (n: number) => `₪${n.toLocaleString(locale)}`;
+  const shekel = (n: number) => formatShekel(n, locale);
   const [aMin, aMax] = filters.age;
   const [bMin, bMax] = filters.budget;
   const [mMin] = filters.moveIn;
-  const active = activeFilterCount(filters);
+  const active = activeFilterCount(filters, scope);
   const ageValue = t('filters.ageValue', { min: aMin, max: aMax >= AGE_RANGE.max ? `${AGE_RANGE.max}+` : aMax });
   const budgetValue = `${shekel(bMin)} – ${shekel(bMax)}${bMax >= BUDGET_RANGE.max ? '+' : ''}`;
   const mode = moveInMode(filters);
@@ -119,12 +124,34 @@ export default function FilterSheet({ filters, onChange, count, onClose }: Props
             <h2 className="text-xl font-extrabold">{t('filters.title')}</h2>
             <p className="text-xs text-slate-600">{active > 0 ? tp('filters.activeCount', active) : t('filters.noneActive')}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label={t('filters.close')} className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-lg">
-            <span aria-hidden="true">✕</span>
+          <button type="button" onClick={onClose} aria-label={t('filters.close')} className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100">
+            <CloseIcon size={20} />
           </button>
         </header>
 
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
+          {scope === 'discover' && (
+            <Card title={t('filters.minScore')} subtitle={t('filters.minScoreHint')} section="minScore" filters={filters} onChange={onChange}>
+              <div className="mb-2 inline-block rounded-full border border-brand-200 bg-white px-3 py-1 text-sm font-bold text-brand-600" dir="ltr">{t('filters.minScoreValue', { n: filters.minScore })}</div>
+              <input
+                type="range"
+                min={MIN_SCORE.min}
+                max={MIN_SCORE.max}
+                step={MIN_SCORE.step}
+                value={filters.minScore}
+                aria-label={t('filters.minScore')}
+                aria-valuetext={t('filters.minScoreValue', { n: filters.minScore })}
+                onChange={(e) => onChange({ ...filters, minScore: Number(e.target.value) })}
+                className="h-11 w-full cursor-pointer accent-brand-500"
+              />
+              <div className="mt-1 flex justify-between text-[11px] text-slate-600" aria-hidden="true">
+                <span>{MIN_SCORE.min}%</span>
+                <span>{MIN_SCORE.max}%</span>
+              </div>
+              <p className="mt-2 text-xs text-slate-600">{t('filters.minScoreDefault', { n: MIN_SCORE.default })}</p>
+            </Card>
+          )}
+
           <Card title={t('filters.budget')} subtitle={t('filters.budgetHint')} section="budget" filters={filters} onChange={onChange}>
             <div className="mb-2 inline-block rounded-full border border-brand-200 bg-white px-3 py-1 text-sm font-bold text-brand-600" dir="ltr">{budgetValue}</div>
             <RangeSlider {...BUDGET_RANGE} value={filters.budget} onChange={(budget) => onChange({ ...filters, budget })} label={t('filters.budget')} ticks={[t('filters.minValue', { v: shekel(BUDGET_RANGE.min) }), t('filters.maxValue', { v: `${shekel(BUDGET_RANGE.max)}+` })]} />
@@ -215,13 +242,7 @@ export default function FilterSheet({ filters, onChange, count, onClose }: Props
           </Card>
 
           <Card title={t('filters.languages')} subtitle={t('filters.languagesHint')} section="languages" filters={filters} onChange={onChange}>
-            <div role="group" aria-label={t('filters.languages')} className="flex flex-wrap gap-2">
-              {LANGUAGE_IDS.map((id) => (
-                <Chip key={id} variant="brand" selected={filters.languages.includes(id)} onClick={() => onChange(toggleLanguageFilter(filters, id))}>
-                  {t(`languages.${id}` as MessageKey)}
-                </Chip>
-              ))}
-            </div>
+            <LanguageMultiSelect label={t('filters.languages')} value={filters.languages} onChange={(languages) => onChange({ ...filters, languages })} />
           </Card>
 
           <Card
@@ -250,7 +271,7 @@ export default function FilterSheet({ filters, onChange, count, onClose }: Props
           <button
             type="button"
             disabled={active === 0}
-            onClick={() => onChange({ ...EMPTY_FILTERS, text: filters.text })}
+            onClick={() => onChange({ ...EMPTY_FILTERS, text: filters.text, ...(scope === 'matches' ? { minScore: filters.minScore } : {}) })}
             className="min-h-[48px] rounded-xl border border-slate-300 bg-brand-50 px-5 font-semibold text-brand-600 disabled:text-slate-400"
           >
             {t('filters.resetAll')}

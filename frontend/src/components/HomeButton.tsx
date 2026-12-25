@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useT } from '../i18n';
+import { HouseIcon } from './icons';
 
 /** Always-visible shortcut to the homepage (Discover), pinned to the start corner of the app column (top-right in Hebrew, top-left in English). */
 export default function HomeButton() {
@@ -13,9 +14,9 @@ export default function HomeButton() {
         type="button"
         aria-label={t('nav.home')}
         onClick={() => navigate('/discover')}
-        className="pointer-events-auto absolute top-3 start-3 flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl shadow-lg ring-1 ring-slate-200 transition hover:scale-105"
+        className="pointer-events-auto absolute top-3 start-3 flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-600 shadow-lg ring-1 ring-slate-200 transition hover:scale-105"
       >
-        🏠
+        <HouseIcon />
       </button>
     </div>
   );

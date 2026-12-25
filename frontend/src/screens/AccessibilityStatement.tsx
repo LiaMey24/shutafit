@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../store/useApp';
+import { ArrowIcon } from '../components/icons';
 
 /** Placeholder marker for details the team still has to fill in. */
 function Todo({ children }: { children: ReactNode }) {
@@ -20,9 +21,9 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 export default function AccessibilityStatement() {
   const hasProfile = useApp((s) => !!s.me);
   return (
-    <div className="space-y-4 px-4 pt-5 pb-8">
+    <div lang="he" dir="rtl" className="space-y-4 px-4 pt-16 pb-8">
       <Link to={hasProfile ? '/discover' : '/onboarding'} className="inline-block text-sm font-medium text-brand-700 underline">
-        <span aria-hidden="true">→ </span>חזרה לאפליקציה
+        <ArrowIcon width={16} height={16} className="me-1 inline-block align-[-3px]" />חזרה לאפליקציה
       </Link>
       <h1 className="text-2xl font-extrabold">הצהרת נגישות</h1>
       <p className="text-sm text-slate-600">

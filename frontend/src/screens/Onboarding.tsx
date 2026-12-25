@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { monthKey, monthLabel } from '../data/moveIn';
-import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS, type Option } from '../data/questions';
+import { HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS, type Option } from '../data/questions';
 import { normalizeLanguages } from '../data/languages';
 import { useApp } from '../store/useApp';
 import { cloudConfigured } from '../lib/neon';
@@ -9,39 +8,18 @@ import { useT, type Lang } from '../i18n';
 import { habitQuestion, habitTopic, optionLabel } from '../i18n/labels';
 import type { Profile } from '../types';
 import { Avatar, ChipSelect, PrimaryButton, ScalePicker, Section } from '../components/ui';
-import { Chip, LanguageSwitch } from '../components/design';
+import { Chip } from '../components/design';
 import { ConditionGroup, LifestyleChips } from '../components/ConditionUI';
 import { conditionState, lifestyleOf, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
-import LanguagePicker from '../components/LanguagePicker';
+import LanguageMultiSelect from '../components/LanguageMultiSelect';
+import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
+import { WarningIcon } from '../components/icons';
+import { emptyProfile } from '../data/newProfile';
+import { HabitFields, HousingFields } from '../components/ProfileFields';
 
 const STEP_COUNT = 4;
 const STEP_KEYS = ['s1', 's2', 's3', 's4'] as const;
 const LABEL_KEYS = ['l1', 'l2', 'l3', 'l4'] as const;
-
-function emptyProfile(): Profile {
-  return {
-    id: 'me',
-    name: '',
-    age: 0,
-    occupation: '',
-    bio: '',
-    languages: [],
-    filters: {
-      maxBudget: 3000,
-      areas: [],
-      smokes: false,
-      okWithSmoker: false,
-      hasPet: false,
-      okWithPet: true,
-      keepsKosher: false,
-      kosherIsDealBreaker: false,
-      keepsShabbat: false,
-      shabbatIsDealBreaker: false,
-    },
-    habits: { cleanliness: 0, sleep: 0, presence: 0, guests: 0, noise: 0 },
-    personality: { socialBattery: 0, weekend: '' as Profile['personality']['weekend'], hobbies: [], shows: [], music: [] },
-  };
-}
 
 const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 placeholder:text-slate-500 focus:border-brand-400';
 
@@ -63,7 +41,7 @@ export default function Onboarding() {
   const saveProfileChecked = useApp((s) => s.saveProfileChecked);
   const loadDemoProfile = useApp((s) => s.loadDemoProfile);
   const navigate = useNavigate();
-  const { t, lang, locale } = useT();
+  const { t, lang } = useT();
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Profile>(existing ?? emptyProfile());
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle');
@@ -80,8 +58,6 @@ export default function Onboarding() {
   }, [step]);
 
   // Functional updates: two quick taps never overwrite each other with a stale copy of the answers.
-  const setF = (patch: Partial<Profile['filters']>) => setD((cur) => ({ ...cur, filters: { ...cur.filters, ...patch } }));
-  const setH = (patch: Partial<Profile['habits']>) => setD((cur) => ({ ...cur, habits: { ...cur.habits, ...patch } }));
   const setP = (patch: Partial<Profile['personality']>) => setD((cur) => ({ ...cur, personality: { ...cur.personality, ...patch } }));
 
   const key = STEP_KEYS[step];
@@ -133,21 +109,19 @@ export default function Onboarding() {
     }
   }
 
-  const f = d.filters;
-
   const saving = status === 'saving';
 
   return (
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-10 bg-slate-50/95 px-5 pt-5 pb-3 backdrop-blur">
-        <div className="mb-3 flex items-center justify-between pe-12">
+        <div className="mb-3 flex items-center justify-between pe-[7.5rem]">
           <span className="text-xl font-extrabold text-brand-600">{t('common.appName')}</span>
           <span role="status" className="rounded-full border border-brand-200 bg-brand-100 px-3 py-0.5 text-xs font-bold text-brand-700">
             {t('onboarding.stepOf', { n: step + 1, total: STEP_COUNT })}
           </span>
         </div>
         <div className="mb-3">
-          <LanguageSwitch />
+          <InterfaceLanguageMenu />
         </div>
         <div
           role="progressbar"
@@ -226,38 +200,13 @@ export default function Onboarding() {
               <textarea className={`${input} min-h-24`} maxLength={200} placeholder={t('onboarding.fields.bioPlaceholder')} value={d.bio} onChange={(e) => setD({ ...d, bio: e.target.value })} />
             </label>
             <Section title={t('languages.title')}>
-              <LanguagePicker value={d.languages} onChange={(languages) => setD((cur) => ({ ...cur, languages }))} />
+              <LanguageMultiSelect label={t('languages.title')} value={d.languages} onChange={(languages) => setD((cur) => ({ ...cur, languages }))} />
               <p className="mt-2 text-xs text-slate-600">{t('languages.hint')}</p>
             </Section>
           </>
         )}
 
-        {step === 1 && (
-          <>
-            <Section title={t('onboarding.step2.moveInSection')}>
-              <label className="block space-y-1">
-                <span className="text-sm font-medium">{t('onboarding.fields.moveIn')}</span>
-                <select className={input} value={d.moveIn ?? ''} onChange={(e) => setD({ ...d, moveIn: e.target.value || undefined })}>
-                  <option value="">{t('onboarding.fields.moveInAny')}</option>
-                  {Array.from({ length: 12 }, (_, i) => monthKey(i)).map((k) => (
-                    <option key={k} value={k}>{monthLabel(k, locale)}</option>
-                  ))}
-                </select>
-              </label>
-            </Section>
-            <Section title={t('onboarding.step2.budgetAndAreas')}>
-              <label className="block">
-                <div className="flex justify-between text-sm">
-                  <span className="font-medium">{t('onboarding.step2.maxRent')}</span>
-                  <b className="text-brand-600">₪{f.maxBudget.toLocaleString(locale)}</b>
-                </div>
-                <input type="range" min={1500} max={6000} step={100} value={f.maxBudget} aria-valuetext={`₪${f.maxBudget.toLocaleString(locale)}`} onChange={(e) => setF({ maxBudget: Number(e.target.value) })} className="mt-2 w-full accent-brand-500" />
-              </label>
-              <div className="mt-3 mb-2 text-sm font-medium">{t('onboarding.step2.areas')}</div>
-              <ChipSelect label={t('onboarding.step2.areas')} options={localized(lang, AREAS)} value={f.areas} onChange={(areas) => setF({ areas })} />
-            </Section>
-          </>
-        )}
+        {step === 1 && <HousingFields card value={d} update={setD} />}
 
         {step === 2 && (
           <>
@@ -277,14 +226,7 @@ export default function Onboarding() {
 
         {step === 3 && (
           <>
-            {HABIT_QUESTIONS.map((q) => {
-              const hq = habitQuestion(lang, q.key);
-              return (
-                <Section key={q.key} title={habitTopic(lang, q.key)}>
-                  <ScalePicker question={hq.question} options={hq.options} value={d.habits[q.key]} onChange={(v) => setH({ [q.key]: v })} />
-                </Section>
-              );
-            })}
+            <HabitFields card value={d} update={setD} />
             <Section title={habitTopic(lang, SOCIAL_QUESTION.key)}>
               <ScalePicker
                 question={habitQuestion(lang, SOCIAL_QUESTION.key).question}
@@ -312,7 +254,7 @@ export default function Onboarding() {
       <footer className="sticky bottom-0 bg-slate-50/95 px-5 py-4 backdrop-blur">
         {status === 'error' && (
           <div role="alert" className="mb-3 rounded-xl border-2 border-no-600 bg-no-50 p-3 text-no-800">
-            <p className="font-bold"><span aria-hidden="true">⚠ </span>{t('onboarding.errorTitle')}</p>
+            <p className="font-bold"><WarningIcon size={18} className="me-1.5 inline-block align-[-3px]" />{t('onboarding.errorTitle')}</p>
             <p className="text-sm">{t('onboarding.errorBody')}</p>
           </div>
         )}

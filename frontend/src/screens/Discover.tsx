@@ -7,12 +7,13 @@ import { PrimaryButton, scoreLevelKey } from '../components/ui';
 import FilterSheet from '../components/FilterSheet';
 import DailyLimit from '../components/DailyLimit';
 import SearchBar from '../components/SearchBar';
-import { isEmptyFilters, matchesSearch } from '../matching/searchFilters';
+import { isEmptyFilters, lowerMinimumTarget, matchesSearch, meetsMinScore } from '../matching/searchFilters';
 import { refreshSocial } from '../store/sync';
 import { useFilters } from '../store/useFilters';
 import { buildDeck, FREE_SWIPES_PER_DAY, getProfile, useApp } from '../store/useApp';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import type { SwipeDir } from '../types';
+import { CloseIcon, CrownIcon, FiltersIcon as SlidersIcon, FinishIcon, LikeIcon, NoResultsIcon } from '../components/icons';
 
 const SEED_PROFILES_COUNT = SEED_PROFILES.length;
 
@@ -48,7 +49,11 @@ export default function Discover() {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const fullDeck = useMemo(() => buildDeck(me, swipes, others), [me, swipes, others]);
-  const deck = useMemo(() => fullDeck.filter((c) => matchesSearch(c.profile, filters)), [fullDeck, filters]);
+  // fullDeck already applies the hard filters and the descending compatibility sort; the minimum below only hides, never reorders.
+  const searched = useMemo(() => fullDeck.filter((c) => matchesSearch(c.profile, filters)), [fullDeck, filters]);
+  const deck = useMemo(() => searched.filter((c) => meetsMinScore(c.score, filters)), [searched, filters]);
+  const lowerTo = useMemo(() => lowerMinimumTarget(searched.map((c) => c.score), filters), [searched, filters]);
+  const bestHidden = useMemo(() => Math.max(0, ...searched.filter((c) => !meetsMinScore(c.score, filters)).map((c) => c.score)), [searched, filters]);
   const searching = !isEmptyFilters(filters);
   const poolSize = SEED_PROFILES_COUNT + others.length;
   const filteredOut = Math.max(0, poolSize - Object.keys(swipes).length - fullDeck.length);
@@ -80,13 +85,13 @@ export default function Discover() {
   else if (lastDir && !top) announcement = t('discover.announceDone');
 
   return (
-    <div className="flex h-[calc(100dvh-58px)] flex-col px-4 pt-4 pb-3">
-      <header className="mb-3 flex items-center justify-between ps-12 pe-12">
-        <h1 className="text-xl font-extrabold text-brand-600">
+    <div className="flex h-[calc(100dvh-58px)] flex-col px-4 pt-5 pb-3">
+      <header className="mb-3 flex items-center justify-between gap-2 ps-12 pe-14">
+        <h1 className="shrink-0 text-xl font-extrabold text-brand-600">
           {t('common.appName')}<span className="sr-only"> · {t('discover.title')}</span>
         </h1>
-        <span className="rounded-full border border-brand-200 bg-brand-100 px-3 py-1 text-xs font-medium text-brand-700">
-          {premium ? t('discover.premiumUnlimited') : t('discover.usage', { left, max: FREE_SWIPES_PER_DAY })}
+        <span className="min-w-0 rounded-full border border-brand-200 bg-brand-100 px-2.5 py-1 text-center text-[11px] font-medium leading-tight text-brand-700">
+          {premium ? <span className="inline-flex items-center gap-1"><CrownIcon size={14} />{t('discover.premiumUnlimited')}</span> : t('discover.usage', { left, max: FREE_SWIPES_PER_DAY })}
         </span>
       </header>
 
@@ -106,9 +111,21 @@ export default function Discover() {
             {deck[1] && <div aria-hidden="true" className="absolute inset-x-3 top-3 bottom-0 rounded-3xl bg-white/70 shadow" />}
             <SwipeCard key={top.profile.id} ref={cardRef} me={me} profile={top.profile} score={top.score} onSwiped={onSwiped} />
           </>
+        ) : searched.length > 0 && lowerTo !== null ? (
+          <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
+            <SlidersIcon size={44} className="text-brand-500" />
+            <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">{t('discover.belowMinTitle')}</h2>
+            <p className="mt-1 text-sm text-slate-600">{t('discover.belowMinBody', { min: filters.minScore, best: bestHidden })}</p>
+            <PrimaryButton className="mt-5" onClick={() => setFilters({ ...filters, minScore: lowerTo })}>
+              {t('discover.lowerMinimum', { n: lowerTo })}
+            </PrimaryButton>
+            <button type="button" onClick={() => setSheetOpen(true)} className="mt-3 min-h-[44px] font-bold text-brand-600">
+              {t('discover.openFilters')}
+            </button>
+          </div>
         ) : searching && fullDeck.length > 0 ? (
           <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
-            <div aria-hidden="true" className="text-5xl">🔍</div>
+            <NoResultsIcon size={44} className="text-brand-500" />
             <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">{t('discover.noResultsTitle')}</h2>
             <p className="mt-1 text-sm text-slate-600">{t('discover.noResultsBody')}</p>
             <PrimaryButton className="mt-5" onClick={resetFilters}>
@@ -117,7 +134,7 @@ export default function Discover() {
           </div>
         ) : (
           <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
-            <div aria-hidden="true" className="text-5xl">🏁</div>
+            <FinishIcon size={44} className="text-brand-500" />
             <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">{t('discover.emptyTitle')}</h2>
             <p className="mt-1 text-sm text-slate-600">
               {filteredOut > 0 && tp('discover.hiddenByFilters', filteredOut)}
@@ -141,17 +158,17 @@ export default function Discover() {
             type="button"
             aria-label={t('discover.skipAction', { name: top.profile.name })}
             onClick={() => cardRef.current?.fly('pass')}
-            className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-3xl text-coral-700 shadow-lg transition hover:scale-105"
+            className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-coral-700 shadow-lg transition hover:scale-105"
           >
-            <span aria-hidden="true">✕</span>
+            <CloseIcon size={30} />
           </button>
           <button
             type="button"
             aria-label={t('discover.likeAction', { name: top.profile.name })}
             onClick={() => cardRef.current?.fly('like')}
-            className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-500 text-3xl text-white shadow-lg shadow-brand-500/30 transition hover:scale-105"
+            className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-500 text-white shadow-lg shadow-brand-500/30 transition hover:scale-105"
           >
-            <span aria-hidden="true">♥</span>
+            <LikeIcon size={28} fill="currentColor" />
           </button>
           </div>
         </div>

@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useMotionOff } from '../a11y/useA11y';
 import ConfirmUnmatch from '../components/ConfirmUnmatch';
-import { ArrowIcon, SendIcon } from '../components/icons';
+import { ArrowIcon, ChevronDownIcon, ChevronUpIcon, GapIcon, SendIcon } from '../components/icons';
 import OptionsMenu from '../components/OptionsMenu';
 import { Avatar } from '../components/ui';
 import { useT } from '../i18n';
 import { buildInsights } from '../matching/insights';
+import { chatDayLabel, outgoingText, withDaySeparators } from '../matching/chatList';
 import { matchScore } from '../matching/score';
 import { getProfile, isRealUser, randomReply, useApp } from '../store/useApp';
 import { CHAT_POLL_MS, refreshChat } from '../store/sync';
@@ -47,16 +48,41 @@ export default function Chat() {
     return () => window.clearInterval(timer);
   }, [id, real, isMatch]);
 
+  // Open a conversation at its latest message (instantly), then follow new messages smoothly.
+  const firstScroll = useRef(true);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: motionOff ? 'auto' : 'smooth' });
+    endRef.current?.scrollIntoView({ behavior: motionOff || firstScroll.current ? 'auto' : 'smooth' });
+    firstScroll.current = false;
   }, [thread.length, typing, motionOff]);
+
+  // (The log is `relative` on purpose: its screen-reader-only labels are absolutely positioned and would otherwise stretch the whole page
+  // taller than the window as the conversation grows, leaving a blank gap under the composer after scrolling to the latest message.)
+  // While the message box has focus (the on-screen keyboard is open) the chat follows the visual viewport, so the composer stays
+  // visible. The height is only applied while focused and is dropped on blur: a stale value from an earlier resize (rotation, window
+  // resize, browser toolbar) can never leave the composer floating above an empty gap.
+  const [composing, setComposing] = useState(false);
+  const [viewportH, setViewportH] = useState<number | null>(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!composing || !vv) {
+      setViewportH(null);
+      return;
+    }
+    const update = () => {
+      setViewportH(Math.round(vv.height));
+      endRef.current?.scrollIntoView({ behavior: 'auto' });
+    };
+    update();
+    vv.addEventListener('resize', update);
+    return () => vv.removeEventListener('resize', update);
+  }, [composing]);
 
   if (!other || !isMatch || !insights) return <Navigate to="/chats" replace />;
   const hasGaps = insights.gaps.length > 0;
 
   function send(msg: string) {
-    const trimmed = msg.trim();
-    if (!trimmed) return;
+    const trimmed = outgoingText(msg);
+    if (!trimmed) return; // empty and whitespace-only messages are never sent
     sendMessage(id, trimmed);
     setText('');
     if (real) return;
@@ -77,7 +103,7 @@ export default function Chat() {
   const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/chats'));
 
   return (
-    <div className="flex h-dvh flex-col bg-slate-50">
+    <div className="flex h-dvh flex-col bg-slate-50" style={viewportH ? { height: viewportH } : undefined}>
       <header className="flex items-center gap-2 border-b border-slate-200 bg-white py-2 ps-16 pe-14">
         <button type="button" onClick={goBack} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-700 hover:bg-slate-100" aria-label={t('chat.back')}>
           <ArrowIcon className="ltr:rotate-180" />
@@ -85,7 +111,7 @@ export default function Chat() {
         <Link to={`/profile/${id}`} className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar name={other.name} photo={other.photo} id={other.id} className="h-10 w-10" />
           <div className="min-w-0">
-            <h1 className="truncate font-bold">{other.name}</h1>
+            <h1 className="truncate font-bold"><bdi>{other.name}</bdi></h1>
             <div className="text-xs text-slate-600">{t('chat.profileLink', { n: matchScore(me, other).total })}</div>
           </div>
         </Link>
@@ -108,16 +134,16 @@ export default function Chat() {
             className="flex min-h-[40px] w-full items-center justify-between text-sm font-bold text-life-800"
           >
             <span>
-              <span aria-hidden="true">⚡ </span>{tp('chat.gapsBanner', insights.gaps.length)}
+              <span className="inline-flex items-center gap-1.5"><GapIcon size={16} />{tp('chat.gapsBanner', insights.gaps.length)}</span>
             </span>
-            <span aria-hidden="true">{showGaps ? '▲' : '▼'}</span>
+            {showGaps ? <ChevronUpIcon size={18} /> : <ChevronDownIcon size={18} />}
           </button>
           {showGaps && (
             <div id="chat-gaps">
               <ul className="mt-2 space-y-1 text-life-800">
                 {insights.gaps.map((g) => (
                   <li key={g.topic} className="flex items-start gap-2 text-sm">
-                    <span aria-hidden="true" className="mt-0.5">⚡</span>
+                    <GapIcon size={16} className="mt-0.5 shrink-0" />
                     <span>
                       <span className="sr-only">{t('card.gap')}: </span>
                       <b className="font-semibold">{g.topic}:</b> {t('card.gapLine', { mine: g.mine, name: other.name, theirs: g.theirs })}
@@ -142,20 +168,28 @@ export default function Chat() {
         </div>
       )}
 
-      <div role="log" aria-live="polite" aria-label={t('chat.log', { name: other.name })} className="flex-1 space-y-2 overflow-y-auto px-4 py-4">
+      <div role="log" aria-live="polite" aria-label={t('chat.log', { name: other.name })} className="relative flex-1 space-y-2 overflow-y-auto px-4 py-4">
         {thread.length === 0 && (
           <p className="py-8 text-center text-sm text-slate-600">
             {t('chat.emptyStart')}
             {hasGaps ? t('chat.emptyWithGaps') : t('chat.emptyNoGaps')}
           </p>
         )}
-        {thread.map((m) => {
+        {withDaySeparators(thread).map((item) => {
+          if (item.kind === 'day') {
+            return (
+              <div key={item.key} className="flex justify-center py-1">
+                <span className="rounded-full border border-slate-300 px-3 py-0.5 text-[0.6875rem] text-slate-600">{chatDayLabel(item.ts, Date.now(), locale)}</span>
+              </div>
+            );
+          }
+          const m = item.message;
           const mine = m.from === 'me';
           return (
             <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm ${mine ? 'rounded-ee-md bg-brand-500 text-white' : 'rounded-es-md border border-slate-200 bg-white text-slate-800'}`}>
+              <div className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${mine ? 'rounded-ee-md bg-brand-500 text-white' : 'rounded-es-md border border-slate-200 bg-white text-slate-800'}`}>
                 <span className="sr-only">{mine ? `${t('chat.you')}: ` : `${other.name}: `}</span>
-                {m.text}
+                <span dir="auto" className="block whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</span>
                 <div className={`mt-0.5 text-[0.625rem] ${mine ? 'text-white' : 'text-slate-600'}`}>{time(m.ts)}</div>
               </div>
             </div>
@@ -173,6 +207,8 @@ export default function Chat() {
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onFocus={() => setComposing(true)}
+          onBlur={() => setComposing(false)}
           aria-label={t('chat.write')}
           placeholder={t('chat.write')}
           className="min-h-[48px] min-w-0 flex-1 rounded-full border border-slate-300 bg-slate-50 px-4 placeholder:text-slate-500 focus:border-brand-400"

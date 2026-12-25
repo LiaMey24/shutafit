@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, type ReactNode } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useApp } from './store/useApp';
@@ -19,10 +19,14 @@ import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
-import SplashIcon from './components/SplashIcon';
+import BrandSplash from './components/brand/BrandSplash';
 import { ChatIcon, CompassIcon, HeartIcon, PersonIcon } from './components/icons';
 import { useT } from './i18n';
 import type { ReactElement } from 'react';
+
+/** Development-only brand preview (/dev/brand); not part of the production bundle. */
+const ShortQuestionnairePreview = import.meta.env.DEV ? lazy(() => import('./screens/dev/ShortQuestionnairePreview')) : null;
+const BrandPreview = import.meta.env.DEV ? lazy(() => import('./components/brand/BrandPreview')) : null;
 
 /** Everything except /login and /accessibility needs a logged-in user (no check when the database is not configured). */
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -45,7 +49,8 @@ function RequireProfile({ children }: { children: ReactNode }) {
  */
 function BottomNav() {
   const { t } = useT();
-  const unread = useApp((s) => s.matches.filter((m) => !(s.messages[m.profileId]?.length)).length);
+  // Unseen matches: matches not yet seen by opening the Matches screen. Not the total, not unread messages, not the 48 h "New" label.
+  const unseen = useApp((s) => s.matches.filter((m) => !s.seenMatches.includes(m.profileId)).length);
   const item = (to: string, icon: ReactElement, label: string, badge = 0) => (
     <NavLink
       to={to}
@@ -67,10 +72,12 @@ function BottomNav() {
   );
   return (
     <nav aria-label={t('nav.main')} className="sticky bottom-0 z-20 flex gap-1 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur">
-      {item('/discover', <CompassIcon />, t('nav.discover'))}
-      {item('/matches', <HeartIcon />, t('nav.matches'), unread)}
-      {item('/chats', <ChatIcon />, t('nav.chats'))}
+      {/* Order: Profile, Matches, Chats, Discover. In Hebrew (RTL) that reads right to left, in English (LTR) left to right,
+          so Profile sits at the start edge in both. The DOM order is the visual order: no row-reverse. */}
       {item('/me', <PersonIcon />, t('nav.profile'))}
+      {item('/matches', <HeartIcon />, t('nav.matches'), unseen)}
+      {item('/chats', <ChatIcon />, t('nav.chats'))}
+      {item('/discover', <CompassIcon />, t('nav.discover'))}
     </nav>
   );
 }
@@ -99,7 +106,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={stopAnimations ? 'always' : 'user'}>
       <div className="mx-auto min-h-full max-w-[430px] bg-slate-50 sm:my-0 sm:shadow-2xl">
-        <SplashIcon />
+        <BrandSplash />
         <SkipLink />
         <A11yToolbar />
         <main id="main" tabIndex={-1} className="min-h-full">
@@ -108,6 +115,8 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
             <Route path="/accessibility" element={<AccessibilityStatement />} />
+            {ShortQuestionnairePreview && <Route path="/dev/short-questionnaire" element={<Suspense fallback={null}><ShortQuestionnairePreview /></Suspense>} />}
+            {BrandPreview && <Route path="/dev/brand" element={<Suspense fallback={null}><BrandPreview /></Suspense>} />}
             <Route path="/discover" element={<RequireAuth><WithNav><Discover /></WithNav></RequireAuth>} />
             <Route path="/profile/:id" element={<RequireAuth><RequireProfile><CandidateDetail /></RequireProfile></RequireAuth>} />
             <Route path="/matches" element={<RequireAuth><WithNav><Matches /></WithNav></RequireAuth>} />

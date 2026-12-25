@@ -47,8 +47,9 @@ export function Tag({ variant, srLabel, children, className = '' }: { variant: C
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm ${CHIP_SELECTED[variant]} ${className}`}>
       {srLabel && <span className="sr-only">{srLabel}: </span>}
-      {children}
+      {/* The mark comes first, so it sits at the start edge: physical left in English, physical right in Hebrew. */}
       {mark && <span aria-hidden="true">{mark === '●' ? '○' : mark}</span>}
+      {children}
     </span>
   );
 }

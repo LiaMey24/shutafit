@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { forwardRef } from 'react';
 import { useT } from '../i18n';
 import { PrimaryButton } from './ui';
+import { CrownIcon, MoonIcon } from './icons';
 
 /**
  * Shown by Discover when the free daily swipes are used up (Stitch "Final UI" daily-limit screen).
@@ -20,13 +21,13 @@ const DailyLimit = forwardRef<HTMLHeadingElement, { used: number; max: number; o
       <h2 ref={headingRef} tabIndex={-1} className="mt-5 text-2xl font-extrabold">{t('limit.title')}</h2>
       <p className="mt-2 text-sm text-slate-700">{t('limit.body', { max })}</p>
       <p className="mt-3 rounded-full border border-slate-200 bg-brand-50 px-4 py-2 text-sm font-medium">
-        <span aria-hidden="true">🌙 </span>{t('limit.renews')}
+        <span className="inline-flex items-center gap-2"><MoonIcon size={18} className="text-brand-600" />{t('limit.renews')}</span>
       </p>
       <PrimaryButton className="mt-5 w-full" onClick={() => navigate('/matches')}>
         {t('limit.toMatches')}
       </PrimaryButton>
       <button type="button" onClick={onTryPremium} className="mt-3 min-h-[48px] w-full rounded-xl border border-brand-200 bg-brand-100 font-bold text-brand-700">
-        {t('limit.tryPremium')}
+        <span className="inline-flex items-center justify-center gap-2"><CrownIcon size={18} />{t('limit.tryPremium')}</span>
       </button>
       <p className="mt-3 text-xs text-slate-600">{t('limit.note')}</p>
     </div>

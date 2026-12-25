@@ -20,10 +20,12 @@ export default function ProfileCardPreview() {
         <ProfileCardHead profile={me} />
         <DiscoverCardBody profile={me} />
       </article>
-      <p className="mt-3 text-center text-xs text-slate-600">{t('profile.previewNote')}</p>
-      <PrimaryButton className="mt-3 min-h-[48px] w-full" onClick={() => navigate('/me')}>
-        {t('profile.backToEdit')}
-      </PrimaryButton>
+      <div>
+        <p className="mt-3 text-center text-xs text-slate-600">{t('profile.previewNote')}</p>
+        <PrimaryButton className="mt-3 min-h-[48px] w-full" onClick={() => navigate('/me')}>
+          {t('profile.backToEdit')}
+        </PrimaryButton>
+      </div>
     </div>
   );
 }
