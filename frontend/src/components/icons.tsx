@@ -31,3 +31,57 @@ export const SendIcon = (p: SVGProps<SVGSVGElement>) => (
 export const ArrowIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 );
+
+/**
+ * Outline icons from Lucide (rounded 2 px strokes, currentColor) for interface controls, so every icon
+ * shares one design language with the bottom navigation. They are decorative (aria-hidden): the label is
+ * always real text or an aria-label on the button. Size with className (default 20 px), colour with text-*.
+ */
+import { createElement, type ComponentType } from 'react';
+import {
+  Accessibility, ArrowUpDown, BedDouble, CalendarDays, Eye, LogOut, Pencil, Volume2, Cigarette, Check, Flame, PawPrint, Users, Utensils, ChevronDown, ChevronRight, ChevronUp, Crown, Flag, Heart, HeartHandshake, House, Languages, MapPin, MessageCircle,
+  Moon, SearchX, Settings, SlidersHorizontal, Sparkles, Sun, TriangleAlert, Wallet, X, Zap,
+  type LucideProps,
+} from 'lucide-react';
+
+function ui(Icon: ComponentType<LucideProps>) {
+  return function UiIcon({ size = 20, strokeWidth = 2, ...p }: LucideProps) {
+    return createElement(Icon, { size, strokeWidth, 'aria-hidden': true, focusable: false, ...p });
+  };
+}
+
+export const HouseIcon = ui(House);
+export const SettingsIcon = ui(Settings);
+export const MoonIcon = ui(Moon);
+export const SunIcon = ui(Sun);
+export const FiltersIcon = ui(SlidersHorizontal);
+export const CrownIcon = ui(Crown);
+export const MapPinIcon = ui(MapPin);
+export const WalletIcon = ui(Wallet);
+export const CalendarIcon = ui(CalendarDays);
+export const LanguagesIcon = ui(Languages);
+export const LikeIcon = ui(Heart);
+export const CloseIcon = ui(X);
+export const GapIcon = ui(Zap);
+export const WarningIcon = ui(TriangleAlert);
+export const SparklesIcon = ui(Sparkles);
+export const CheckIcon = ui(Check);
+export const ChevronUpIcon = ui(ChevronUp);
+export const ChevronRightIcon = ui(ChevronRight);
+export const ChevronDownIcon = ui(ChevronDown);
+export const MessageIcon = ui(MessageCircle);
+export const NoResultsIcon = ui(SearchX);
+export const FinishIcon = ui(Flag);
+export const MatchesIcon = ui(HeartHandshake);
+export const SmokingIcon = ui(Cigarette);
+export const PetsIcon = ui(PawPrint);
+export const ShabbatIcon = ui(Flame);
+export const KosherIcon = ui(Utensils);
+export const HostingIcon = ui(Users);
+export const SortIcon = ui(ArrowUpDown);
+export const PencilIcon = ui(Pencil);
+export const EyeIcon = ui(Eye);
+export const AccessibilityIcon = ui(Accessibility);
+export const BedIcon = ui(BedDouble);
+export const NoiseIcon = ui(Volume2);
+export const LogOutIcon = ui(LogOut);
