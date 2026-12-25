@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import type { Profile } from '../types';
-import { CONDITION_IDS, LIFESTYLE_IDS, conditionState, isEnforced, lifestyleOf, toggleCondition, toggleLifestyleOf, withConditionState } from './conditions';
+import { CONDITION_IDS, LIFESTYLE_IDS, RETIRED_LIFESTYLE_IDS, conditionState, isEnforced, lifestyleOf, toggleCondition, toggleLifestyleOf, withConditionState } from './conditions';
 import { cardConditions } from './cardData';
 import { passesHardFilters } from './hardFilters';
 import { EMPTY_FILTERS, matchesSearch, toggleLanguageFilter, toggleTrait, type SearchFilters } from './searchFilters';
@@ -72,23 +72,32 @@ describe('condition states', () => {
   });
 });
 
-describe('lifestyle chips', () => {
-  it('has the eight approved chips', () => {
-    expect(LIFESTYLE_IDS).toEqual(['workFromHome', 'quiet', 'earlyBird', 'nightOwl', 'hostsFriends', 'lgbtq', 'vegetarian', 'vegan']);
+describe('lifestyle tags', () => {
+  it('offers the four descriptive tags, in order', () => {
+    expect(LIFESTYLE_IDS).toEqual(['workFromHome', 'vegetarian', 'vegan', 'lgbtq']);
   });
 
-  it('falls back to the traits derived from habits until the person chooses', () => {
+  it('falls back to the trait derived from habits until the person chooses', () => {
     const p: Profile = { ...base(), habits: { cleanliness: 3, sleep: 5, presence: 5, guests: 3, noise: 3 } };
-    expect(lifestyleOf(p)).toEqual(['workFromHome', 'nightOwl']);
+    expect(lifestyleOf(p)).toEqual(['workFromHome']); // night owl is no longer a tag: sleep is a living habit
     const chosen = toggleLifestyleOf(p, 'vegan');
-    expect(chosen.lifestyle).toEqual(['workFromHome', 'nightOwl', 'vegan']);
+    expect(chosen.lifestyle).toEqual(['workFromHome', 'vegan']);
     expect(chosen.habits).toEqual(p.habits); // habit answers are never changed
-    expect(lifestyleOf(toggleLifestyleOf(chosen, 'nightOwl'))).toEqual(['workFromHome', 'vegan']);
+    expect(lifestyleOf(toggleLifestyleOf(chosen, 'workFromHome'))).toEqual(['vegan']);
   });
 
   it('an explicit empty selection stays empty', () => {
     const p = { ...base(), lifestyle: [] };
     expect(lifestyleOf(p)).toEqual([]);
+  });
+
+  it('retired tags are hidden but never deleted from stored data', () => {
+    const stored = { ...base(), lifestyle: ['quiet', 'earlyBird', 'vegan', 'hostsFriends', 'nightOwl'] };
+    expect(lifestyleOf(stored)).toEqual(['vegan']); // only the visible tags
+    const toggled = toggleLifestyleOf(stored, 'lgbtq');
+    expect(lifestyleOf(toggled)).toEqual(['vegan', 'lgbtq']);
+    for (const id of RETIRED_LIFESTYLE_IDS.filter((x) => stored.lifestyle.includes(x))) expect(toggled.lifestyle).toContain(id);
+    expect(toggleLifestyleOf(toggled, 'vegan').lifestyle).toEqual(expect.arrayContaining(['lgbtq', 'quiet', 'earlyBird', 'hostsFriends', 'nightOwl']));
   });
 });
 

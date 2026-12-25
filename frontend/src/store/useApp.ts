@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { demoMatches } from '../data/demoMatches';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import { normalizeLanguages } from '../data/languages';
 import { demoProfile } from '../data/demoProfile';
@@ -19,6 +20,11 @@ interface AppState {
   me: Profile | null;
   swipes: Record<string, SwipeDir>;
   matches: Match[];
+  /**
+   * Ids of matches the person has seen (opened the Matches screen since they appeared). Drives the bottom-nav counter.
+   * Separate from the 48-hour "New" label and from unread messages. LOCAL to this device (see docs/matches-seen-status.md).
+   */
+  seenMatches: string[];
   messages: Record<string, Message[]>;
   swipeDay: { date: string; count: number };
   premium: boolean;
@@ -54,6 +60,8 @@ interface AppState {
   sendMessage: (profileId: string, text: string, from?: string) => void;
   /** Removes a match and its chat. The swipe stays, so they don't return to the deck. */
   unmatch: (profileId: string) => void;
+  /** Marks every current match as seen (called when the Matches screen is open). Does not touch createdAt or the New label. */
+  markMatchesSeen: () => void;
   swipesLeft: () => number;
   setPremium: (v: boolean) => void;
   reset: () => void;
@@ -85,6 +93,7 @@ export const useApp = create<AppState>()(
       me: null,
       swipes: {},
       matches: [],
+      seenMatches: [],
       messages: {},
       swipeDay: { date: today(), count: 0 },
       premium: false,
@@ -154,7 +163,18 @@ export const useApp = create<AppState>()(
 
       loadDemoProfile: () => {
         if (cloudConfigured) return; // never touches a real (signed-in) account
-        set({ me: demoProfile(), languagesDirty: false });
+        // Also gives the offline demo a realistic set of matches (recent and old, with and without chats), skipping anyone
+        // already matched, swiped or unmatched so restoring the sample profile never overwrites real demo activity.
+        const { matches, messages, swipes, unmatched } = get();
+        const demo = demoMatches();
+        const taken = new Set([...matches.map((m) => m.profileId), ...Object.keys(swipes), ...unmatched]);
+        const add = demo.matches.filter((m) => !taken.has(m.profileId));
+        set({
+          me: demoProfile(),
+          languagesDirty: false,
+          matches: [...matches, ...add],
+          messages: { ...Object.fromEntries(add.flatMap((m) => (demo.messages[m.profileId] ? [[m.profileId, demo.messages[m.profileId]]] : []))), ...messages },
+        });
       },
 
       saveProfile: (p) => {
@@ -200,6 +220,12 @@ export const useApp = create<AppState>()(
           };
         }),
 
+      markMatchesSeen: () =>
+        set((s) => {
+          const unseen = s.matches.map((m) => m.profileId).filter((id) => !s.seenMatches.includes(id));
+          return unseen.length ? { seenMatches: [...s.seenMatches, ...unseen] } : s;
+        }),
+
       swipesLeft: () => {
         const { premium, swipeDay } = get();
         if (premium) return Infinity;
@@ -210,7 +236,7 @@ export const useApp = create<AppState>()(
       setPremium: (v) => set({ premium: v }),
 
       reset: () =>
-        set({ me: null, swipes: {}, matches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false }),
+        set({ me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false }),
     }),
     { name: 'shutafit-v1' },
   ),

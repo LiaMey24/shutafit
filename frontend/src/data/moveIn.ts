@@ -12,7 +12,8 @@ export function monthsFromNow(key: string, from = new Date()): number {
   return Math.max(0, (y - from.getFullYear()) * 12 + (m - 1 - from.getMonth()));
 }
 
+/** "Jan 2027" / "ינו׳ 2027": a full year, because a two-digit year next to a month reads like a day of the month ("Jan 27"). */
 export function monthLabel(key: string, locale = 'he-IL'): string {
   const [y, m] = key.split('-').map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString(locale, { month: 'short', year: '2-digit' });
+  return new Date(y, m - 1, 1).toLocaleDateString(locale, { month: 'short', year: 'numeric' });
 }

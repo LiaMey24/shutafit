@@ -51,15 +51,15 @@ describe('lifestyle filter', () => {
     const wfh = toggleLifestyle(EMPTY_FILTERS, 'workFromHome');
     expect(matchesSearch(homebody, wfh)).toBe(true);
     expect(matchesSearch(plain, wfh)).toBe(false);
-    const both = toggleLifestyle(wfh, 'nightOwl');
+    const both = toggleLifestyle(wfh, 'vegan');
     expect(matchesSearch(homebody, both)).toBe(false);
   });
 
   it('counts as an active section and resets', () => {
-    const f = toggleLifestyle(EMPTY_FILTERS, 'quiet');
+    const f = toggleLifestyle(EMPTY_FILTERS, 'vegetarian');
     expect(activeFilterCount(f)).toBe(1);
     expect(resetSection(f, 'lifestyle').lifestyle).toEqual([]);
-    expect(toggleLifestyle(f, 'quiet').lifestyle).toEqual([]);
+    expect(toggleLifestyle(f, 'vegetarian').lifestyle).toEqual([]);
   });
 });
 

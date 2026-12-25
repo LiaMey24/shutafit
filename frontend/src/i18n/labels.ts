@@ -1,6 +1,7 @@
 import type { Option } from '../data/questions';
 import { HABIT_QUESTIONS, SOCIAL_QUESTION, labelOf } from '../data/questions';
-import type { Lang } from './index';
+import { PINNED_LANGUAGE_IDS } from '../data/languages';
+import { translate, type Lang, type MessageKey } from './index';
 
 /**
  * English labels for the Hebrew option lists in src/data/questions.ts, keyed by option id
@@ -56,11 +57,11 @@ const EN_OPTIONS: Record<string, string> = {
 };
 
 const EN_HABITS: Record<string, { topic: string; levels: string[] }> = {
-  cleanliness: { topic: 'Cleanliness and order', levels: ['Easygoing', 'Relaxed', 'Average', 'Tidy', 'Spotless'] },
+  cleanliness: { topic: 'Cleanliness and order', levels: ['Relaxed about it', 'Fairly relaxed', 'Moderately important', 'Important', 'Very important'] },
   sleep: { topic: 'Sleep hours', levels: ['Early bird', 'Fairly early', 'In between', 'Fairly late', 'Night owl'] },
-  presence: { topic: 'Time at home', levels: ['Rarely home', 'Mostly evenings', 'Half and half', 'Home a lot', 'Works from home'] },
-  guests: { topic: 'Hosting', levels: ['Quiet haven', 'Rarely hosts', 'Hosts sometimes', 'Hosts often', 'Central station'] },
-  noise: { topic: 'Noise at home', levels: ['Total silence', 'Quiet', 'Moderate', 'Music in the background', 'Loud and happy'] },
+  presence: { topic: 'Time at home', levels: ['Mostly out', 'Mostly evenings', 'Half the day', 'Most of the day', 'Mostly at home'] },
+  guests: { topic: 'Hosting', levels: ['Prefer not to', 'Rarely', 'Sometimes', 'Often', 'Very often'] },
+  noise: { topic: 'Noise at home', levels: ['Very quiet', 'Quiet', 'Moderate', 'Lively', 'Very lively'] },
   socialBattery: { topic: 'Social energy', levels: ['Recharging alone', 'Mostly alone', 'Balanced', 'Enjoys company', 'Living-room animal'] },
 };
 
@@ -85,24 +86,24 @@ export function habitLevel(lang: Lang, key: string, value: number): string {
 
 const EN_QUESTIONS: Record<string, { question: string; options: string[] }> = {
   cleanliness: {
-    question: 'You get home and there are a few dishes in the sink from this morning. What happens?',
-    options: ["I didn't really notice", "I'll wash them when they pile up", "I'll wash them by evening", 'I wash right after I eat', "Dishes in the sink? That doesn't happen to me"],
+    question: "How important is a clean and tidy home to you?",
+    options: ['I am comfortable with a lived-in home', 'A little clutter does not bother me', 'I like a reasonably tidy home', 'I prefer a tidy home with regular cleaning', 'A very tidy, clean home matters a lot to me'],
   },
   sleep: {
-    question: "It's 00:30 at night. What are you most likely doing?",
-    options: ['Asleep for two hours already', 'Getting into bed', 'Depends on the day', 'In the middle of another episode', 'The day is just starting'],
+    question: "What is your preferred sleep schedule?",
+    options: ['I prefer to be asleep by 22:00 and up early', 'I prefer to go to bed around 23:00', 'My schedule is flexible and varies by day', 'I prefer to go to bed around 01:00', 'I prefer to stay up into the small hours'],
   },
   presence: {
-    question: 'A regular Tuesday. How many waking hours are you at home?',
-    options: ['Almost none', 'Only in the evening', 'Half the day', 'Most of the day', 'All day, working from home'],
+    question: "How much time do you prefer to spend at home?",
+    options: ['I prefer to be out most of the day and home mainly to sleep', 'I prefer to be home mostly in the evenings', 'I like to be home about half the day', 'I like to be home most of the day', 'I like to be home nearly all day, including for work'],
   },
   guests: {
-    question: 'How many times a week do friends or a partner come over?',
-    options: ['Almost never', 'Once every two weeks', 'Once a week', '2–3 times', 'The house is always full'],
+    question: "How often do you feel comfortable hosting guests at home?",
+    options: ['I prefer a home without guests', 'A few times a month is enough for me', 'About once a week is comfortable', 'Two or three times a week is fine', 'I am comfortable with guests most days'],
   },
   noise: {
-    question: 'What does your room sound like on a regular evening?',
-    options: ['Total silence', 'Quiet, with headphones', 'TV in the background', 'Music on the speaker', 'Loud and happy'],
+    question: "What kind of atmosphere do you feel most comfortable with at home?",
+    options: ['I am most comfortable in near silence', 'I prefer a calm, quiet home', 'Some TV or music in the background is fine', 'I enjoy music or voices around fairly often', 'I enjoy a loud, lively home'],
   },
   socialBattery: {
     question: 'You come back from a long day and your roommates are sitting in the living room. What do you do?',
@@ -115,4 +116,22 @@ export function habitQuestion(lang: Lang, key: string): { question: string; opti
   if (lang === 'en' && EN_QUESTIONS[key]) return EN_QUESTIONS[key];
   const q = HEBREW_HABITS.find((x) => x.key === key);
   return { question: q?.question ?? key, options: q?.options ?? [] };
+}
+
+const displayNames: Partial<Record<Lang, Intl.DisplayNames>> = {};
+
+/**
+ * The name of a spoken language for display. The six pinned languages use the hand-written dictionary labels; every other code
+ * is named by `Intl.DisplayNames` in the interface language, so it needs no translation by hand. The stored id never changes.
+ */
+export function languageLabel(id: string, lang: Lang): string {
+  if ((PINNED_LANGUAGE_IDS as readonly string[]).includes(id)) return translate(lang, `languages.${id}` as MessageKey);
+  try {
+    const dn = (displayNames[lang] ??= new Intl.DisplayNames([lang === 'he' ? 'he-IL' : 'en'], { type: 'language' }));
+    const name = dn.of(id);
+    if (name && name !== id) return name.charAt(0).toLocaleUpperCase(lang) + name.slice(1);
+  } catch {
+    /* unknown code: fall through */
+  }
+  return id.toUpperCase();
 }

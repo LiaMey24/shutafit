@@ -10,6 +10,12 @@ export type TraitKey = ConditionId;
 export const AGE_RANGE = { min: 18, max: 40, step: 1 } as const;
 export const BUDGET_RANGE = { min: 1800, max: 5500, step: 100 } as const;
 
+/**
+ * Minimum compatibility (presentation filter on Discover only; it never changes a score and never bypasses
+ * the hard filters). Default 60 %, adjustable 0–100 % in 5 % steps. Proposed default, see docs/michelle-review-scoring.md.
+ */
+export const MIN_SCORE = { min: 0, max: 100, step: 5, default: 60 } as const;
+
 /** Move-in window in months from now; the top end means "no upper limit". */
 export const MOVE_IN_RANGE = { min: 0, max: 11, step: 1 } as const;
 
@@ -29,6 +35,8 @@ export interface SearchFilters {
   lifestyle: LifestyleKey[];
   /** Spoken languages: shows people who speak at least one of them. */
   languages: string[];
+  /** Minimum compatibility, in percent (Discover only). */
+  minScore: number;
 }
 
 export const EMPTY_FILTERS: SearchFilters = {
@@ -43,10 +51,11 @@ export const EMPTY_FILTERS: SearchFilters = {
   excludeAreas: [],
   lifestyle: [],
   languages: [],
+  minScore: MIN_SCORE.default,
 };
 
 /** Independent sections of the filter sheet, each with its own reset. */
-export type Section = 'age' | 'budget' | 'moveIn' | 'gender' | 'include' | 'exclude' | 'areas' | 'lifestyle' | 'languages';
+export type Section = 'age' | 'budget' | 'moveIn' | 'gender' | 'include' | 'exclude' | 'areas' | 'lifestyle' | 'languages' | 'minScore';
 
 export function resetSection(f: SearchFilters, section: Section): SearchFilters {
   switch (section) {
@@ -59,6 +68,7 @@ export function resetSection(f: SearchFilters, section: Section): SearchFilters 
     case 'areas': return { ...f, includeAreas: [], excludeAreas: [] };
     case 'lifestyle': return { ...f, lifestyle: [] };
     case 'languages': return { ...f, languages: [] };
+    case 'minScore': return { ...f, minScore: MIN_SCORE.default };
   }
 }
 
@@ -73,18 +83,38 @@ export function isSectionActive(f: SearchFilters, section: Section): boolean {
     case 'areas': return f.includeAreas.length + f.excludeAreas.length > 0;
     case 'lifestyle': return f.lifestyle.length > 0;
     case 'languages': return f.languages.length > 0;
+    case 'minScore': return f.minScore !== MIN_SCORE.default;
   }
 }
 
 const SECTIONS: Section[] = ['age', 'budget', 'moveIn', 'gender', 'include', 'exclude', 'areas', 'lifestyle', 'languages'];
 
-/** Number of active sections (the text search is not counted). */
-export function activeFilterCount(f: SearchFilters): number {
-  return SECTIONS.filter((s) => isSectionActive(f, s)).length;
+/** Where the filters are used: the minimum compatibility only exists on Discover (matches already are matches). */
+export type FilterScope = 'discover' | 'matches';
+
+/** Number of active sections (the text search is not counted). The minimum counts when it differs from the default. */
+export function activeFilterCount(f: SearchFilters, scope: FilterScope = 'discover'): number {
+  return SECTIONS.filter((s) => isSectionActive(f, s)).length + (scope === 'discover' && isSectionActive(f, 'minScore') ? 1 : 0);
 }
 
-export function isEmptyFilters(f: SearchFilters): boolean {
-  return !f.text.trim() && activeFilterCount(f) === 0;
+export function isEmptyFilters(f: SearchFilters, scope: FilterScope = 'discover'): boolean {
+  return !f.text.trim() && activeFilterCount(f, scope) === 0;
+}
+
+/** Presentation filter: keeps candidates whose (unchanged) compatibility is at least the chosen minimum. */
+export function meetsMinScore(score: number, f: SearchFilters): boolean {
+  return score >= f.minScore;
+}
+
+/**
+ * The lowest minimum (a multiple of the slider step) that would reveal the best candidate hidden below
+ * the current minimum, or null when nobody is hidden. Used by the "lower the minimum" button.
+ */
+export function lowerMinimumTarget(hiddenScores: number[], f: SearchFilters): number | null {
+  const below = hiddenScores.filter((s) => s < f.minScore);
+  if (below.length === 0) return null;
+  const best = Math.max(...below);
+  return Math.max(MIN_SCORE.min, Math.floor(best / MIN_SCORE.step) * MIN_SCORE.step);
 }
 
 /** Marks a trait as include or exclude; a trait is never in both lists. */

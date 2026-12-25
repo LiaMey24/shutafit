@@ -58,8 +58,8 @@ describe('cardTraits', () => {
   it('derives only clear leanings from the habit scales', () => {
     expect(cardTraits(makeProfile())).toEqual([]);
     const p = makeProfile({ habits: { cleanliness: 3, sleep: 1, presence: 5, guests: 5, noise: 1 } });
-    expect(cardTraits(p)).toEqual(['workFromHome', 'quiet', 'earlyBird', 'hostsFriends']);
-    expect(cardTraits(makeProfile({ habits: { cleanliness: 3, sleep: 5, presence: 3, guests: 3, noise: 3 } }))).toEqual(['nightOwl']);
+    expect(cardTraits(p)).toEqual(['workFromHome']); // quiet / morning / hosts are living habits, not tags
+    expect(cardTraits(makeProfile({ habits: { cleanliness: 3, sleep: 5, presence: 3, guests: 3, noise: 3 } }))).toEqual([]);
   });
 });
 
@@ -88,10 +88,11 @@ describe('buildInsights language', () => {
   it('defaults to Hebrew and can produce English', () => {
     const a = makeProfile();
     const b = makeProfile({ id: 'y', personality: { socialBattery: 3, weekend: 'couch', hobbies: ['gaming'], shows: [], music: [] } });
-    expect(buildInsights(a, b).shared.some((s) => s.startsWith('תחביבים:'))).toBe(true);
+    const he = buildInsights(a, b).shared;
     const en = buildInsights(a, b, 'en').shared;
-    expect(en).toContain('Hobbies: 🎮 Gaming');
-    expect(en).toContain('Weekend: 🛋️ Pajamas and Netflix');
+    expect(he.length).toBeGreaterThan(0);
+    // interests and the weekend style are never listed (presentation only; the questionnaire and score keep them)
+    expect([...he, ...en].some((s) => /Hobbies|Weekend|Music|תחביבים|סופ״ש|מוזיקה|בינג/.test(s))).toBe(false);
     expect(en.some((s) => s.includes('you both'))).toBe(true);
   });
 
@@ -100,6 +101,6 @@ describe('buildInsights language', () => {
     const b = makeProfile({ id: 'y', habits: { cleanliness: 5, sleep: 3, presence: 3, guests: 3, noise: 3 } });
     const gaps = buildInsights(a, b, 'en').gaps;
     expect(gaps).toHaveLength(1);
-    expect(gaps[0]).toMatchObject({ topic: 'Cleanliness and order', mine: 'Average', theirs: 'Spotless', size: 2 });
+    expect(gaps[0]).toMatchObject({ topic: 'Cleanliness and order', mine: 'Moderately important', theirs: 'Very important', size: 2 });
   });
 });

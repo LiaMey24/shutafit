@@ -24,3 +24,16 @@ describe('spoken languages', () => {
     expect(toggleLanguage(['he', 'en'], 'he')).toEqual(['en']);
   });
 });
+
+describe('expanded language list', () => {
+  it('every offered code is a valid stored id (same pattern and limit as the backend), unique, with the pinned six first', async () => {
+    const { LANGUAGE_IDS, LANGUAGE_ID_PATTERN, PINNED_LANGUAGE_IDS, MAX_LANGUAGES, normalizeLanguages } = await import('./languages');
+    expect(LANGUAGE_IDS.length).toBeGreaterThan(70);
+    expect(new Set(LANGUAGE_IDS).size).toBe(LANGUAGE_IDS.length);
+    for (const id of LANGUAGE_IDS) expect(LANGUAGE_ID_PATTERN.test(id), id).toBe(true);
+    expect(LANGUAGE_IDS.slice(0, 6)).toEqual([...PINNED_LANGUAGE_IDS]);
+    expect(MAX_LANGUAGES).toBe(12);
+    expect(normalizeLanguages(['ja', 'he', 'it', 'he'])).toEqual(['he', 'it', 'ja']); // canonical catalogue order, no duplicates
+    expect(normalizeLanguages(['xx1', 'EN', 'he'])).toEqual(['he']); // invalid ids are dropped
+  });
+});

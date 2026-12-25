@@ -101,12 +101,13 @@ describe('match score', () => {
 });
 
 describe('insights', () => {
-  it('reports big habit gaps and shared hobbies', () => {
+  it('reports big habit gaps and shared habits, but never shared interests', () => {
     const me = makeProfile({ habits: { cleanliness: 3, sleep: 1, presence: 3, guests: 3, noise: 3 } });
     const other = makeProfile({ habits: { cleanliness: 3, sleep: 5, presence: 4, guests: 3, noise: 3 } });
     const { gaps, shared } = buildInsights(me, other);
     expect(gaps).toEqual([{ topic: 'שעות שינה', mine: 'ציפור בוקר', theirs: 'ציפור לילה', size: 4 }]);
-    expect(shared.some((s) => s.startsWith('תחביבים'))).toBe(true);
+    expect(shared.some((s) => s.startsWith('תחביבים') || s.startsWith('סופ״ש') || s.startsWith('מוזיקה'))).toBe(false);
+    expect(shared.length).toBeGreaterThan(0); // shared habits (e.g. cleanliness) are still listed
     expect(shared.some((s) => s.startsWith('נוכחות'))).toBe(false); // gap of 1 is neither shared nor friction
   });
 });
@@ -124,9 +125,10 @@ describe('matches list', () => {
     expect(sortMatches(rows, 'score').map((r) => r.match.profileId)).toEqual(['c', 'a', 'b']);
   });
 
-  it('filters new vs chatting', () => {
-    expect(filterMatches(rows, 'new').map((r) => r.match.profileId)).toEqual(['b', 'c']);
-    expect(filterMatches(rows, 'chatting').map((r) => r.match.profileId)).toEqual(['a']);
+  it('filters new (48 hour rule, see matchSort.test.tsx) vs no chat yet', () => {
+    // createdAt 1, 2, 3 are all "just now" relative to now = 4
+    expect(filterMatches(rows, 'new', 4).map((r) => r.match.profileId)).toEqual(['a', 'b', 'c']);
+    expect(filterMatches(rows, 'noChat').map((r) => r.match.profileId)).toEqual(['b', 'c']);
     expect(filterMatches(rows, 'all')).toHaveLength(3);
   });
 

@@ -75,34 +75,40 @@ export function practices(p: Profile, id: ConditionId): boolean | undefined {
   }
 }
 
-/** Lifestyle traits derived from the 1–5 habit answers. Only clear leanings are shown. */
-export function derivedTraits(p: Profile): LifestyleId[] {
-  const h = p.habits;
-  const out: LifestyleId[] = [];
-  if (h.presence >= 4) out.push('workFromHome');
-  if (h.noise <= 2) out.push('quiet');
-  if (h.sleep <= 2) out.push('earlyBird');
-  if (h.sleep >= 4) out.push('nightOwl');
-  if (h.guests >= 4) out.push('hostsFriends');
-  return out;
-}
-
-/** Lifestyle chips (yellow ○). The first five can also be derived from the habit answers. */
-export const LIFESTYLE_IDS = ['workFromHome', 'quiet', 'earlyBird', 'nightOwl', 'hostsFriends', 'lgbtq', 'vegetarian', 'vegan'] as const;
+/**
+ * Lifestyle tags shown in the picker and on profiles (yellow ○): descriptive tags that the living-habit scales cannot express.
+ * Order is the display order.
+ */
+export const LIFESTYLE_IDS = ['workFromHome', 'vegetarian', 'vegan', 'lgbtq'] as const;
 export type LifestyleId = (typeof LIFESTYLE_IDS)[number];
 
 /**
- * The person's lifestyle chips: what they selected, or (for profiles saved before this field existed,
- * and the demo profiles) the traits derived from their habit answers.
+ * Tags that used to be offered but duplicate a living habit (sleep, noise, guests). They are no longer shown or offered,
+ * but whatever is already stored is kept untouched (no cleanup), see `toggleLifestyleOf`.
+ */
+export const RETIRED_LIFESTYLE_IDS = ['quiet', 'earlyBird', 'nightOwl', 'hostsFriends'] as const;
+
+/** Lifestyle traits derived from the habit answers, for profiles saved before the field existed. Only "works from home" remains. */
+export function derivedTraits(p: Profile): LifestyleId[] {
+  return p.habits.presence >= 4 ? ['workFromHome'] : [];
+}
+
+/**
+ * The visible lifestyle tags: what the person selected (retired tags in stored data are ignored for display), or, for
+ * profiles saved before this field existed, the trait derived from their habit answers.
  */
 export function lifestyleOf(p: Profile): LifestyleId[] {
   const own = p.lifestyle?.filter((x): x is LifestyleId => (LIFESTYLE_IDS as readonly string[]).includes(x));
-  return own ?? derivedTraits(p);
+  return p.lifestyle ? (own ?? []) : derivedTraits(p);
 }
 
-/** Toggles a lifestyle chip, starting from the derived traits when nothing was chosen yet. Keeps canonical order. */
+/**
+ * Toggles a lifestyle tag, starting from the derived trait when nothing was chosen yet. Keeps canonical order, and keeps any
+ * retired tags that were already stored (non-destructive).
+ */
 export function toggleLifestyleOf(p: Profile, id: LifestyleId): Profile {
   const cur = lifestyleOf(p);
   const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
-  return { ...p, lifestyle: LIFESTYLE_IDS.filter((x) => next.includes(x)) };
+  const retired = (p.lifestyle ?? []).filter((x) => (RETIRED_LIFESTYLE_IDS as readonly string[]).includes(x));
+  return { ...p, lifestyle: [...LIFESTYLE_IDS.filter((x) => next.includes(x)), ...retired] };
 }

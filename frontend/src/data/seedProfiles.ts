@@ -1,16 +1,19 @@
 import { monthKey } from './moveIn';
+import { cloudConfigured } from '../lib/neon';
 import type { Gender, Profile, Weekend } from '../types';
 
 /** Demo profiles' desired move-in, in months from now (0 = this month). */
 const DEMO_MOVE_IN: Record<string, number> = {
   d1: 1, d2: 0, d3: 2, d4: 0, d5: 3, d6: 1, d7: 5, d8: 2, d9: 4, d10: 0,
   d11: 6, d12: 3, d13: 1, d14: 8, d15: 2, d16: 4, d17: 0, d18: 7, d19: 3, d20: 1,
+  d21: 1, d22: 2, d23: 1, d24: 3,
 };
 
 /** Demo profiles' gender (f = female, m = male), for the gender filter. */
 const DEMO_GENDER: Record<string, Gender> = {
   d1: 'f', d2: 'm', d3: 'f', d4: 'm', d5: 'f', d6: 'm', d7: 'f', d8: 'm', d9: 'f', d10: 'm',
   d11: 'f', d12: 'm', d13: 'f', d14: 'm', d15: 'f', d16: 'm', d17: 'f', d18: 'm', d19: 'f', d20: 'm',
+  d21: 'f', d22: 'f', d23: 'm', d24: 'm',
 };
 
 /**
@@ -62,7 +65,7 @@ function p(
   };
 }
 
-export const SEED_PROFILES: Profile[] = [
+const BASE_SEEDS: Profile[] = [
   p('d1', 'נועה', 23, 'סטודנטית לפסיכולוגיה', 'אוהבת בית נקי ושקט בערבים, אבל תמיד שמחה לבישול משותף בשישי.', '42322', 3, 'trips', ['yoga', 'cooking', 'reading'], ['drama', 'docu'], ['indie', 'pop'], 2800, ['tlv', 'ramatgan'], 'p'),
   p('d2', 'איתי', 26, 'מפתח תוכנה, עבודה היברידית', 'גיימר בנשמה (Uncharted forever), עובד מהבית פעמיים בשבוע ומכין קפה מעולה.', '34432', 3, 'couch', ['gaming', 'boardgames', 'cooking'], ['scifi', 'anime'], ['rock', 'electronic'], 3200, ['tlv', 'ramatgan', 'petahtikva'], 'sp'),
   p('d3', 'מאיה', 24, 'מעצבת גרפית', 'יש לי חתולה סקוטיש פולד בשם פיתה. מחפשת שותפים רגועים שאוהבים חיות.', '33521', 2, 'couch', ['art', 'photography', 'reading'], ['drama', 'comedy'], ['indie', 'classical'], 3000, ['tlv', 'jlm'], 'Pp'),
@@ -84,6 +87,66 @@ export const SEED_PROFILES: Profile[] = [
   p('d19', 'יעל', 28, 'חוקרת במעבדה', 'מסודרת, מופנמת, אוהבת ספרים ומשחקי קופסה שקטים.', '52211', 1, 'couch', ['reading', 'boardgames', 'art'], ['crime', 'scifi'], ['classical', 'indie'], 3100, ['tlv', 'ramatgan', 'herzliya'], ''),
   p('d20', 'שחר', 25, 'פרילנסר בשיווק', 'עובד מהבית, אוהב טיולים בבוקר ואירוח קטן בערב.', '33533', 3, 'trips', ['hiking', 'cooking', 'photography'], ['comedy', 'docu'], ['indie', 'pop'], 3000, ['tlv', 'ramatgan', 'rishon'], 'sp'),
 ];
+
+/**
+ * Highly compatible demo profiles (d21–d24): realistic answers close to the sample "Dana" profile, so the
+ * 70%+ end of Discover can be reviewed. Added without touching any existing profile's habit or personality
+ * answers; the low-score examples (d4, d15, ...) stay as they were.
+ *
+ * Frontend-only: they have no row in the database, and `swipes` has a foreign key to `profiles`, so they are
+ * offered only in offline demo mode (no login). Seeding them in the database needs a new migration.
+ */
+const COMPATIBLE_SEEDS: Profile[] = [
+  p('d21', 'מיכל', 25, 'מתרגמת', 'אוהבת בית שקט ומסודר, יוגה בבוקר וספר טוב בערב. מבשלת בכיף לשותפים.', '43322', 3, 'trips', ['yoga', 'reading', 'cooking'], ['drama', 'docu'], ['indie', 'classical'], 3000, ['tlv', 'ramatgan'], 'p'),
+  p('d22', 'איילת', 27, 'מורה לספרות', 'בבית רוב הערבים, אוהבת טיולים בבוקר וסדרות תעודה. בית רגוע וחם.', '42312', 2, 'trips', ['cooking', 'hiking', 'reading'], ['docu', 'crime'], ['indie', 'pop'], 3200, ['tlv', 'herzliya'], 'p'),
+  p('d23', 'תומר', 26, 'צלם', 'מסודר, שקט, אוהב לבשל ולצלם. סופ״ש עם קצת מהכל.', '33322', 3, 'mixed', ['cooking', 'yoga', 'photography'], ['drama', 'comedy'], ['indie', 'pop'], 3100, ['ramatgan', 'tlv'], 'p'),
+  p('d24', 'ניצן', 29, 'מהנדס סביבה', 'קם מוקדם, יוצא לטיול ומבשל. מחפש בית שקט עם שותפים נעימים.', '42222', 3, 'trips', ['hiking', 'cooking', 'reading'], ['docu', 'drama'], ['pop', 'classical'], 3000, ['tlv'], 'sp'),
+];
+
+/**
+ * Explicit roommate conditions and lifestyle for the demo users (the compact helper above only expresses
+ * the legacy flags). `conditionPrefs` holds what the legacy fields cannot (pets / smoking REQUIRED, kosher /
+ * Shabbat NOT SUITABLE, hosting either way); smoking / pets not suitable and kosher / Shabbat required still
+ * come from the legacy flags (e.g. d12 אליה). Lifestyle is always an explicit selection here.
+ *
+ * Review scenarios:
+ *  - required only:     d4 עומר, d8 אורי
+ *  - not suitable only: d3 מאיה, d6 יונתן, d11 תמר, d16 אביב (and most others: smoking)
+ *  - both:              d1 נועה, d12 אליה (kosher + Shabbat via the legacy flags), d15 ליה
+ *  - neither:         d2 איתי, d20 שחר (d2 also has no lifestyle chips)
+ * Demo-only: these are not in the database (see docs/conditions-persistence-plan.md).
+ */
+const EXPLICIT: Record<string, Pick<Profile, 'conditionPrefs' | 'hostsPartners' | 'lifestyle'>> = {
+  d1: { conditionPrefs: { pets: 'required' }, hostsPartners: false, lifestyle: ['quiet', 'earlyBird', 'vegetarian'] },
+  d2: { lifestyle: [] },
+  d3: { conditionPrefs: { hosting: 'excluded' }, hostsPartners: false, lifestyle: ['quiet', 'workFromHome'] },
+  d4: { conditionPrefs: { pets: 'required', hosting: 'required' }, hostsPartners: true, lifestyle: ['nightOwl', 'hostsFriends', 'lgbtq'] },
+  d5: { lifestyle: ['quiet', 'earlyBird'] },
+  d6: { conditionPrefs: { shabbat: 'excluded' }, hostsPartners: false, lifestyle: ['earlyBird', 'vegetarian'] },
+  d7: { lifestyle: ['quiet', 'earlyBird'] },
+  d8: { conditionPrefs: { pets: 'required' }, hostsPartners: true, lifestyle: ['workFromHome', 'vegetarian'] },
+  d9: { lifestyle: ['quiet', 'earlyBird', 'vegetarian', 'vegan'] },
+  d10: { lifestyle: ['workFromHome', 'nightOwl', 'hostsFriends'] },
+  d11: { conditionPrefs: { shabbat: 'excluded', kosher: 'excluded' }, hostsPartners: true, lifestyle: ['workFromHome', 'nightOwl', 'lgbtq'] },
+  d12: { hostsPartners: false, lifestyle: ['quiet', 'earlyBird'] },
+  d13: { lifestyle: ['vegan'] },
+  d14: { lifestyle: ['workFromHome', 'quiet', 'nightOwl'] },
+  d15: { conditionPrefs: { hosting: 'required', shabbat: 'excluded' }, hostsPartners: true, lifestyle: ['nightOwl', 'hostsFriends', 'lgbtq'] },
+  d16: { conditionPrefs: { kosher: 'excluded' }, lifestyle: ['quiet'] },
+  d17: { lifestyle: ['quiet'] },
+  d18: { lifestyle: ['nightOwl', 'hostsFriends'] },
+  d19: { lifestyle: ['quiet', 'earlyBird', 'vegetarian'] },
+  d20: { lifestyle: ['workFromHome', 'vegan'] },
+  d21: { conditionPrefs: { pets: 'required' }, hostsPartners: false, lifestyle: ['quiet', 'earlyBird', 'vegetarian'] },
+  d22: { lifestyle: ['quiet', 'earlyBird'] },
+  d23: { conditionPrefs: { shabbat: 'excluded' }, hostsPartners: true, lifestyle: ['workFromHome', 'quiet', 'vegetarian'] },
+  d24: { conditionPrefs: { hosting: 'required' }, hostsPartners: true, lifestyle: ['earlyBird', 'workFromHome'] },
+};
+
+export const SEED_PROFILES: Profile[] = [...BASE_SEEDS, ...(cloudConfigured ? [] : COMPATIBLE_SEEDS)].map((x) => ({ ...x, ...EXPLICIT[x.id] }));
+
+/** The twenty original demo users, which also exist in the database. */
+export const ORIGINAL_DEMO_COUNT = BASE_SEEDS.length;
 
 /** Canned replies the demo users send back in chat. */
 export const DEMO_REPLIES = [
