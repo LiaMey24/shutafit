@@ -207,6 +207,32 @@ export function ScalePicker({ question, options, value, onChange }: { question: 
   );
 }
 
+/** Single choice between a few short answers; the pills wrap under the question. */
+export function PillRadio<T extends string>({ label, options, value, onChange }: { label: string; options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  const id = useId();
+  return (
+    <div className="py-2.5">
+      <div id={id} className="text-sm font-medium text-slate-800">{label}</div>
+      <div role="radiogroup" aria-labelledby={id} className="mt-2 flex flex-wrap gap-2 text-sm">
+        {options.map((o, i) => (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={value === o.id}
+            tabIndex={value === o.id ? 0 : -1}
+            onKeyDown={(e) => radioKeys(e, i, options.length, (j) => onChange(options[j].id))}
+            onClick={() => onChange(o.id)}
+            className={`rounded-full border px-4 py-1.5 ${value === o.id ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-200 bg-white text-slate-600'}`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function YesNo({ label, value, onChange, hint }: { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string }) {
   const id = useId();
   return (

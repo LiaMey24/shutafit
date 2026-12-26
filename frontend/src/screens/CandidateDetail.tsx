@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import MatchModal from '../components/MatchModal';
 import { Hero, InsightsView, ScoreRing, Section } from '../components/ui';
+import { petSummary } from '../data/petSummary';
 import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS, labelOf } from '../data/questions';
 import { passesHardFilters } from '../matching/hardFilters';
 import { buildInsights } from '../matching/insights';
@@ -39,8 +40,9 @@ function filterSummary(p: Profile) {
   const f = p.filters;
   return [
     f.smokes ? '🚬 מעשן/ת' : '🚭 לא מעשן/ת',
-    f.hasPet ? '🐾 יש חיית מחמד' : null,
+    f.hasPet ? `🐾 ${petSummary(f)}` : null,
     !f.okWithPet ? '🙅 בלי חיות מחמד' : null,
+    f.okWithPet && f.petAttitude === 'preferNot' ? '🐾 מעדיף/ה בלי חיות מחמד' : null,
     f.keepsKosher ? '✡️ שומר/ת כשרות' : null,
     f.keepsShabbat ? '🕯️ שומר/ת שבת' : null,
   ].filter(Boolean) as string[];

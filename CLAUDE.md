@@ -25,7 +25,7 @@ Node.js was installed via winget during setup. Shells started before that instal
 
 The product spec's "3-layer questionnaire" drives the whole data model and matching engine:
 
-- **Layer 1, hard filters** (`Profile.filters`): budget, areas, smoking, pets, kosher, Shabbat. `src/matching/hardFilters.ts` applies them **symmetrically**: each side's deal-breakers are checked against the other. A clash means the profiles never see each other. Kosher/Shabbat only block when the user marks them as a deal-breaker.
+- **Layer 1, hard filters** (`Profile.filters`): budget, areas, smoking, pets, kosher, Shabbat. Pets have three answers (`petAttitude`: yes / preferNot / no); only `no` sets `okWithPet: false` and blocks, the other two do not affect matching or score. Pet owners can add `petTypes` (`PET_TYPES`, multi-select) and `petDetails` (up to 100 chars), shown on profiles; the DB columns are added by `005_pet_details.sql`. `src/matching/hardFilters.ts` applies them **symmetrically**: each side's deal-breakers are checked against the other. A clash means the profiles never see each other. Kosher/Shabbat only block when the user marks them as a deal-breaker.
 - **Layer 2, living habits** (`Profile.habits`): five 1–5 scales.
 - **Layer 3, personality** (`Profile.personality`): social battery (1–5), weekend style, and tag lists (hobbies, shows, music).
 

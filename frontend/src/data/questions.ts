@@ -1,4 +1,4 @@
-import type { HabitKey, Weekend } from '../types';
+import type { HabitKey, Weekend, PetAttitude } from '../types';
 
 export interface Option {
   id: string;
@@ -134,3 +134,15 @@ export const SOCIAL_QUESTION: ScaleQuestion<'socialBattery'> = {
 export function labelOf(list: Option[], id: string): string {
   return list.find((o) => o.id === id)?.label ?? id;
 }
+
+export const PET_TYPES: Option[] = [
+  { id: 'dog', label: 'כלב' },
+  { id: 'cat', label: 'חתול' },
+  { id: 'other', label: 'אחר' },
+];
+
+export const PET_ATTITUDES: { id: PetAttitude; label: string }[] = [
+  { id: 'yes', label: 'כן' },
+  { id: 'preferNot', label: 'מעדיף/ה שלא' },
+  { id: 'no', label: 'לא' },
+];
