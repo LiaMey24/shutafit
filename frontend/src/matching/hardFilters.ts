@@ -1,3 +1,4 @@
+import { areasOverlap } from '../data/areas';
 import type { HardFilters } from '../types';
 
 /** Budgets are compatible when the lower one is at least this share of the higher one. */
@@ -27,7 +28,7 @@ export function passesHardFilters(a: HardFilters, b: HardFilters): FilterResult 
   const hi = Math.max(a.maxBudget, b.maxBudget);
   if (hi > 0 && lo / hi < BUDGET_RATIO) reasons.push('תקציב');
 
-  if (!a.areas.some((x) => b.areas.includes(x))) reasons.push('אזור');
+  if (!a.areas.some((x) => b.areas.some((y) => areasOverlap(x, y)))) reasons.push('אזור');
 
   oneWay(a, b, reasons);
   oneWay(b, a, reasons);

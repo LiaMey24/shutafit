@@ -1,3 +1,4 @@
+import { areasOverlap, cityOf } from '../data/areas';
 import { monthsFromNow } from '../data/moveIn';
 import type { Gender, Profile } from '../types';
 
@@ -122,8 +123,8 @@ export function matchesSearch(p: Profile, f: SearchFilters): boolean {
   if (f.gender !== 'all' && p.gender !== f.gender) return false;
 
   const areas = p.filters.areas;
-  if (f.includeAreas.length && !f.includeAreas.some((a) => areas.includes(a))) return false;
-  if (f.excludeAreas.some((a) => areas.includes(a))) return false;
+  if (f.includeAreas.length && !f.includeAreas.some((a) => areas.some((x) => areasOverlap(a, x)))) return false;
+  if (f.excludeAreas.some((a) => areas.some((x) => x === a || cityOf(x) === a))) return false;
 
   if (f.include.some((k) => !p.filters[k])) return false;
   if (f.exclude.some((k) => p.filters[k])) return false;

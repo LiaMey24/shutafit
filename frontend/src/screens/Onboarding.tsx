@@ -1,9 +1,10 @@
 import { monthKey, monthLabel } from '../data/moveIn';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS } from '../data/questions';
+import { HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS } from '../data/questions';
 import { useApp } from '../store/useApp';
 import type { Profile } from '../types';
+import AreaPicker from '../components/AreaPicker';
 import PhotoPicker from '../photo/PhotoPicker';
 import { ChipSelect, PrimaryButton, ScalePicker, Section, YesNo } from '../components/ui';
 
@@ -182,7 +183,7 @@ export default function Onboarding() {
                 <input type="range" min={1500} max={6000} step={100} value={d.filters.maxBudget} aria-valuetext={`₪${d.filters.maxBudget.toLocaleString('he-IL')}`} onChange={(e) => setF({ maxBudget: Number(e.target.value) })} className="mt-2 w-full accent-brand-500" />
               </label>
               <div className="mt-3 mb-2 text-sm font-medium">אזורים מבוקשים (לפחות אחד)</div>
-              <ChipSelect label="אזורים מבוקשים (לפחות אחד)" options={AREAS} value={d.filters.areas} onChange={(areas) => setF({ areas })} />
+              <AreaPicker label="אזורים מבוקשים (לפחות אחד)" value={d.filters.areas} onChange={(areas) => setF({ areas })} />
             </Section>
             <Section title="עישון">
               <YesNo label="אני מעשן/ת" value={d.filters.smokes} onChange={(smokes) => setF({ smokes })} />
