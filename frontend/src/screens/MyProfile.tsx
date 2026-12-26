@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Section } from '../components/ui';
 import PhotoPicker from '../photo/PhotoPicker';
-import { AREAS, HABIT_QUESTIONS, HOBBIES, SOCIAL_QUESTION, WEEKENDS, labelOf } from '../data/questions';
+import { AREAS, HABIT_QUESTIONS, HOBBIES, SOCIAL_QUESTION, labelOf, weekendLabels } from '../data/questions';
 import { useApp } from '../store/useApp';
 import { cloudConfigured } from '../lib/neon';
 import { useAuth } from '../auth/useAuth';
@@ -62,7 +62,7 @@ export default function MyProfile() {
             <b className="font-medium">{SOCIAL_QUESTION.topic}:</b> {SOCIAL_QUESTION.levels[me.personality.socialBattery - 1]}
           </li>
           <li>
-            <b className="font-medium">סופ״ש:</b> {WEEKENDS.find((w) => w.id === me.personality.weekend)?.label}
+            <b className="font-medium">סופ״ש:</b> {weekendLabels(me.personality.weekend)}
           </li>
           <li>
             <b className="font-medium">תחביבים:</b> {me.personality.hobbies.map((h) => labelOf(HOBBIES, h)).join(', ')}

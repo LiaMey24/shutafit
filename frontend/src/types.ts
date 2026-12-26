@@ -30,13 +30,13 @@ export interface Habits {
 
 export type HabitKey = keyof Habits;
 
-export type Weekend = 'trips' | 'parties' | 'couch' | 'family' | 'mixed';
+export type Weekend = 'trips' | 'couch' | 'family' | 'hosting' | 'work' | 'sleep';
 
 /** Layer 3 — personality, interests and vibe. */
 export interface Personality {
   /** 1 = introvert, 5 = extrovert */
   socialBattery: number;
-  weekend: Weekend;
+  weekend: Weekend[];
   hobbies: string[];
   shows: string[];
   music: string[];

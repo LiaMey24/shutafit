@@ -7,7 +7,8 @@ vi.hoisted(() => {
 import type { Profile } from '../types';
 import { passesHardFilters } from './hardFilters';
 import { buildInsights } from './insights';
-import { jaccard, matchScore } from './score';
+import { pickShows, toShows } from '../data/questions';
+import { jaccard, matchScore, showsSimilarity } from './score';
 import { monthKey } from '../data/moveIn';
 import { EMPTY_FILTERS, activeFilterCount, cycleArea, matchesSearch, resetSection, toggleTrait, type SearchFilters } from './searchFilters';
 import { filterMatches, sortMatches, type MatchRow } from './matchList';
@@ -35,10 +36,10 @@ function makeProfile(over: Partial<Profile> = {}): Profile {
     habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3 },
     personality: {
       socialBattery: 3,
-      weekend: 'couch',
+      weekend: ['couch'],
       hobbies: ['gaming', 'cooking'],
       shows: ['comedy'],
-      music: ['indie'],
+      music: ['pop'],
     },
     ...over,
   };
@@ -200,5 +201,17 @@ describe('search filters', () => {
     expect(afterAge.include).toEqual(['hasPet']);
     expect(resetSection(busy, 'areas').includeAreas).toEqual([]);
     expect(activeFilterCount(resetSection(resetSection(busy, 'include'), 'exclude'))).toBe(4);
+  });
+});
+
+describe('tv answers', () => {
+  it('keeps "none" and "do not care" apart from genres', () => {
+    expect(pickShows(['drama', 'comedy'], ['drama', 'comedy', 'none'])).toEqual(['none']);
+    expect(pickShows(['any'], ['any', 'news'])).toEqual(['news']);
+    expect(showsSimilarity(['any'], ['drama'])).toBe(0.5);
+  });
+
+  it('drops answers that are no longer offered', () => {
+    expect(toShows(['crime', 'drama', 'anime'])).toEqual(['drama']);
   });
 });
