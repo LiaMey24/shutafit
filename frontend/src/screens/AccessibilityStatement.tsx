@@ -2,11 +2,6 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../store/useApp';
 
-/** Placeholder marker for details the team still has to fill in. */
-function Todo({ children }: { children: ReactNode }) {
-  return <mark className="rounded bg-amber-100 px-1 text-amber-900">[להשלמה: {children}]</mark>;
-}
-
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2 rounded-2xl bg-white p-4 text-sm leading-relaxed text-slate-800 shadow-sm">
@@ -26,7 +21,7 @@ export default function AccessibilityStatement() {
       </Link>
       <h1 className="text-2xl font-extrabold">הצהרת נגישות</h1>
       <p className="text-sm text-slate-600">
-        עודכנה לאחרונה: <time dateTime="2026-12-07">7 בדצמבר 2026</time>
+        עודכנה לאחרונה: <time dateTime="2026-12-26">26 בדצמבר 2026</time>
       </p>
 
       <Block title="על ההצהרה והתקן">
@@ -92,26 +87,12 @@ export default function AccessibilityStatement() {
 
       <Block title="פנייה בנושא נגישות">
         <p>נתקלת בבעיית נגישות או שיש לך הצעה לשיפור? נשמח לשמוע ולטפל בהקדם.</p>
-        <dl className="space-y-1">
-          <div>
-            <dt className="inline font-medium">רכז/ת נגישות: </dt>
-            <dd className="inline">
-              <Todo>שם ותפקיד</Todo>
-            </dd>
-          </div>
-          <div>
-            <dt className="inline font-medium">דוא״ל: </dt>
-            <dd className="inline">
-              <Todo>כתובת דוא״ל</Todo>
-            </dd>
-          </div>
-          <div>
-            <dt className="inline font-medium">טלפון: </dt>
-            <dd className="inline">
-              <Todo>מספר טלפון</Todo>
-            </dd>
-          </div>
-        </dl>
+        <p>
+          <span className="font-medium">דוא״ל: </span>
+          <a href="mailto:michelle.mor@mail.huji.ac.il" className="text-brand-700 underline">
+            <bdi>michelle.mor@mail.huji.ac.il</bdi>
+          </a>
+        </p>
         <p>כדי שנוכל לטפל בפנייה, כדאי לציין באיזה מסך נתקלת בבעיה, מה ניסית לעשות, ובאיזה דפדפן או טכנולוגיה מסייעת השתמשת.</p>
       </Block>
     </div>

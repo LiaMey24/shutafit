@@ -78,7 +78,7 @@ The app targets Israeli Standard IS 5568 part 1 (WCAG 2.0 AA, aiming for 2.1 AA)
 
 Link/button highlighting draws a solid black frame and bold text, and turns text links black and underlined. Buttons with a colored fill keep their text color for contrast, and the frame turns white in high-contrast mode.
 
-The legally required accessibility statement is `src/screens/AccessibilityStatement.tsx` at `/accessibility`. Its contact details are `[להשלמה]` placeholders the team must fill in, and its update date must change when the statement changes. When adding UI, keep to these rules:
+The legally required accessibility statement is `src/screens/AccessibilityStatement.tsx` at `/accessibility`. Its only contact detail is an email address (the team chose not to list a coordinator or phone number), and its update date must change when the statement changes. When adding UI, keep to these rules:
 - real buttons and links, with Hebrew `aria-label`s on icon-only controls
 - alt text on images
 - radiogroup semantics for option pickers
