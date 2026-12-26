@@ -1,3 +1,4 @@
+import { toHobbies, toMusic, toShows, toWeekends } from '../data/questions';
 import { api } from '../lib/api';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
@@ -86,10 +87,10 @@ function fromRow(r: Row, id = 'me'): Profile {
     },
     personality: {
       socialBattery: r.social_battery as number,
-      weekend: r.weekend as Profile['personality']['weekend'],
-      hobbies: r.hobbies as string[],
-      shows: r.shows as string[],
-      music: r.music as string[],
+      weekend: toWeekends(r.weekend),
+      hobbies: toHobbies(r.hobbies),
+      shows: toShows(r.shows),
+      music: toMusic(r.music),
     },
   };
 }

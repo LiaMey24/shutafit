@@ -1,4 +1,4 @@
-import type { Habits, HabitKey, Personality, Profile, Weekend } from '../types';
+import type { Habits, HabitKey, Personality, Profile } from '../types';
 
 /** Weights inside the living-habits block (sum = 1). */
 export const HABIT_WEIGHTS: Record<HabitKey, number> = {
@@ -35,10 +35,9 @@ export function jaccard(a: string[], b: string[]): number {
   return inter / union;
 }
 
-export function weekendSimilarity(a: Weekend, b: Weekend): number {
-  if (a === b) return 1;
-  if (a === 'mixed' || b === 'mixed') return 0.6;
-  return 0.2;
+/** "Don't care" is neutral, like picking nothing. */
+export function showsSimilarity(a: string[], b: string[]): number {
+  return a.includes('any') || b.includes('any') ? 0.5 : jaccard(a, b);
 }
 
 export function habitsScore(a: Habits, b: Habits): number {
@@ -53,9 +52,9 @@ export function personalityScore(a: Personality, b: Personality): number {
   return (
     w.hobbies * jaccard(a.hobbies, b.hobbies) +
     w.socialBattery * scaleSimilarity(a.socialBattery, b.socialBattery) +
-    w.shows * jaccard(a.shows, b.shows) +
+    w.shows * showsSimilarity(a.shows, b.shows) +
     w.music * jaccard(a.music, b.music) +
-    w.weekend * weekendSimilarity(a.weekend, b.weekend)
+    w.weekend * jaccard(a.weekend, b.weekend)
   );
 }
 

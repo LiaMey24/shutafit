@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import MatchModal from '../components/MatchModal';
 import { Hero, InsightsView, ScoreRing, Section } from '../components/ui';
-import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS, labelOf } from '../data/questions';
+import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, labelOf, weekendLabels } from '../data/questions';
 import { passesHardFilters } from '../matching/hardFilters';
 import { buildInsights } from '../matching/insights';
 import { matchScore } from '../matching/score';
@@ -144,7 +144,7 @@ export default function CandidateDetail() {
 
         <Section title="אישיות ו-Vibe">
           <div className="space-y-3 text-sm">
-            <div>סופ״ש: {WEEKENDS.find((w) => w.id === other.personality.weekend)?.label}</div>
+            <div>סופ״ש: {weekendLabels(other.personality.weekend)}</div>
             <Tags ids={other.personality.hobbies} list={HOBBIES} />
             <Tags ids={other.personality.shows} list={SHOWS} />
             <Tags ids={other.personality.music} list={MUSIC} />
