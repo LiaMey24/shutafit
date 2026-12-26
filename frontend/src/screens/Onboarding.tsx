@@ -1,15 +1,15 @@
 import { monthKey, monthLabel } from '../data/moveIn';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS } from '../data/questions';
+import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, PET_ATTITUDES, PET_TYPES, SHOWS, SOCIAL_QUESTION, WEEKENDS } from '../data/questions';
 import { useApp } from '../store/useApp';
 import type { Profile } from '../types';
 import PhotoPicker from '../photo/PhotoPicker';
-import { ChipSelect, PrimaryButton, ScalePicker, Section, YesNo } from '../components/ui';
+import { ChipSelect, PillRadio, PrimaryButton, ScalePicker, Section, YesNo } from '../components/ui';
 
 const STEPS = [
   { title: 'נעים להכיר', sub: 'הפרופיל שלך מציג את האדם, לא את הדירה.', hint: 'כדי להמשיך יש למלא שם פרטי וגיל (16–99).' },
-  { title: 'תנאי סף', sub: 'מה שלא מתאים כאן, לא יוצג לך בכלל.', hint: 'כדי להמשיך יש לבחור לפחות אזור אחד.' },
+  { title: 'תנאי סף', sub: 'נראה לך רק התאמות שעומדות בתנאים אלה.', hint: 'כדי להמשיך יש לבחור לפחות אזור אחד.' },
   { title: 'הרגלי מגורים', sub: 'תרחישים מהיומיום. אין תשובה נכונה, רק כנה.', hint: 'כדי להמשיך יש לענות על כל השאלות.' },
   { title: 'אישיות ו-Vibe', sub: 'על מה נדבר בסלון?', hint: 'כדי לסיים יש לענות על הסוללה החברתית, לבחור סגנון סופ״ש ולפחות תחביב אחד.' },
 ];
@@ -75,7 +75,10 @@ export default function Onboarding() {
       setStep(step + 1);
       window.scrollTo(0, 0);
     } else {
-      const stored = saveProfile({ ...d, name: d.name.trim() });
+      // Pet kinds and details are kept only for someone who has a pet.
+      const { hasPet, petTypes, petDetails } = d.filters;
+      const filters = { ...d.filters, petTypes: hasPet ? petTypes ?? [] : [], petDetails: hasPet ? petDetails?.trim() ?? '' : '' };
+      const stored = saveProfile({ ...d, filters, name: d.name.trim() });
       if (!stored && d.photo !== existing?.photo) {
         // Not enough room for the new picture: undo the save and go back to the old one, so saving again can work.
         useApp.setState({ me: existing });
@@ -190,7 +193,22 @@ export default function Onboarding() {
             </Section>
             <Section title="חיות מחמד">
               <YesNo label="יש לי חיית מחמד" value={d.filters.hasPet} onChange={(hasPet) => setF({ hasPet })} />
-              <YesNo label="מוכן/ה לגור עם חיית מחמד" hint="לא = למשל אלרגיה" value={d.filters.okWithPet} onChange={(okWithPet) => setF({ okWithPet })} />
+              {d.filters.hasPet && (
+                <div className="pb-2.5">
+                  <div className="mb-2 text-sm font-medium">איזו חיה?</div>
+                  <ChipSelect label="איזו חיה?" options={PET_TYPES} value={d.filters.petTypes ?? []} onChange={(petTypes) => setF({ petTypes })} />
+                  <label className="mt-3 block space-y-1">
+                    <span className="text-sm font-medium">פירוט (לא חובה)</span>
+                    <input className={input} maxLength={100} placeholder="למשל: כלבה קטנה ורגועה בת 3" value={d.filters.petDetails ?? ''} onChange={(e) => setF({ petDetails: e.target.value })} />
+                  </label>
+                </div>
+              )}
+              <PillRadio
+                label="מוכן/ה לגור עם חיית מחמד"
+                options={PET_ATTITUDES}
+                value={d.filters.petAttitude ?? (d.filters.okWithPet ? 'yes' : 'no')}
+                onChange={(petAttitude) => setF({ petAttitude, okWithPet: petAttitude !== 'no' })}
+              />
             </Section>
             <Section title="כשרות ושבת">
               <YesNo label="שומר/ת כשרות" value={d.filters.keepsKosher} onChange={(keepsKosher) => setF({ keepsKosher, kosherIsDealBreaker: keepsKosher && d.filters.kosherIsDealBreaker })} />

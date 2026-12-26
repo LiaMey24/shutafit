@@ -1,3 +1,5 @@
+export type PetAttitude = 'yes' | 'preferNot' | 'no';
+
 /** Layer 1 — hard filters / deal-breakers (spec §5, §10 HardFilters). */
 export interface HardFilters {
   /** Max monthly rent per person, in ₪. */
@@ -7,6 +9,11 @@ export interface HardFilters {
   okWithSmoker: boolean;
   hasPet: boolean;
   okWithPet: boolean;
+  /** Finer answer behind okWithPet (false only for 'no'). Missing on older profiles. */
+  petAttitude?: PetAttitude;
+  /** Kinds of pets owned (PET_TYPES ids) and free-text details; set only when hasPet. */
+  petTypes?: string[];
+  petDetails?: string;
   keepsKosher: boolean;
   /** When true, a non-kosher roommate is a deal-breaker. */
   kosherIsDealBreaker: boolean;
