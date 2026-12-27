@@ -13,7 +13,8 @@ async function join(browser: Browser, name: string): Promise<Page> {
   await page.getByLabel('גיל (חובה, 16–99)').fill('25');
   const next = page.getByRole('button', { name: 'המשך' });
   await next.click();
-  await page.getByRole('button', { name: 'תל אביב' }).click();
+  await page.getByRole('combobox', { name: 'חיפוש עיר או שכונה' }).fill('תל אביב');
+  await page.keyboard.press('Enter');
   await next.click();
   const groups = page.getByRole('radiogroup');
   await expect(groups).toHaveCount(5);

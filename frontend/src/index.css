@@ -190,7 +190,8 @@ html.dark {
 /* surfaces */
 .dark .bg-slate-50 { background-color: #12141f; }
 .dark .bg-slate-50\/95 { background-color: rgb(18 20 31 / 0.95); }
-.dark .bg-slate-100 { background-color: #2a2e45; }
+.dark .bg-slate-100,
+.dark .hover\:bg-slate-100:hover { background-color: #2a2e45; }
 .dark .bg-slate-200 { background-color: #3a3f5c; }
 .dark .bg-white { background-color: #1c1f30; }
 .dark .bg-white\/95 { background-color: rgb(28 31 48 / 0.95); }

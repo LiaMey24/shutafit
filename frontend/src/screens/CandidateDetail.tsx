@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import MatchModal from '../components/MatchModal';
 import { Hero, InsightsView, ScoreRing, Section } from '../components/ui';
+import { areaLabel } from '../data/areas';
 import { petSummary } from '../data/petSummary';
-import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS, labelOf } from '../data/questions';
+import { HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS, labelOf } from '../data/questions';
 import { passesHardFilters } from '../matching/hardFilters';
 import { buildInsights } from '../matching/insights';
 import { matchScore } from '../matching/score';
@@ -139,7 +140,7 @@ export default function CandidateDetail() {
         <Section title="תנאים ולוגיסטיקה">
           <div className="space-y-1 text-sm">
             <div><span aria-hidden="true">💰 </span>עד ₪{other.filters.maxBudget.toLocaleString('he-IL')} לחודש</div>
-            <div><span aria-hidden="true">📍 </span>{other.filters.areas.map((a) => labelOf(AREAS, a)).join(', ')}</div>
+            <div><span aria-hidden="true">📍 </span>{other.filters.areas.map(areaLabel).join(', ')}</div>
             <div className="flex flex-wrap gap-x-3">{filterSummary(other).map((t) => <span key={t}>{t}</span>)}</div>
           </div>
         </Section>
