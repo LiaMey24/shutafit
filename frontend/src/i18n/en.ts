@@ -303,6 +303,9 @@ export const en: Messages = {
     remove: 'Remove {name}',
   },
   photo: {
+    adjust: 'Adjust picture',
+    adjustNote: 'Adjusting works only inside the saved picture. To include areas outside the earlier crop, choose the original photo again.',
+    keepOriginalNote: 'Only the cropped picture is saved. To adjust it later, or to include areas outside the crop, you will need to choose the original photo again.',
     view: 'Your profile picture',
     choose: 'Choose a profile picture',
     camera: 'Take a photo',

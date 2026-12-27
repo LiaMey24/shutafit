@@ -72,6 +72,22 @@ export async function sourceFromFile(file: File): Promise<PhotoSource> {
   }
 }
 
+/**
+ * The saved picture as a working copy, to adjust it again. Only the saved (already cropped) picture is available, so the crop
+ * can only move and zoom inside it; the original file is not kept.
+ */
+export async function sourceFromDataUrl(url: string): Promise<PhotoSource> {
+  // Only the embedded pictures the server itself accepts (JPEG, PNG or WebP); never a web address or another image type such as SVG.
+  if (!/^data:image\/(jpeg|png|webp);base64,/.test(url)) throw unreadable();
+  const img = new Image();
+  await new Promise<void>((done, fail) => {
+    img.onload = () => done();
+    img.onerror = () => fail(unreadable());
+    img.src = url;
+  });
+  return toSource(img, { width: img.naturalWidth, height: img.naturalHeight });
+}
+
 export const sourceFromVideo = (video: HTMLVideoElement) =>
   toSource(video, { width: video.videoWidth, height: video.videoHeight });
 

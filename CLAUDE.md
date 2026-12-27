@@ -153,6 +153,7 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 - `Avatar` and `Hero` (`src/components/ui.tsx`) show a silhouette on the person's gradient when there is no photo.
 - `src/store/safeStorage.ts` wraps localStorage for `useApp`: when it is full it drops the cached `others` and retries, and never throws. `saveProfile` returns false when the profile was stored nowhere (storage full and not logged in); the screens then restore the previous picture and say so.
 - Overlays drawn over a photo need the `photo-overlay` class, or high contrast paints them solid black.
+- **Adjust picture** (`view` step): reopens the same crop editor on the SAVED picture (`sourceFromDataUrl` in `image.ts`, which accepts only the `data:image/(jpeg|png|webp);base64,` pictures the server accepts). Only the cropped square is stored, so adjusting can only move and zoom inside it; the `choose` step and the adjust crop both say that areas outside the earlier crop need the original photo again (`photo.keepOriginalNote`, `photo.adjustNote`). It is not a retake: no camera button in this mode, and the one-picture limit is unchanged. Covered by `src/photo/adjust.test.tsx` and `e2e/tests/photo-adjust.spec.ts`.
 
 ## Search, filters, theme, splash
 
