@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { authErrorKey, useAuth } from '../auth/useAuth';
 import { LanguageSwitch } from '../components/design';
 import { useT } from '../i18n';
@@ -11,7 +11,8 @@ export default function Login() {
   const status = useAuth((s) => s.status);
   const signIn = useAuth((s) => s.signIn);
   const signUp = useAuth((s) => s.signUp);
-  const [mode, setMode] = useState<'in' | 'up'>('in');
+  const { state } = useLocation();
+  const [mode, setMode] = useState<'in' | 'up'>(state?.signup ? 'up' : 'in');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

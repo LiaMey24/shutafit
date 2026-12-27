@@ -25,6 +25,8 @@ export default function Landing() {
   const loadDemoProfile = useApp((s) => s.loadDemoProfile);
   const loggedOut = useAuth((s) => s.status === 'out');
   const [noLogin, setNoLogin] = useState(false);
+  // "Get started" is for new people: without an account it opens the sign-up form, not the sign-in one.
+  const needsAccount = useAuth((s) => cloudConfigured && s.status !== 'in');
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#fcfaff] px-6 pb-5 pt-5 text-[#24143d]">
@@ -58,7 +60,7 @@ export default function Landing() {
       </div>
 
       <div className="space-y-2.5">
-        <Link to={hasProfile ? '/discover' : '/onboarding'} className={primary}>
+        <Link to={needsAccount ? '/login' : hasProfile ? '/discover' : '/onboarding'} state={needsAccount ? { signup: true } : undefined} className={primary}>
           {t('landing.start')}
           <ArrowIcon width={18} height={18} className="rtl:-scale-x-100" />
         </Link>
