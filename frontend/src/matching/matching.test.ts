@@ -93,7 +93,7 @@ describe('match score', () => {
   });
 
   it('drops when habits are opposite', () => {
-    const end = (v: number) => ({ habits: { cleanliness: v, presence: v, guests: v, partner: v, noise: v, weekendHome: v }, personality: { ...makeProfile().personality, socialBattery: v } });
+    const end = (v: number) => ({ habits: { cleanliness: v, presence: v, guests: v, partner: v, noise: v }, personality: { ...makeProfile().personality, socialBattery: v } });
     const s = matchScore(makeProfile(end(1)), makeProfile(end(5)));
     expect(s.habits).toBe(0);
     expect(s.total).toBeLessThanOrEqual(40); // only the personality share remains
@@ -131,10 +131,10 @@ describe('match score', () => {
 
 describe('insights', () => {
   it('reports big habit gaps and shared habits, without the personality answers sign-up no longer asks', () => {
-    const me = makeProfile({ habits: { cleanliness: 3, presence: 3, guests: 3, noise: 3, weekendHome: 1 } });
-    const other = makeProfile({ habits: { cleanliness: 3, presence: 4, guests: 3, noise: 3, weekendHome: 5 } });
+    const me = makeProfile({ habits: { cleanliness: 3, presence: 3, guests: 3, noise: 1 } });
+    const other = makeProfile({ habits: { cleanliness: 3, presence: 4, guests: 3, noise: 5 } });
     const { gaps, shared } = buildInsights(me, other);
-    expect(gaps).toEqual([{ topic: 'סוף שבוע', mine: 'בעיקר בחוץ', theirs: 'בעיקר בבית', size: 4 }]);
+    expect(gaps).toEqual([{ topic: 'רעש בבית', mine: 'שקט מאוד', theirs: 'תוסס מאוד', size: 4 }]);
     expect(shared.some((s) => s.startsWith('סופ״ש'))).toBe(false);
     expect(shared.length).toBeGreaterThan(0); // shared habits (e.g. cleanliness) are still listed
     expect(shared.some((s) => s.startsWith('נוכחות'))).toBe(false); // gap of 1 is neither shared nor friction
