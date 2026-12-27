@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { isValidAge } from './data/age';
 import { useApp } from './store/useApp';
 import { useAuth } from './auth/useAuth';
 import { SOCIAL_POLL_MS, useSocialSync } from './store/sync';
@@ -34,7 +35,8 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
 function RequireProfile({ children }: { children: ReactNode }) {
   const me = useApp((s) => s.me);
-  return me ? <>{children}</> : <Navigate to="/onboarding" replace />;
+  // A profile saved before the 18+ limit can't be stored in the database: ask for the age again.
+  return me && isValidAge(me.age) ? <>{children}</> : <Navigate to="/onboarding" replace />;
 }
 
 function BottomNav() {

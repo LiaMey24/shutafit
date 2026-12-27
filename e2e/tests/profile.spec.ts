@@ -10,7 +10,7 @@ test('questionnaire answers survive a login on another device', async ({ page })
 
   const next = page.getByRole('button', { name: 'המשך' });
   await page.getByLabel('שם פרטי (חובה)').fill('פטי');
-  await page.getByLabel('גיל (חובה, 16–99)').fill('25');
+  await page.getByLabel('גיל (חובה, 18–99)').fill('25');
   await next.click();
   const area = page.getByRole('combobox', { name: 'חיפוש עיר או שכונה' });
   for (const typed of ['פלור', 'זכרון יעקב', 'חיפה']) {
