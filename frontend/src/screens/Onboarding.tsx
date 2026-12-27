@@ -15,7 +15,7 @@ import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
 import { WarningIcon } from '../components/icons';
 import { emptyProfile } from '../data/newProfile';
-import { HabitFields, HousingFields } from '../components/ProfileFields';
+import { HabitFields, HousingFields, PracticeFields } from '../components/ProfileFields';
 import { HobbyFields } from '../components/Personality';
 
 const STEP_COUNT = 4;
@@ -207,6 +207,7 @@ export default function Onboarding() {
 
         {step === 2 && (
           <>
+            <PracticeFields card value={d} update={setD} />
             <Section title={`✓ ${t('onboarding.step3.requiredTitle')}`}>
               <p className="mb-3 text-xs text-slate-600">{t('onboarding.step3.conditionsHint')}</p>
               <ConditionGroup side="required" label={t('onboarding.step3.requiredTitle')} stateOf={(id) => conditionState(d, id)} onToggle={(id, side) => setD((cur) => toggleCondition(cur, id, side))} />
