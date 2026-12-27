@@ -4,7 +4,7 @@ async function join(browser: Browser, name: string): Promise<Page> {
   const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
   await page.goto('/');
   await expect(page).toHaveTitle(/ברוכים הבאים/);
-  await page.getByRole('link', { name: 'כבר יש לי משתמש - התחברות' }).click();
+  await page.getByRole('link', { name: 'כבר יש לי משתמש' }).click();
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
   await page.getByLabel('שם').fill(name);
   await page.getByLabel('אימייל').fill(`${name}@example.test`);
