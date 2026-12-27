@@ -1,4 +1,4 @@
--- 010_partner_habit.sql
+-- 011_partner_habit.sql
 -- The hosting question is now two: guests = how often friends visit, partner = how often a partner visits.
 -- partner stays null for profiles saved before the split, and matching skips it for them.
 -- The table's existing RLS policies and grants cover the new column.

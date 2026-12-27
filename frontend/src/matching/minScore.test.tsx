@@ -4,7 +4,7 @@ import FilterSheet from '../components/FilterSheet';
 import ProfileCardHead from '../components/ProfileCardHead';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import { buildDeckFrom } from '../store/deck';
-import { matchScore } from './score';
+import { livingScore } from './score';
 import { passesHardFilters } from './hardFilters';
 import {
   EMPTY_FILTERS,
@@ -27,7 +27,7 @@ const me: Profile = {
   filters: { maxBudget: 3200, areas: ['tlv', 'ramatgan'], smokes: false, okWithSmoker: false, hasPet: false, okWithPet: true, keepsKosher: false, kosherIsDealBreaker: false, keepsShabbat: false, shabbatIsDealBreaker: false },
 };
 const SIXTY = { ...EMPTY_FILTERS, minScore: 60 };
-const score = (id: string) => matchScore(me, SEED_PROFILES.find((p) => p.id === id)!).total;
+const score = (id: string) => livingScore(me, SEED_PROFILES.find((p) => p.id === id)!);
 
 describe('minimum compatibility filter', () => {
   it('shows everyone by default, with a 0–100 range in 5 % steps', () => {
@@ -72,7 +72,7 @@ describe('Discover deck with the minimum', () => {
   });
   it('shows only 60 %+ when asked and never changes a score', () => {
     expect(shown.every((c) => c.score >= 60)).toBe(true);
-    for (const c of shown) expect(c.score).toBe(matchScore(me, c.profile).total);
+    for (const c of shown) expect(c.score).toBe(livingScore(me, c.profile));
   });
   it('never bypasses the hard filters, even at 0 %', () => {
     const lowest = deck.filter((c) => meetsMinScore(c.score, { ...EMPTY_FILTERS, minScore: 0 }));
@@ -83,16 +83,16 @@ describe('Discover deck with the minimum', () => {
 });
 
 describe('demo data', () => {
-  it('keeps the low-score examples low', () => {
-    expect(score('d4')).toBe(33);
-    expect(score('d15')).toBe(36);
-    expect(score('d8')).toBe(40);
+  it('keeps the low living-score examples low', () => {
+    expect(score('d4')).toBe(46);
+    expect(score('d15')).toBe(48);
+    expect(score('d8')).toBe(51);
   });
   it('has highly compatible profiles (80 %+) that pass the hard filters', () => {
     const high = ['d21', 'd22', 'd23', 'd24'].map((id) => SEED_PROFILES.find((p) => p.id === id)).filter(Boolean) as Profile[];
     expect(high.length).toBe(4);
     for (const p of high) {
-      expect(matchScore(me, p).total).toBeGreaterThanOrEqual(80);
+      expect(livingScore(me, p)).toBeGreaterThanOrEqual(80);
       expect(passesHardFilters(me.filters, p.filters).ok).toBe(true);
     }
   });

@@ -165,7 +165,12 @@ describe('HabitScaleInput (onboarding and My Profile editing)', () => {
   it('the habits step still requires every habit before finishing, and the other questions keep their controls', () => {
     expect(onboardingSource).toContain('HABIT_QUESTIONS.every((q) => (d.habits[q.key] ?? 0) > 0)');
     expect(onboardingSource).toContain('<HabitFields card');
-    expect(onboardingSource).toContain('<PersonalityFields card'); // social energy, weekend, hobbies, TV and music
+    // Sign-up asks the living habits only; hobbies and personality are optional, added later in My Profile.
+    expect(onboardingSource).not.toContain('PersonalityFields');
+    expect(onboardingSource).not.toContain('personalityComplete');
+    expect(onboardingSource).not.toContain('PracticeFields'); // no yes/no questions about myself on step 3
+    expect(onboardingSource).toContain('<HobbyFields'); // hobbies stay in the last step, optional
+    expect(onboardingSource).toContain('HABIT_QUESTIONS.every((q) => (d.habits[q.key] ?? 0) > 0),'); // finishing needs the habits only
   });
   it('edited habit answers reach the comparison and the score through the same stored fields', () => {
     const base = emptyProfile();

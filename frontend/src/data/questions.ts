@@ -17,24 +17,37 @@ export const AREAS: Option[] = [
 ];
 
 export const HOBBIES: Option[] = [
-  { id: 'gaming', label: '🎮 גיימינג' },
-  { id: 'cooking', label: '🍳 בישול' },
-  { id: 'sports', label: '🏃 ספורט' },
-  { id: 'reading', label: '📚 קריאה' },
-  { id: 'instrument', label: '🎸 נגינה' },
-  { id: 'writing', label: '✍️ כתיבה' },
-  { id: 'hiking', label: '🥾 טיולים' },
-  { id: 'yoga', label: '🧘 יוגה' },
-  { id: 'art', label: '🎨 אמנות' },
-  { id: 'boardgames', label: '🎲 משחקי קופסה' },
-  { id: 'photography', label: '📷 צילום' },
-  { id: 'dancing', label: '💃 ריקוד' },
+  { id: 'pilates', label: 'פילאטיס' },
+  { id: 'yoga', label: 'יוגה' },
+  { id: 'sports', label: 'ספורט וכושר' },
+  { id: 'hiking', label: 'טיולים בטבע' },
+  { id: 'dancing', label: 'ריקוד' },
+  { id: 'photography', label: 'צילום' },
+  { id: 'cooking', label: 'בישול' },
+  { id: 'baking', label: 'אפייה' },
+  { id: 'mixology', label: 'מיקסולוגיה' },
+  { id: 'reading', label: 'קריאה' },
+  { id: 'gaming', label: 'גיימינג' },
+  { id: 'boardgames', label: 'משחקי קופסה' },
+  { id: 'music', label: 'מוזיקה' },
+  { id: 'instrument', label: 'נגינה' },
+  { id: 'movies', label: 'סרטים וסדרות' },
+  { id: 'art', label: 'אמנות ויצירה' },
+  { id: 'travel', label: 'טיולים בעולם' },
+  { id: 'gardening', label: 'גינון' },
 ];
 
-/** Drops saved answers that are no longer offered. */
+/** Offered earlier and no longer in the picker: still kept and shown for people who chose it (they can remove it when editing). */
+export const LEGACY_HOBBIES: Option[] = [{ id: 'writing', label: 'כתיבה' }];
+export const ALL_HOBBIES: Option[] = [...HOBBIES, ...LEGACY_HOBBIES];
+
+/** Max hobbies a person can pick (also checked by the server). */
+export const MAX_HOBBIES = 5;
+
+/** Drops ids that never existed; earlier choices (LEGACY_HOBBIES) stay. */
 export function toHobbies(value: unknown): string[] {
   const list: unknown[] = Array.isArray(value) ? value : [];
-  return HOBBIES.map((o) => o.id).filter((id) => list.includes(id));
+  return ALL_HOBBIES.map((o) => o.id).filter((id) => list.includes(id));
 }
 
 export const SHOWS: Option[] = [
@@ -58,7 +71,7 @@ export function pickShows(before: string[], after: string[]): string[] {
   return EXCLUSIVE_SHOWS.includes(added) ? [added] : after.filter((id) => !EXCLUSIVE_SHOWS.includes(id));
 }
 
-/** Drops saved answers that are no longer offered. */
+/** Drops ids that never existed; earlier choices (LEGACY_HOBBIES) stay. */
 export function toShows(value: unknown): string[] {
   const list: unknown[] = Array.isArray(value) ? value : [];
   return SHOWS.map((o) => o.id).filter((id) => list.includes(id));
@@ -74,7 +87,7 @@ export const MUSIC: Option[] = [
   { id: 'mainstream', label: 'כל מה שמיינסטרים' },
 ];
 
-/** Drops saved answers that are no longer offered. */
+/** Drops ids that never existed; earlier choices (LEGACY_HOBBIES) stay. */
 export function toMusic(value: unknown): string[] {
   const list: unknown[] = Array.isArray(value) ? value : [];
   return MUSIC.map((o) => o.id).filter((id) => list.includes(id));

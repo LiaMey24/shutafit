@@ -7,7 +7,6 @@ import { cloudConfigured } from '../lib/neon';
 import { useT } from '../i18n';
 import type { Profile } from '../types';
 import PhotoPicker from '../photo/PhotoPicker';
-import { PersonalityFields, personalityComplete } from '../components/Personality';
 import { PrimaryButton, Section } from '../components/ui';
 import { Chip } from '../components/design';
 import { ConditionGroup, LifestyleChips } from '../components/ConditionUI';
@@ -17,7 +16,8 @@ import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
 import { WarningIcon } from '../components/icons';
 import { emptyProfile } from '../data/newProfile';
 import { HABIT_QUESTIONS } from '../data/questions';
-import { HabitFields, HousingFields, PracticeFields } from '../components/ProfileFields';
+import { HabitFields, HousingFields } from '../components/ProfileFields';
+import { HobbyFields } from '../components/Personality';
 
 const STEP_COUNT = 4;
 const STEP_KEYS = ['s1', 's2', 's3', 's4'] as const;
@@ -69,7 +69,7 @@ export default function Onboarding() {
     d.name.trim().length > 0 && isValidAge(d.age),
     d.filters.areas.length > 0,
     true,
-    HABIT_QUESTIONS.every((q) => (d.habits[q.key] ?? 0) > 0) && personalityComplete(d),
+    HABIT_QUESTIONS.every((q) => (d.habits[q.key] ?? 0) > 0),
   ][step];
 
   async function finish() {
@@ -208,7 +208,6 @@ export default function Onboarding() {
 
         {step === 2 && (
           <>
-            <PracticeFields card value={d} update={setD} />
             <Section title={`✓ ${t('onboarding.step3.requiredTitle')}`}>
               <p className="mb-3 text-xs text-slate-600">{t('onboarding.step3.conditionsHint')}</p>
               <ConditionGroup side="required" label={t('onboarding.step3.requiredTitle')} stateOf={(id) => conditionState(d, id)} onToggle={(id, side) => setD((cur) => toggleCondition(cur, id, side))} />
@@ -226,7 +225,10 @@ export default function Onboarding() {
         {step === 3 && (
           <>
             <HabitFields card value={d} update={setD} />
-            <PersonalityFields card value={d} update={setD} />
+            {/* Optional: finishing never requires hobbies; they can also be added later in My Profile. */}
+            <Section title={`${t('onboarding.step4.hobbies')} · ${t('onboarding.step4.optional')}`}>
+              <HobbyFields value={d} update={setD} />
+            </Section>
           </>
         )}
       </fieldset>
