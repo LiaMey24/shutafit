@@ -73,9 +73,11 @@ export interface Profile {
    * Local-only until the database migration for it is approved; not enforced by the matching engine.
    */
   conditionPrefs?: Partial<Record<'smoking' | 'pets' | 'shabbat' | 'kosher' | 'hosting', 'required' | 'excluded'>>;
-  /** Hosts a romantic partner overnight (own practice, used by the "hosting" condition filter). Local-only for now. */
+  /** Step 3 scales: how I feel about each in a shared flat (see matching/preferences.ts). */
+  roommatePrefs?: Partial<Record<PreferenceId, PreferenceLevel>>;
+  /** Hosts a romantic partner overnight (own practice, used by the "hosting" preference and filter). */
   hostsPartners?: boolean;
-  /** Lifestyle chips the person selected (ids in matching/conditions.ts). Undefined = derive from habits. Local-only for now. */
+  /** Lifestyle chips the person selected (ids in matching/conditions.ts). Undefined = derive from habits. */
   lifestyle?: string[];
   /** Data URL of the cropped square JPEG (see src/photo/); without it a silhouette is shown. */
   photo?: string;
@@ -83,6 +85,10 @@ export interface Profile {
   habits: Habits;
   personality: Personality;
 }
+
+/** 1 not for me · 2 prefer not · 3 neutral · 4 suits me. */
+export type PreferenceLevel = 1 | 2 | 3 | 4;
+export type PreferenceId = 'smoking' | 'pets' | 'shabbat' | 'kosher' | 'hosting' | 'vegetarianKitchen' | 'veganKitchen';
 
 export type SwipeDir = 'like' | 'pass';
 

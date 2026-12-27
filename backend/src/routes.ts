@@ -9,7 +9,7 @@ export const PROFILE_COLUMNS = [
   'name', 'age', 'occupation', 'bio', 'photo', 'max_budget', 'areas', 'smokes', 'ok_with_smoker', 'has_pet',
   'ok_with_pet', 'pet_attitude', 'pet_types', 'pet_details', 'keeps_kosher', 'kosher_is_deal_breaker', 'keeps_shabbat', 'shabbat_is_deal_breaker',
   'cleanliness', 'sleep', 'presence', 'guests', 'partner', 'noise', 'social_battery', 'weekend', 'hobbies', 'shows', 'music',
-  'languages',
+  'languages', 'roommate_prefs', 'hosts_partners', 'lifestyle',
 ] as const;
 
 /** Spoken languages are stored as lowercase ISO 639 codes ("he", "en", ...), at most 12. */
@@ -30,6 +30,23 @@ const EMBEDDED_PHOTO = /^data:image\/(jpeg|png|webp);base64,/;
 export function validPhoto(value: unknown): string | null {
   if (value !== null && (typeof value !== 'string' || !EMBEDDED_PHOTO.test(value))) throw new BadRequest('invalid photo');
   return value as string | null;
+}
+
+const PREFERENCE_IDS = ['smoking', 'pets', 'shabbat', 'kosher', 'hosting', 'vegetarianKitchen', 'veganKitchen'];
+/** Step 3 scales: known preferences only, each a level from 1 to 4. */
+export function roommatePrefs(value: unknown): Record<string, number> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new BadRequest('invalid preferences');
+  for (const [id, level] of Object.entries(value)) {
+    if (!PREFERENCE_IDS.includes(id) || !Number.isInteger(level) || level < 1 || level > 4) throw new BadRequest('invalid preferences');
+  }
+  return value as Record<string, number>;
+}
+
+/** Lifestyle chip ids, or null when none were ever chosen. */
+export function lifestyleIds(value: unknown): string[] | null {
+  if (value === null) return null;
+  if (!Array.isArray(value) || value.length > 8 || value.some((v) => typeof v !== 'string' || v.length > 20)) throw new BadRequest('invalid lifestyle');
+  return [...new Set(value as string[])];
 }
 
 export const api = Router();
@@ -72,6 +89,9 @@ api.put('/profile', handle(async (q, user, req) => {
   if (body.photo !== undefined) validPhoto(body.photo);
   if (body.languages !== undefined) body.languages = languageIds(body.languages);
   if (body.hobbies !== undefined) body.hobbies = hobbyIds(body.hobbies);
+  if (body.roommate_prefs !== undefined) body.roommate_prefs = roommatePrefs(body.roommate_prefs);
+  if (body.lifestyle !== undefined) body.lifestyle = lifestyleIds(body.lifestyle);
+  if (body.hosts_partners !== undefined && body.hosts_partners !== null && typeof body.hosts_partners !== 'boolean') throw new BadRequest('invalid hosts_partners');
   const cols = PROFILE_COLUMNS.filter((c) => body[c] !== undefined);
   if (!cols.length) throw new BadRequest('empty profile');
   const names = ['id', 'owner_user_id', 'is_demo', ...cols];
