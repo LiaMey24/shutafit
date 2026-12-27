@@ -5,6 +5,7 @@ import { useT } from '../i18n';
 import type { Profile } from '../types';
 import { Hero, ScoreRing } from './ui';
 import { formatShekel } from '../data/format';
+import GenderBadge from './GenderBadge';
 
 /**
  * Fixed upper section of the Discover card (Stitch screens 07–09): photo, name and age, occupation,
@@ -27,6 +28,7 @@ export default function ProfileCardHead({ profile, score, overlay }: { profile: 
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-4 pt-14 text-white">
           <h2 id={`card-${profile.id}`} className="text-2xl font-extrabold leading-tight">
             <bdi>{profile.name}</bdi>, {profile.age}
+            <GenderBadge gender={profile.gender} />
           </h2>
           {profile.occupation && <div className="text-sm"><bdi>{profile.occupation}</bdi></div>}
         </div>

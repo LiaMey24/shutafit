@@ -1,15 +1,16 @@
 import { useT, type MessageKey } from '../i18n';
 import { petSummary } from '../i18n/labels';
-import { CONDITION_IDS, LIFESTYLE_IDS, type ConditionId, type ConditionState, type LifestyleId } from '../matching/conditions';
+import { CONDITION_IDS, LIFESTYLE_IDS, lifestyleOf, type ConditionId, type ConditionState, type LifestyleId } from '../matching/conditions';
+import type { ConditionKey } from '../matching/cardData';
 import type { Profile } from '../types';
 import { Chip, Tag } from './design';
 import { KosherIcon, PetsIcon, ShabbatIcon, SmokingIcon } from './icons';
 
 const CONDITION_ICON = { smoking: SmokingIcon, pets: PetsIcon, shabbat: ShabbatIcon, kosher: KosherIcon } as const;
 
-function CondLabel({ id, label, icon }: { id: ConditionId; label: string; icon: boolean }) {
-  const Icon = CONDITION_ICON[id];
-  return icon ? <span className="inline-flex items-center gap-1"><Icon size={14} />{label}</span> : <>{label}</>;
+function CondLabel({ id, label, icon }: { id: ConditionKey; label: string; icon: boolean }) {
+  const Icon = id in CONDITION_ICON ? CONDITION_ICON[id as ConditionId] : null;
+  return icon && Icon ? <span className="inline-flex items-center gap-1"><Icon size={14} />{label}</span> : <>{label}</>;
 }
 
 export const CONDITION_LABEL: Record<ConditionId, MessageKey> = {
@@ -18,6 +19,8 @@ export const CONDITION_LABEL: Record<ConditionId, MessageKey> = {
   shabbat: 'conditionNames.shabbat',
   kosher: 'conditionNames.kosher',
 };
+
+const TAG_LABEL: Record<ConditionKey, MessageKey> = { ...CONDITION_LABEL, vegetarianKitchen: 'preferences.vegetarianKitchen', veganKitchen: 'preferences.veganKitchen' };
 
 export const LIFESTYLE_LABEL: Record<LifestyleId, MessageKey> = {
   workFromHome: 'lifestyleNames.workFromHome',
@@ -86,7 +89,7 @@ export function ConditionSections({
   );
 }
 
-/** Yellow multi-select lifestyle chips (onboarding and the Discover filters). */
+/** Yellow multi-select lifestyle chips (the Discover filters). */
 export function LifestyleChips({ selected, onToggle, label }: { selected: readonly string[]; onToggle: (id: LifestyleId) => void; label: string }) {
   const { t } = useT();
   return (
@@ -100,16 +103,16 @@ export function LifestyleChips({ selected, onToggle, label }: { selected: readon
   );
 }
 
-/** Read-only presentation of a profile's conditions and lifestyle (cards, My Profile, card preview). */
-export function ConditionTags({ required, excluded, withIcons = false }: { required: ConditionId[]; excluded: ConditionId[]; withIcons?: boolean }) {
+/** Read-only presentation of a profile's conditions (cards, My Profile, card preview). */
+export function ConditionTags({ required, excluded, withIcons = false }: { required: ConditionKey[]; excluded: ConditionKey[]; withIcons?: boolean }) {
   const { t } = useT();
   return (
     <ul className="flex flex-wrap gap-2">
       {required.map((k) => (
-        <li key={`r-${k}`}><Tag variant="required" srLabel={t('card.required')}><CondLabel id={k} label={t(CONDITION_LABEL[k])} icon={withIcons} /></Tag></li>
+        <li key={`r-${k}`}><Tag variant="required" srLabel={t('card.required')}><CondLabel id={k} label={t(TAG_LABEL[k])} icon={withIcons} /></Tag></li>
       ))}
       {excluded.map((k) => (
-        <li key={`x-${k}`}><Tag variant="excluded" srLabel={t('card.excluded')}><CondLabel id={k} label={t(CONDITION_LABEL[k])} icon={withIcons} /></Tag></li>
+        <li key={`x-${k}`}><Tag variant="excluded" srLabel={t('card.excluded')}><CondLabel id={k} label={t(TAG_LABEL[k])} icon={withIcons} /></Tag></li>
       ))}
     </ul>
   );
@@ -122,7 +125,7 @@ export function ConditionTags({ required, excluded, withIcons = false }: { requi
  */
 export const hasConditions = (c: { required: readonly unknown[]; excluded: readonly unknown[] }): boolean => c.required.length + c.excluded.length > 0;
 
-export function ConditionSubsections({ required, excluded, withIcons = false }: { required: ConditionId[]; excluded: ConditionId[]; withIcons?: boolean }) {
+export function ConditionSubsections({ required, excluded, withIcons = false }: { required: ConditionKey[]; excluded: ConditionKey[]; withIcons?: boolean }) {
   const { t } = useT();
   if (!hasConditions({ required, excluded })) return null;
   return (
@@ -143,7 +146,7 @@ export function ConditionSubsections({ required, excluded, withIcons = false }: 
   );
 }
 
-/** What the person does, as neutral tags (smoking, pets, kosher, Shabbat). */
+/** What the person does, as neutral tags (smoking, pets, kosher, Shabbat, vegetarian, vegan). */
 export function PracticeTags({ profile }: { profile: Profile }) {
   const { t, lang } = useT();
   const f = profile.filters;
@@ -153,22 +156,12 @@ export function PracticeTags({ profile }: { profile: Profile }) {
     f.okWithPet && f.petAttitude === 'preferNot' ? t('practice.petPreferNot') : null,
     f.keepsKosher ? t('practice.kosherYes') : null,
     f.keepsShabbat ? t('practice.shabbatYes') : null,
+    ...lifestyleOf(profile).filter((id) => id === 'vegetarian' || id === 'vegan').map((id) => t(LIFESTYLE_LABEL[id])),
   ].filter((x): x is string => !!x);
   return (
     <ul className="flex flex-wrap gap-2">
       {items.map((x) => (
         <li key={x} className="break-words rounded-2xl border border-slate-200 bg-slate-50 px-3 py-1 text-sm"><bdi>{x}</bdi></li>
-      ))}
-    </ul>
-  );
-}
-
-export function LifestyleTags({ ids }: { ids: LifestyleId[] }) {
-  const { t } = useT();
-  return (
-    <ul className="flex flex-wrap gap-2">
-      {ids.map((k) => (
-        <li key={k}><Tag variant="lifestyle" srLabel={t('card.lifestyle')}>{t(LIFESTYLE_LABEL[k])}</Tag></li>
       ))}
     </ul>
   );

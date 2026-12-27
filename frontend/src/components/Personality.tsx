@@ -1,33 +1,10 @@
-import { ALL_HOBBIES, HOBBIES, LEGACY_HOBBIES, MAX_HOBBIES, MUSIC, SHOWS, WEEKENDS, pickShows, type Option } from '../data/questions';
+import { ALL_HOBBIES, HOBBIES, LEGACY_HOBBIES, MAX_HOBBIES, type Option } from '../data/questions';
 import { useT } from '../i18n';
-import { localized, optionLabel, optionLabels } from '../i18n/labels';
-import type { Profile, Weekend } from '../types';
-import { ChipSelect, Section } from './ui';
-import type { ReactNode } from 'react';
+import { optionLabel } from '../i18n/labels';
+import type { Profile } from '../types';
+import { ChipSelect } from './ui';
 
 type Update = (fn: (cur: Profile) => Profile) => void;
-
-/** Personality answers are optional: this is true when the person has given at least one (hobbies are counted separately). */
-export const hasPersonalityAnswers = (p: Profile) => {
-  const { weekend, shows, music } = p.personality;
-  return weekend.length > 0 || shows.length > 0 || music.length > 0;
-};
-
-/** The optional personality questions (weekend, TV, music) edited in My Profile. Hobbies have their own editor. */
-export function PersonalityFields({ value, update, card = false }: { value: Profile; update: Update; card?: boolean }) {
-  const { t, lang } = useT();
-  const { weekend, shows, music } = value.personality;
-  const set = (patch: Partial<Profile['personality']>) => update((cur) => ({ ...cur, personality: { ...cur.personality, ...patch } }));
-  const group = (title: string, body: ReactNode) =>
-    card ? <Section title={title}>{body}</Section> : <div><h3 className="mb-1.5 text-sm font-medium text-slate-700">{title}</h3>{body}</div>;
-  return (
-    <div className={card ? 'space-y-4' : 'space-y-5'}>
-      {group(t('onboarding.step4.weekend'), <ChipSelect label={t('onboarding.step4.weekend')} options={localized(lang, WEEKENDS)} value={weekend} onChange={(v) => set({ weekend: v as Weekend[] })} />)}
-      {group(t('onboarding.step4.shows'), <ChipSelect label={t('onboarding.step4.shows')} options={localized(lang, SHOWS)} value={shows} onChange={(v) => set({ shows: pickShows(shows, v) })} />)}
-      {group(t('onboarding.step4.music'), <ChipSelect label={t('onboarding.step4.music')} options={localized(lang, MUSIC)} value={music} onChange={(v) => set({ music: v })} />)}
-    </div>
-  );
-}
 
 /** The optional hobbies editor: up to five of the 18 choices (an earlier choice that is no longer offered stays until removed). */
 export function HobbyFields({ value, update }: { value: Profile; update: Update }) {
@@ -66,23 +43,6 @@ function Tags({ title, ids, list }: { title: string; ids: string[]; list: Option
           <li key={id} className="rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs">{optionLabel(lang, list, id)}</li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-/** Read-only personality answers other than hobbies (full profile and My Profile); nothing when none were given. */
-export function PersonalityView({ profile }: { profile: Profile }) {
-  const { t, lang } = useT();
-  const { weekend, shows, music } = profile.personality;
-  if (!hasPersonalityAnswers(profile)) return null;
-  return (
-    <div className="space-y-3 text-sm">
-      <p>
-        <b className="font-medium">{t('vibe.weekend')}:</b> {optionLabels(lang, WEEKENDS, weekend) || t('vibe.none')}
-      </p>
-      {/* "Don't care" answers our question; on a profile it would have no context. */}
-      <Tags title={t('vibe.shows')} ids={shows.filter((s) => s !== 'any')} list={SHOWS} />
-      <Tags title={t('vibe.music')} ids={music} list={MUSIC} />
     </div>
   );
 }

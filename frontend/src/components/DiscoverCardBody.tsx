@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { buildInsights } from '../matching/insights';
-import { cardConditions, cardLifestyle, categoryScores, type CategoryKey } from '../matching/cardData';
-import { ConditionSubsections, hasConditions, LifestyleTags } from './ConditionUI';
+import { cardConditions, categoryScores, type CategoryKey } from '../matching/cardData';
+import { ConditionSubsections, hasConditions, PracticeTags } from './ConditionUI';
 import { useT, type MessageKey } from '../i18n';
 import { languageLabel } from '../i18n/labels';
 import type { Profile } from '../types';
@@ -40,7 +40,6 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
   const insights = useMemo(() => (me ? buildInsights(me, profile, lang) : { shared: [], gaps: [] }), [me, profile, lang]);
   const categories = useMemo(() => (me ? categoryScores(me, profile) : []), [me, profile]);
   const conditions = cardConditions(profile);
-  const traits = cardLifestyle(profile);
 
   // A new tab always starts at its top: a scroll position left over from the previous tab would hide its first heading.
   useEffect(() => {
@@ -142,6 +141,13 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
           </div>
         )}
 
+        {tab === 'about' && (
+          <div className="mt-3">
+            <h4 className="mb-1.5 text-xs font-medium text-slate-600">{t('practice.title')}</h4>
+            <PracticeTags profile={profile} />
+          </div>
+        )}
+
         {tab === 'conditions' && (
           <div className="space-y-4">
             {hasConditions(conditions) && (
@@ -150,13 +156,7 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
                 <ConditionSubsections required={conditions.required} excluded={conditions.excluded} />
               </section>
             )}
-            {traits.length > 0 && (
-              <section>
-                <h3 className="mb-2 font-bold">{t('card.lifestyleTitle')}</h3>
-                <LifestyleTags ids={traits} />
-              </section>
-            )}
-            {!hasConditions(conditions) && traits.length === 0 && <p className="text-sm text-slate-600">{t('card.nothingSelected')}</p>}
+            {!hasConditions(conditions) && <p className="text-sm text-slate-600">{t('card.nothingSelected')}</p>}
           </div>
         )}
 

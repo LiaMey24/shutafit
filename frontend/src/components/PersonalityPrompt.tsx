@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useT } from '../i18n';
 import { useApp } from '../store/useApp';
-import { hasPersonalityAnswers } from './Personality';
 
 /**
- * Skippable prompt after sign-up: hobbies and personality are optional and can be added or edited later in My Profile.
+ * Skippable prompt after sign-up: hobbies are optional and can be added or edited later in My Profile.
  * Shown until the person adds something or taps "Not now" (remembered on this device).
  */
 export default function PersonalityPrompt({ inProfile = false, bar = false }: { inProfile?: boolean; bar?: boolean }) {
@@ -12,7 +11,7 @@ export default function PersonalityPrompt({ inProfile = false, bar = false }: { 
   const me = useApp((s) => s.me);
   const dismissed = useApp((s) => s.personalityPromptDismissed);
   const dismiss = useApp((s) => s.dismissPersonalityPrompt);
-  if (!me || dismissed || me.personality.hobbies.length > 0 || hasPersonalityAnswers(me)) return null;
+  if (!me || dismissed || me.personality.hobbies.length > 0) return null;
   if (bar) {
     // Slim one-line version for the Discover screen, which has no spare height.
     return (

@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import MatchModal from '../components/MatchModal';
 import HabitScale, { HabitScaleLegend } from '../components/HabitScale';
-import { HobbyTags, PersonalityView, hasPersonalityAnswers } from '../components/Personality';
-import { ConditionSubsections, hasConditions, LifestyleTags, PracticeTags } from '../components/ConditionUI';
+import { HobbyTags } from '../components/Personality';
+import { ConditionSubsections, hasConditions, PracticeTags } from '../components/ConditionUI';
 import { Hero, InsightsView, ScoreRing, Section } from '../components/ui';
 import { areaLabel } from '../data/areas';
 import { HABIT_QUESTIONS, scaleValue } from '../data/questions';
 import { useT, type MessageKey } from '../i18n';
 import { languageLabel, reasonLabels } from '../i18n/labels';
 import { matchPercent, passesDealBreakers } from '../matching/preferences';
-import { cardConditions, cardLifestyle, categoryScores, type CategoryKey } from '../matching/cardData';
+import { cardConditions, categoryScores, type CategoryKey } from '../matching/cardData';
 import { monthLabel } from '../data/moveIn';
 import { buildInsights } from '../matching/insights';
 import { SHOW_PERSONALITY_SCORE, personalityCompat } from '../matching/score';
@@ -18,6 +18,7 @@ import { getProfile, useApp } from '../store/useApp';
 import type { SwipeDir } from '../types';
 import { ArrowIcon, CalendarIcon, CloseIcon, LikeIcon, MapPinIcon, MessageIcon, WalletIcon } from '../components/icons';
 import { formatShekel } from '../data/format';
+import GenderBadge from '../components/GenderBadge';
 
 function Bar({ label, value }: { label: string; value: number }) {
   return (
@@ -55,7 +56,6 @@ export default function CandidateDetail() {
   const insights = buildInsights(me, other, lang);
   const categories = categoryScores(me, other);
   const conditions = cardConditions(other);
-  const traits = cardLifestyle(other);
   const spoken = other.languages ?? [];
   const filter = passesDealBreakers(me, other);
 
@@ -78,7 +78,7 @@ export default function CandidateDetail() {
 
       <div className="space-y-4 px-4 pt-4">
         <div>
-          <h1 className="text-2xl font-extrabold"><bdi>{other.name}</bdi>, {other.age}</h1>
+          <h1 className="text-2xl font-extrabold"><bdi>{other.name}</bdi>, {other.age}<GenderBadge gender={other.gender} /></h1>
           <div className="text-slate-600"><bdi>{other.occupation}</bdi></div>
           <p className="mt-2 text-sm text-slate-700"><bdi>{other.bio}</bdi></p>
           {/* Hobbies the person chose, as plain tags under the bio (full profile only, not on cards). */}
@@ -91,7 +91,7 @@ export default function CandidateDetail() {
             {personalityMatch?.percent != null && <Bar label={t('detail.personalityShare')} value={personalityMatch.percent} />}
           </div>
           <div className="space-y-3">
-            {categories.map((c) => <Bar key={c.key} label={t(CAT_LABEL[c.key])} value={c.percent} />)}
+            {categories.filter((c) => c.key !== 'lifestyle').map((c) => <Bar key={c.key} label={t(CAT_LABEL[c.key])} value={c.percent} />)}
           </div>
           <div className="mt-4 border-t border-slate-100 pt-3">
             <h3 className="mb-2 text-sm font-bold text-slate-600">{t('habitScale.title')}</h3>
@@ -114,42 +114,31 @@ export default function CandidateDetail() {
           <InsightsView insights={insights} otherName={other.name} />
         </Section>
 
-        <Section title={t('detail.logistics')}>
-          <div className="space-y-3 text-sm">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2"><WalletIcon size={18} className="shrink-0 text-brand-600" />{t('detail.upTo', { amount: formatShekel(other.filters.maxBudget, locale) })}</div>
-              <div className="flex items-center gap-2"><MapPinIcon size={18} className="shrink-0 text-brand-600" />{other.filters.areas.map((a) => areaLabel(a, lang)).join(', ')}</div>
-              {other.moveIn && <div className="flex items-center gap-2"><CalendarIcon size={18} className="shrink-0 text-brand-600" />{monthLabel(other.moveIn, locale)}</div>}
-            </div>
-            <PracticeTags profile={other} />
-            {spoken.length > 0 && (
-              <div>
-                <h3 className="mb-1.5 text-xs font-medium text-slate-600">{t('card.spokenLanguages')}</h3>
-                <ul className="flex flex-wrap gap-2">
-                  {spoken.map((id) => (
-                    <li key={id} className="rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs">{languageLabel(id, lang)}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {hasConditions(conditions) && (
-              <div>
-                <h3 className="mb-2 text-xs font-medium text-slate-600">{t('card.conditionsTitle')}</h3>
-                <ConditionSubsections required={conditions.required} excluded={conditions.excluded} withIcons />
-              </div>
-            )}
-            {traits.length > 0 && (
-              <div>
-                <h3 className="mb-1.5 text-xs font-medium text-slate-600">{t('card.lifestyleTitle')}</h3>
-                <LifestyleTags ids={traits} />
-              </div>
-            )}
+        {spoken.length > 0 && (
+          <Section title={t('languages.title')}>
+            <ul className="flex flex-wrap gap-2">
+              {spoken.map((id) => (
+                <li key={id} className="rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs">{languageLabel(id, lang)}</li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        <Section title={t('practice.title')}>
+          <PracticeTags profile={other} />
+        </Section>
+
+        <Section title={t('profile.housing')}>
+          <div className="space-y-1 text-sm">
+            <div className="flex items-center gap-2"><WalletIcon size={18} className="shrink-0 text-brand-600" />{t('detail.upTo', { amount: formatShekel(other.filters.maxBudget, locale) })}</div>
+            <div className="flex items-center gap-2"><MapPinIcon size={18} className="shrink-0 text-brand-600" />{other.filters.areas.map((a) => areaLabel(a, lang)).join(', ')}</div>
+            {other.moveIn && <div className="flex items-center gap-2"><CalendarIcon size={18} className="shrink-0 text-brand-600" />{monthLabel(other.moveIn, locale)}</div>}
           </div>
         </Section>
 
-        {hasPersonalityAnswers(other) && (
-          <Section title={t('vibe.title')}>
-            <PersonalityView profile={other} />
+        {hasConditions(conditions) && (
+          <Section title={t('card.conditionsTitle')}>
+            <ConditionSubsections required={conditions.required} excluded={conditions.excluded} withIcons />
           </Section>
         )}
       </div>

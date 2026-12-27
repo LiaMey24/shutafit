@@ -89,10 +89,10 @@ describe('Where the habits appear', () => {
     expect(source.match(/<HabitScale /g)?.length).toBe(1);
     expect(source).not.toContain("t('detail.compare')");
     const breakdown = source.indexOf("t('detail.breakdown')");
-    const logistics = source.indexOf("t('detail.logistics')");
+    const housing = source.indexOf("t('profile.housing')");
     const scale = source.indexOf('<HabitScale ');
     expect(scale).toBeGreaterThan(breakdown);
-    expect(scale).toBeLessThan(logistics);
+    expect(scale).toBeLessThan(housing);
     expect(source).toContain("t('habitScale.scoreNote')"); // does not imply the habits explain the whole percentage
   });
   it('My Profile uses the same component, read-only, with no per-habit text rows', () => {

@@ -1,4 +1,4 @@
-import { HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, WEEKENDS, scaleValue } from '../data/questions';
+import { HABIT_QUESTIONS, HOBBIES, scaleValue } from '../data/questions';
 import { habitLevel, habitTopic, optionLabels } from '../i18n/labels';
 import { translate, type Lang } from '../i18n';
 import type { Profile } from '../types';
@@ -31,16 +31,6 @@ export function buildInsights(me: Profile, other: Profile, lang: Lang = 'he'): I
 
   const hobbies = common(me.personality.hobbies, other.personality.hobbies);
   if (hobbies.length) shared.push(translate(lang, 'insights.hobbies', { list: optionLabels(lang, HOBBIES, hobbies) }));
-
-  const shows = common(me.personality.shows, other.personality.shows);
-  if (shows.includes('none')) shared.push(translate(lang, 'insights.noTv'));
-  else if (shows.length && !shows.includes('any')) shared.push(translate(lang, 'insights.shows', { list: optionLabels(lang, SHOWS, shows) }));
-
-  const music = common(me.personality.music, other.personality.music);
-  if (music.length) shared.push(translate(lang, 'insights.music', { list: optionLabels(lang, MUSIC, music) }));
-
-  const weekend = me.personality.weekend.filter((w) => other.personality.weekend.includes(w));
-  if (weekend.length) shared.push(translate(lang, 'insights.weekend', { list: optionLabels(lang, WEEKENDS, weekend) }));
 
   for (const q of HABIT_QUESTIONS) {
     const a = scaleValue(me, q.key);
