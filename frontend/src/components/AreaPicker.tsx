@@ -1,10 +1,12 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { MAX_AREA_LENGTH, areaLabel, searchAreas, toAreaId } from '../data/areas';
 
 /** Free typing with suggestions of cities and neighborhoods; the picked areas show as removable chips. */
 export default function AreaPicker({ label, value, onChange }: { label: string; value: string[]; onChange: (v: string[]) => void }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(-1);
+  const [status, setStatus] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
 
   const typed = toAreaId(query);
@@ -14,8 +16,16 @@ export default function AreaPicker({ label, value, onChange }: { label: string; 
 
   function add(id: string) {
     if (!value.includes(id)) onChange([...value, id]);
+    setStatus(`נוסף: ${areaLabel(id)}`);
     setQuery('');
     setActive(-1);
+  }
+
+  function remove(id: string) {
+    onChange(value.filter((x) => x !== id));
+    setStatus(`הוסר: ${areaLabel(id)}`);
+    // The chip that had the focus is gone.
+    inputRef.current?.focus();
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -35,13 +45,14 @@ export default function AreaPicker({ label, value, onChange }: { label: string; 
 
   return (
     <div className="space-y-3">
+      <span role="status" className="sr-only">{status}</span>
       {value.length > 0 && (
         <div role="group" aria-label={label} className="flex flex-wrap gap-2">
           {value.map((id) => (
             <button
               key={id}
               type="button"
-              onClick={() => onChange(value.filter((x) => x !== id))}
+              onClick={() => remove(id)}
               aria-label={`הסרת ${areaLabel(id)}`}
               className="rounded-full border border-brand-500 bg-brand-500 px-3.5 py-1.5 text-sm text-white transition"
             >
@@ -53,6 +64,7 @@ export default function AreaPicker({ label, value, onChange }: { label: string; 
 
       <div className="space-y-1">
         <input
+          ref={inputRef}
           role="combobox"
           aria-label="חיפוש עיר או שכונה"
           aria-expanded={options.length > 0}

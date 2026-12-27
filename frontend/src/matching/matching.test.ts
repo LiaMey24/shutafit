@@ -1,4 +1,5 @@
-import { searchAreas, toAreaId } from '../data/areas';
+import { areaLabel, searchAreas, toAreaId } from '../data/areas';
+import { AREAS } from '../data/questions';
 import { describe, expect, it, vi } from 'vitest';
 
 // The store persists to localStorage, which the node test environment lacks.
@@ -223,5 +224,11 @@ describe('neighborhoods and typed areas', () => {
     expect(searchAreas('פלור', []).map((a) => a.id)).toEqual(['tlv:פלורנטין']);
     expect(searchAreas('פלור', ['tlv:פלורנטין'])).toEqual([]);
     expect(searchAreas('', [])).toEqual([]);
+    expect(searchAreas('תל אביב-יפו', []).map((a) => a.id)).toEqual(['tlv:יפו']);
+    expect(toAreaId("שכונה ב', באר שבע")).toBe('beersheva:שכונה ב׳');
+  });
+
+  it('knows every city of the filter sheet by the same id and name', () => {
+    for (const a of AREAS) expect(areaLabel(a.id)).toBe(a.label);
   });
 });

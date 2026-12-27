@@ -2,6 +2,7 @@ import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import { forwardRef, useImperativeHandle, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useMotionOff } from '../a11y/useA11y';
+import { areaLabel } from '../data/areas';
 import { buildInsights } from '../matching/insights';
 import type { Profile, SwipeDir } from '../types';
 import { Hero, InsightsView, ScoreRing } from './ui';
@@ -87,5 +88,4 @@ const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard({ me, pr
   );
 });
 
-export default SwipeCard;import { areaLabel } from '../data/areas';
-
+export default SwipeCard;

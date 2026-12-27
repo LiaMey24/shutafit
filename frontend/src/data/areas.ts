@@ -47,7 +47,8 @@ export const areaLabel = (id: string) => LABELS.get(id) ?? id;
 
 export const MAX_AREA_LENGTH = 30;
 
-const clean = (text: string) => text.replace(/:/g, ' ').replace(/\s+/g, ' ').trim();
+/** Typed text in the spelling of the list: one space between words, and a Hebrew geresh. ":" is kept for ids. */
+const clean = (text: string) => text.replace(/:/g, ' ').replace(/['’`]/g, '׳').replace(/\s+/g, ' ').trim();
 
 /** The id for typed text: the listed area with that name, otherwise the text itself. */
 export function toAreaId(text: string): string {
@@ -57,7 +58,7 @@ export function toAreaId(text: string): string {
 
 /** Listed areas whose name contains every typed word; cities come before neighborhoods. */
 export function searchAreas(query: string, selected: string[], limit = 8): AreaOption[] {
-  const words = clean(query).split(' ').filter(Boolean);
+  const words = clean(query).split(/[\s,/־–-]+/).filter(Boolean);
   if (!words.length) return [];
   return ALL_AREAS.filter((a) => !selected.includes(a.id) && words.every((w) => a.label.includes(w)))
     .sort((a, b) => Number(a.id.includes(':')) - Number(b.id.includes(':')))
