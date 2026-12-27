@@ -4,14 +4,12 @@ import { en } from './en';
 import { he, type MessageKey, type Messages } from './he';
 
 export type Lang = 'he' | 'en';
-export type Dir = 'rtl' | 'ltr';
 export type { MessageKey };
 
 export const LANGS: readonly Lang[] = ['he', 'en'];
 export const LANG_STORAGE_KEY = 'shutafit-lang';
 const DICTS: Record<Lang, Messages> = { he, en };
 
-export const dirOf = (lang: Lang): Dir => (lang === 'he' ? 'rtl' : 'ltr');
 export const localeOf = (lang: Lang): string => (lang === 'he' ? 'he-IL' : 'en-IL');
 
 /** Base names of plural groups: a group `x` has the keys `xOne`, optionally `xTwo`, and `xOther`. */
@@ -58,14 +56,6 @@ function initialLang(): Lang {
   return 'he'; // the product is Hebrew-first
 }
 
-/** Sets <html lang dir> and the meta description language so CSS (rtl:/ltr: variants) and screen readers follow. */
-export function applyLang(lang: Lang) {
-  if (typeof document === 'undefined') return;
-  const html = document.documentElement;
-  html.lang = lang;
-  html.dir = dirOf(lang);
-}
-
 interface LangState {
   lang: Lang;
   setLang: (lang: Lang) => void;
@@ -80,17 +70,14 @@ export const useLang = create<LangState>((set) => ({
     } catch {
       /* ignore */
     }
-    applyLang(lang);
     set({ lang });
   },
 }));
 
-applyLang(useLang.getState().lang);
-
-/** Hook for components: `const { t, lang, dir, locale } = useT();` */
+/** Hook for components: `const { t, lang, locale } = useT();` */
 export function useT() {
   const lang = useLang((s) => s.lang);
   const t = useCallback((key: MessageKey, params?: Record<string, string | number>) => translate(lang, key, params), [lang]);
   const tp = useCallback((base: PluralBase, n: number, params?: Record<string, string | number>) => translatePlural(lang, base, n, params), [lang]);
-  return { t, tp, lang, dir: dirOf(lang), locale: localeOf(lang) };
+  return { t, tp, lang, locale: localeOf(lang) };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { en } from './en';
 import { he } from './he';
-import { dirOf, translate, translatePlural } from './index';
+import { translate, translatePlural } from './index';
 
 function keys(o: object, prefix = ''): string[] {
   return Object.entries(o).flatMap(([k, v]) => (typeof v === 'string' ? [prefix + k] : keys(v as object, `${prefix}${k}.`)));
@@ -37,10 +37,5 @@ describe('i18n', () => {
     expect(translatePlural('en', 'chat.gapsBanner', 3)).toBe('Worth aligning expectations on 3 topics');
     expect(translatePlural('en', 'profile.swipes', 1)).toBe('1 swipe');
     expect(translatePlural('en', 'profile.swipes', 0)).toBe('0 swipes');
-  });
-
-  it('maps language to direction', () => {
-    expect(dirOf('he')).toBe('rtl');
-    expect(dirOf('en')).toBe('ltr');
   });
 });

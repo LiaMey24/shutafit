@@ -13,7 +13,6 @@
           var l = localStorage.getItem('shutafit-lang');
           if (l !== 'en' && l !== 'he') l = 'he';
           document.documentElement.lang = l;
-          document.documentElement.dir = l === 'en' ? 'ltr' : 'rtl';
         } catch (e) {}
       })();
     </script>
