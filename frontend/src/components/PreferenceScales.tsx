@@ -8,7 +8,7 @@ export const PREFERENCE_LABEL: Record<PreferenceId, MessageKey> = {
   smoking: 'conditionNames.smoking',
   pets: 'conditionNames.pets',
   shabbat: 'conditionNames.shabbat',
-  kosher: 'conditionNames.kosher',
+  kosher: 'preferences.kosherKitchen',
   hosting: 'conditionNames.hosting',
   vegetarianKitchen: 'preferences.vegetarianKitchen',
   veganKitchen: 'preferences.veganKitchen',

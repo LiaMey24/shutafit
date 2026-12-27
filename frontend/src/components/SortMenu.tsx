@@ -20,6 +20,7 @@ export default function SortMenu<T extends string>({
   value,
   onChange,
   compact = false,
+  small = false,
 }: {
   label: string;
   options: SortOption<T>[];
@@ -27,6 +28,8 @@ export default function SortMenu<T extends string>({
   onChange: (v: T) => void;
   /** Settings-row style: only the current value and a chevron (the row supplies the label); the menu opens toward the start edge of the button. */
   compact?: boolean;
+  /** A smaller button that sits in a screen's top bar, the height of the round theme button. */
+  small?: boolean;
 }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
@@ -72,7 +75,7 @@ export default function SortMenu<T extends string>({
         aria-expanded={open}
         aria-label={`${label}: ${current.label}`}
         onClick={() => setOpen((o) => !o)}
-        className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-3 text-sm text-slate-800 ${compact ? 'border-brand-200 bg-brand-50' : 'border-slate-300 bg-white shadow-sm'}`}
+        className={`flex items-center border text-slate-800 ${small ? 'min-h-[40px] gap-1 rounded-full px-2.5 text-xs' : 'min-h-[44px] gap-2 rounded-xl px-3 text-sm'} ${compact ? 'border-brand-200 bg-brand-50' : 'border-slate-300 bg-white shadow-sm'}`}
       >
         {!compact && <SortIcon size={18} className="shrink-0 text-brand-600" />}
         {!compact && <span className="text-xs text-slate-600">{label}</span>}

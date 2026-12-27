@@ -1,8 +1,7 @@
 import { HABIT_QUESTIONS } from '../data/questions';
 import type { HabitKey, Profile } from '../types';
-import { passesDealBreakers } from './preferences';
+import { matchPercent, passesDealBreakers } from './preferences';
 import { buildInsights } from './insights';
-import { livingScore } from './score';
 import type { Lang } from '../i18n';
 import { habitLevel, habitTopic, reasonLabels } from '../i18n/labels';
 
@@ -33,7 +32,7 @@ export function groupCompatibility(members: Profile[], lang: Lang = 'he'): Group
     members.slice(i + 1).map((b) => ({
       a,
       b,
-      score: livingScore(a, b),
+      score: matchPercent(a, b),
       gapTopics: buildInsights(a, b, lang).gaps.map((g) => g.topic),
       clashes: reasonLabels(lang, passesDealBreakers(a, b).reasons),
     })),

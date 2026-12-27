@@ -9,11 +9,11 @@ import { areaLabel } from '../data/areas';
 import { HABIT_QUESTIONS } from '../data/questions';
 import { useT, type MessageKey } from '../i18n';
 import { languageLabel, reasonLabels } from '../i18n/labels';
-import { passesDealBreakers } from '../matching/preferences';
+import { matchPercent, passesDealBreakers } from '../matching/preferences';
 import { cardConditions, cardLifestyle, categoryScores, type CategoryKey } from '../matching/cardData';
 import { monthLabel } from '../data/moveIn';
 import { buildInsights } from '../matching/insights';
-import { SHOW_PERSONALITY_SCORE, livingScore, personalityCompat } from '../matching/score';
+import { SHOW_PERSONALITY_SCORE, personalityCompat } from '../matching/score';
 import { getProfile, useApp } from '../store/useApp';
 import type { SwipeDir } from '../types';
 import { ArrowIcon, CalendarIcon, CloseIcon, LikeIcon, MapPinIcon, MessageIcon, WalletIcon } from '../components/icons';
@@ -50,7 +50,7 @@ export default function CandidateDetail() {
 
   // The one score on this screen is LIVING compatibility (the living habits). The separate personality percentage stays hidden
   // (SHOW_PERSONALITY_SCORE) until the team agrees on the minimum number of comparable answers.
-  const living = livingScore(me, other);
+  const living = matchPercent(me, other);
   const personalityMatch = SHOW_PERSONALITY_SCORE ? personalityCompat(me.personality, other.personality) : null;
   const insights = buildInsights(me, other, lang);
   const categories = categoryScores(me, other);

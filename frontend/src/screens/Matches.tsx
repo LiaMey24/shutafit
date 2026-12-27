@@ -7,7 +7,7 @@ import ConfirmUnmatch from '../components/ConfirmUnmatch';
 import OptionsMenu from '../components/OptionsMenu';
 import { useT } from '../i18n';
 import { filterMatches, isNewMatch, matchDateLabel, sortMatches, type MatchFilter, type MatchSort, type MatchRow } from '../matching/matchList';
-import { livingScore } from '../matching/score';
+import { matchPercent } from '../matching/preferences';
 import FilterSheet from '../components/FilterSheet';
 import SearchBar from '../components/SearchBar';
 import SortMenu, { type SortOption } from '../components/SortMenu';
@@ -52,7 +52,7 @@ export default function Matches() {
 
   const rows: MatchRow[] = matches.flatMap((match) => {
     const p = getProfile(match.profileId);
-    return p ? [{ match, score: livingScore(me, p), messages: messages[p.id] ?? [], name: p.name }] : [];
+    return p ? [{ match, score: matchPercent(me, p), messages: messages[p.id] ?? [], name: p.name }] : [];
   });
   const now = Date.now();
   const visible = sortMatches(filterMatches(rows, filter, now), sort, locale).filter((r) => matchesSearch(getProfile(r.match.profileId)!, filters));

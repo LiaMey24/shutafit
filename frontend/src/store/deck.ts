@@ -1,5 +1,4 @@
-import { passesDealBreakers, preferNotCount, PREFER_NOT_RANK_PENALTY } from '../matching/preferences';
-import { livingScore } from '../matching/score';
+import { matchPercent, passesDealBreakers } from '../matching/preferences';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
 /** Pure helpers for the swipe deck, real-user matching and chat merging (no I/O). */
@@ -21,14 +20,12 @@ export function mergePool(demo: Profile[], real: Profile[], myUid: string | null
   return out;
 }
 
-/** Deal-breakers -> remove already swiped -> best score first, with "prefer not" clashes moved down. */
+/** Deal-breakers -> remove already swiped -> best match percentage first. */
 export function buildDeckFrom(pool: Profile[], me: Profile, swipes: Record<string, SwipeDir>): Candidate[] {
   return pool
     .filter((p) => !swipes[p.id] && passesDealBreakers(me, p).ok)
-    .map((profile) => ({ profile, score: livingScore(me, profile) }))
-    .map((c) => ({ ...c, rank: c.score - PREFER_NOT_RANK_PENALTY * preferNotCount(me, c.profile) }))
-    .sort((a, b) => b.rank - a.rank)
-    .map(({ profile, score }) => ({ profile, score }));
+    .map((profile) => ({ profile, score: matchPercent(me, profile) }))
+    .sort((a, b) => b.score - a.score);
 }
 
 /** A like on a real user is mutual when they already liked me. */
