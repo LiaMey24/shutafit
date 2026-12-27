@@ -87,10 +87,6 @@ export default function Landing() {
           </>
         )}
       </div>
-
-      <footer className="mt-3 flex flex-wrap items-center justify-center gap-x-4 text-xs text-[#5b4d73] dark:text-[#c9bfdc]">
-        <Link to="/accessibility" className="flex min-h-[44px] items-center underline">{t('settings.accessibility')}</Link>
-      </footer>
     </div>
   );
 }
