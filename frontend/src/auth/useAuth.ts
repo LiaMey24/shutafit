@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { auth, cloudConfigured } from '../lib/neon';
 import { cloudUser, loadCloudState, pushProfile, registerLogin, setCloudUser } from '../store/cloud';
-import { closeOutbox, configureOutbox, flush, hasUnsaved, openOutbox, outboxOfOther, writeCount } from '../store/outbox';
+import { clearOutbox, closeOutbox, configureOutbox, flush, hasUnsaved, openOutbox, outboxOfOther, writeCount } from '../store/outbox';
 import { useApp } from '../store/useApp';
 import { translate, type Lang, type MessageKey } from '../i18n';
 
@@ -100,15 +100,19 @@ configureOutbox({
 export function resetLocal() {
   session++;
   stale = false;
+  clearOutbox();
   useApp.getState().reset();
 }
 
-async function enter(set: (p: Partial<AuthState>) => void, u: AuthUser) {
+/** `resumed`: the browser was already logged in, nobody typed a password now. */
+async function enter(set: (p: Partial<AuthState>) => void, u: AuthUser, resumed = false) {
   // The unsaved changes, and so the local data, are another account's: never show or upload them here.
   if (outboxOfOther(u.id)) {
     closeOutbox();
     resetLocal();
   }
+  // A session can end without a logout, also with nothing unsaved: never show or upload the previous person's data.
+  useApp.getState().claim(u.id, resumed);
   const mine = ++session;
   stale = false;
   openOutbox(u.id);
@@ -138,7 +142,7 @@ export const useAuth = create<AuthState>()((set) => ({
     if (!cloudConfigured) return;
     try {
       const u = await currentUser();
-      if (u) await enter(set, u);
+      if (u) await enter(set, u, true);
       else set({ status: 'out', user: null });
     } catch {
       set({ status: 'out', user: null });

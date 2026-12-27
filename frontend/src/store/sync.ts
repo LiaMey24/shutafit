@@ -16,7 +16,7 @@ export async function refreshSocial() {
   inFlight = true;
   try {
     const social = await loadSocial(uid);
-    if (cloudUser() !== uid) return;
+    if (cloudUser() !== uid) return; // logged out, or another account, while loading
     useApp.getState().applySocial(social);
     // Pick up messages from matched real users (open chats poll faster on their own).
     await Promise.all(useApp.getState().matches.map((m) => refreshChat(m.profileId)));

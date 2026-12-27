@@ -10,7 +10,7 @@ import { translate, type Lang, type MessageKey } from '../i18n';
 import { matchScore } from '../matching/score';
 import { cloudUser, pushMatch, pushMessage, pushProfile, pushProfileChecked, pushSwipe, setProfileSource, type CloudState } from './cloud';
 import { buildDeckFrom, isMutualLike, mergeMatches, mergeMessages, mergePool, missingMatches, type Candidate } from './deck';
-import { clearOutbox, configureOutbox } from './outbox';
+import { configureOutbox, hasUnsavedOf } from './outbox';
 import { lastWriteOk, safeStorage } from './safeStorage';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
@@ -22,6 +22,8 @@ const STORAGE_KEY = 'shutafit-v1';
 const today = () => new Date().toISOString().slice(0, 10);
 
 interface AppState {
+  /** Auth user id of the account this local data belongs to (null: offline mode, or saved before this field existed). */
+  owner: string | null;
   me: Profile | null;
   swipes: Record<string, SwipeDir>;
   matches: Match[];
@@ -49,6 +51,12 @@ interface AppState {
   languagesDirty: boolean;
   languagesAware: boolean;
 
+  /**
+   * Called at login, before the sync: clears local data that belongs to another account. Data without an owner is
+   * kept only for a session that was already open (`resumed`), or when this account has unsaved changes; otherwise,
+   * after typing a password, it could be anyone's. Never touches the unsaved writes (see outbox.ts).
+   */
+  claim: (userId: string, resumed: boolean) => void;
   /** Replaces local state with what the database holds for the logged-in user. */
   hydrate: (c: CloudState) => void;
   /** Applies a periodic refresh: other users, who liked me, matches (also creates missing matches). */
@@ -116,6 +124,7 @@ function saveLocally(set: (p: Partial<AppState>) => void, get: () => AppState, p
 export const useApp = create<AppState>()(
   persist(
     (set, get) => ({
+      owner: null,
       me: null,
       swipes: {},
       matches: [],
@@ -129,6 +138,14 @@ export const useApp = create<AppState>()(
       unmatched: [],
       languagesDirty: false,
       languagesAware: false,
+
+      claim: (userId, resumed) => {
+        const { owner, reset } = get();
+        if (owner === userId) return;
+        // Data without an owner is this account's when it still has unsaved changes: clearing it would lose them.
+        if (owner || (!resumed && !hasUnsavedOf(userId))) reset();
+        set({ owner: userId });
+      },
 
       hydrate: (c) => {
         const { unmatched, me: local, languagesDirty, languagesAware } = get();
@@ -264,10 +281,8 @@ export const useApp = create<AppState>()(
 
       setPremium: (v) => set({ premium: v }),
 
-      reset: () => {
-        clearOutbox();
-        set({ me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false });
-      },
+      reset: () =>
+        set({ owner: null, me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false }),
     }),
     { name: STORAGE_KEY, storage: createJSONStorage(() => safeStorage(localStorage)), version: 1, migrate: migrateAnswers },
   ),
@@ -275,8 +290,13 @@ export const useApp = create<AppState>()(
 
 /** The state in the shared storage: another tab may have saved it after this one was loaded. */
 const storedState = () => (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as { state?: Partial<AppState> } | null)?.state;
+/** The stored profile, only when it belongs to the same account as the data in this tab. */
+const storedProfile = () => {
+  const saved = storedState();
+  return (saved?.owner ?? null) === useApp.getState().owner ? saved?.me : null;
+};
 setProfileSource(
-  () => useApp.getState().me ?? storedState()?.me ?? null,
+  () => useApp.getState().me ?? storedProfile() ?? null,
   (languages) => {
     const { me, languagesDirty } = useApp.getState();
     if (languagesDirty && sameLanguages(me?.languages, languages)) useApp.setState({ languagesDirty: false });
