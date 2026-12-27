@@ -244,7 +244,7 @@ export const he = {
     vegan: 'טבעוני/ת',
   },
   preferences: {
-    kosherKitchen: 'מטבח כשר',
+    kosherKitchen: 'שמירת כשרות',
     vegetarianKitchen: 'מטבח צמחוני',
     veganKitchen: 'מטבח טבעוני',
     level1: 'לא מתאים לי',
@@ -692,7 +692,7 @@ export const he = {
     upTo: 'עד',
     noSmokers: 'בלי מעשנים',
     noPets: 'בלי חיות מחמד',
-    kosherKitchen: 'מטבח כשר',
+    kosherKitchen: 'שמירת כשרות',
     shabbat: 'שמירת שבת',
     noOtherDealBreakers: 'אין תנאי סף נוספים',
     habitsPersonality: 'הרגלי מגורים',
