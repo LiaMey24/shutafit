@@ -9,6 +9,7 @@ const TITLE: Record<HabitKey, MessageKey> = {
   noise: 'habitScale.noise',
   sleep: 'habitScale.sleep',
   guests: 'habitScale.guests',
+  partner: 'habitScale.partner',
   presence: 'habitScale.presence',
 };
 

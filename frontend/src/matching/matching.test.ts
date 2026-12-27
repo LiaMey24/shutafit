@@ -11,6 +11,9 @@ import { passesHardFilters } from './hardFilters';
 import { buildInsights } from './insights';
 import { pickShows, toShows } from '../data/questions';
 import { jaccard, matchScore, showsSimilarity } from './score';
+import { HABIT_QUESTIONS } from '../data/questions';
+import { SEED_PROFILES } from '../data/seedProfiles';
+import { groupCompatibility } from './group';
 import { monthKey } from '../data/moveIn';
 import { EMPTY_FILTERS, activeFilterCount, cycleArea, matchesSearch, resetSection, toggleTrait, type SearchFilters } from './searchFilters';
 import { filterMatches, sortMatches, type MatchRow } from './matchList';
@@ -90,11 +93,35 @@ describe('match score', () => {
   });
 
   it('drops when habits are opposite', () => {
-    const a = makeProfile({ habits: { cleanliness: 1, sleep: 1, presence: 1, guests: 1, noise: 1 } });
-    const b = makeProfile({ habits: { cleanliness: 5, sleep: 5, presence: 5, guests: 5, noise: 5 } });
+    const a = makeProfile({ habits: { cleanliness: 1, sleep: 1, presence: 1, guests: 1, partner: 1, noise: 1 } });
+    const b = makeProfile({ habits: { cleanliness: 5, sleep: 5, presence: 5, guests: 5, partner: 5, noise: 5 } });
     const s = matchScore(a, b);
     expect(s.habits).toBe(0);
     expect(s.total).toBe(40); // personality identical → only the 40% personality share remains
+  });
+
+  it('scores friends and partner visits separately, and skips a missing partner answer', () => {
+    const base = { ...makeProfile().habits, guests: 1, partner: 1 };
+    const quiet = makeProfile({ habits: base });
+    expect(matchScore(quiet, makeProfile({ habits: { ...base, partner: 5 } })).habits).toBe(90);
+    expect(matchScore(quiet, makeProfile({ habits: { ...base, guests: 5 } })).habits).toBe(90);
+    const old = makeProfile({ habits: { ...base, partner: undefined } });
+    const other = makeProfile({ habits: { ...base, partner: 5 } });
+    expect(matchScore(old, other).total).toBe(100);
+    const { shared, gaps } = buildInsights(old, other);
+    expect(gaps).toEqual([]);
+    expect(shared.some((s) => s.startsWith('ביקורי'))).toBe(false);
+  });
+
+  it('every demo profile answers every habit', () => {
+    for (const s of SEED_PROFILES) for (const q of HABIT_QUESTIONS) expect(q.options[(s.habits[q.key] ?? 0) - 1], `${s.id} ${q.key}`).toBeDefined();
+  });
+
+  it('the house profile averages only the members who answered', () => {
+    const old = makeProfile({ id: 'a' });
+    const withPartner = makeProfile({ id: 'b', habits: { ...makeProfile().habits, partner: 5 } });
+    expect(groupCompatibility([old, withPartner]).house.find((h) => h.key === 'partner')?.level).toBe('כמעט כל יום');
+    expect(groupCompatibility([old]).house.some((h) => h.key === 'partner')).toBe(false);
   });
 
   it('jaccard is neutral when a list is empty', () => {

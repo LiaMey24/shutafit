@@ -21,7 +21,7 @@ export interface Insights {
 
 const scaleQuestions = [...HABIT_QUESTIONS, SOCIAL_QUESTION];
 
-function valueOf(p: Profile, key: string): number {
+function valueOf(p: Profile, key: string): number | undefined {
   return key === 'socialBattery' ? p.personality.socialBattery : p.habits[key as keyof Profile['habits']];
 }
 
@@ -51,6 +51,7 @@ export function buildInsights(me: Profile, other: Profile, lang: Lang = 'he'): I
   for (const q of scaleQuestions) {
     const a = valueOf(me, q.key);
     const b = valueOf(other, q.key);
+    if (!a || !b) continue; // not answered by one side (older profiles have no partner answer)
     const size = Math.abs(a - b);
     if (size === 0) {
       shared.push(translate(lang, 'insights.both', { topic: habitTopic(lang, q.key), level: habitLevel(lang, q.key, a) }));

@@ -60,7 +60,8 @@ const EN_HABITS: Record<string, { topic: string; levels: string[] }> = {
   cleanliness: { topic: 'Cleanliness and order', levels: ['Goes with the flow', 'Relaxed', 'Average', 'Tidy', 'Spotless'] },
   sleep: { topic: 'Sleep hours', levels: ['Early bird', 'Fairly early', 'In between', 'Fairly late', 'Night owl'] },
   presence: { topic: 'Time at home', levels: ['Hardly home', 'Mostly evenings', 'Half and half', 'Home a lot', 'Works from home'] },
-  guests: { topic: 'Hosting', levels: ['Quiet refuge', 'Rare guests', 'Guests now and then', 'Frequent guests', 'Train station'] },
+  guests: { topic: 'Friends visiting', levels: ['Quiet refuge', 'Rare guests', 'Guests now and then', 'Frequent guests', 'Train station'] },
+  partner: { topic: 'Partner visiting', levels: ['Almost never', 'Rarely', 'Now and then', 'Often', 'Almost every day'] },
   noise: { topic: 'Noise at home', levels: ['Total silence', 'Quiet', 'Moderate', 'Background music', 'Loud and cheerful'] },
   socialBattery: { topic: 'Social energy', levels: ['Recharging alone', 'Mostly alone', 'Balanced', 'Enjoys company', 'Living-room animal'] },
 };
@@ -127,8 +128,12 @@ const EN_QUESTIONS: Record<string, { question: string; options: string[] }> = {
     options: ['Hardly at all', 'Only in the evening', 'Half the day', 'Most of the day', 'All day, for example working from home'],
   },
   guests: {
-    question: 'How often do friends or a partner come over to your place?',
+    question: 'How often do friends come over to your place?',
     options: ['Almost never', 'Every two weeks', 'Once a week', '2–3 times a week', 'The house is always full'],
+  },
+  partner: {
+    question: 'How often does your partner come over to your place?',
+    options: ["Almost never, or I don't have a partner", 'Every two weeks', 'Once a week', '2–3 times a week', 'Almost every day'],
   },
   noise: {
     question: 'What does your room sound like on an ordinary evening?',

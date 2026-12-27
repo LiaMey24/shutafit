@@ -53,6 +53,7 @@ export function toRow(p: Profile): Row {
     sleep: p.habits.sleep,
     presence: p.habits.presence,
     guests: p.habits.guests,
+    partner: p.habits.partner ?? null, // column added by 010_partner_habit.sql
     noise: p.habits.noise,
     social_battery: p.personality.socialBattery,
     weekend: p.personality.weekend,
@@ -94,6 +95,7 @@ export function fromRow(r: Row, id = 'me'): Profile {
       sleep: r.sleep as number,
       presence: r.presence as number,
       guests: r.guests as number,
+      partner: (r.partner as number | null) ?? undefined,
       noise: r.noise as number,
     },
     personality: {

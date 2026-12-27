@@ -7,7 +7,7 @@ import { BadRequest, handle, text } from './http.js';
 export const PROFILE_COLUMNS = [
   'name', 'age', 'occupation', 'bio', 'photo', 'max_budget', 'areas', 'smokes', 'ok_with_smoker', 'has_pet',
   'ok_with_pet', 'pet_attitude', 'pet_types', 'pet_details', 'keeps_kosher', 'kosher_is_deal_breaker', 'keeps_shabbat', 'shabbat_is_deal_breaker',
-  'cleanliness', 'sleep', 'presence', 'guests', 'noise', 'social_battery', 'weekend', 'hobbies', 'shows', 'music',
+  'cleanliness', 'sleep', 'presence', 'guests', 'partner', 'noise', 'social_battery', 'weekend', 'hobbies', 'shows', 'music',
   'languages',
 ] as const;
 

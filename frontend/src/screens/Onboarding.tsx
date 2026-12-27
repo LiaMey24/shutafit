@@ -16,6 +16,7 @@ import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
 import { WarningIcon } from '../components/icons';
 import { emptyProfile } from '../data/newProfile';
+import { HABIT_QUESTIONS } from '../data/questions';
 import { HabitFields, HousingFields, PracticeFields } from '../components/ProfileFields';
 
 const STEP_COUNT = 4;
@@ -68,7 +69,7 @@ export default function Onboarding() {
     d.name.trim().length > 0 && isValidAge(d.age),
     d.filters.areas.length > 0,
     true,
-    Object.values(d.habits).every((v) => v > 0) && personalityComplete(d),
+    HABIT_QUESTIONS.every((q) => (d.habits[q.key] ?? 0) > 0) && personalityComplete(d),
   ][step];
 
   async function finish() {

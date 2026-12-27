@@ -25,8 +25,8 @@ async function join(browser: Browser, name: string): Promise<Page> {
   await next.click();
   await next.click(); // step 3: own practices and conditions keep their defaults
   const groups = page.getByRole('radiogroup');
-  await expect(groups).toHaveCount(6); // five habits and the social battery
-  for (let i = 0; i < 6; i++) await groups.nth(i).getByRole('radio').nth(2).click();
+  await expect(groups).toHaveCount(7); // six habits and the social battery
+  for (let i = 0; i < 7; i++) await groups.nth(i).getByRole('radio').nth(2).click();
   await page.getByRole('button', { name: 'נוסע/ת לטייל' }).click();
   await page.getByRole('button', { name: /גיימינג/ }).click();
   await page.getByRole('button', { name: 'סיום והתחלת הגילוי' }).click();
