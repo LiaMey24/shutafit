@@ -48,7 +48,7 @@ Routing uses `HashRouter` (`src/App.tsx`). Routes other than `/onboarding` and `
 - Neon project `round-king-23647417` (owned by Lia's account; the team's database). Branches `dev` (Railway `dev` environment and local work) and `production` (Railway `production` only). Auth = Neon Auth, email+password, enabled on both branches. Each new site origin must be added with `neonctl neon-auth domain add <url> --project-id round-king-23647417 --branch <branch>`. (PR #13 was first built against a separate project, `snowy-frost-45468642`; that one is not used by the team setup.)
 - `public.schema_migrations` records which files of `backend/db/migrations/` are applied on each branch. 000–003 were already in effect on `round-king` before the runner existed, so they were registered there as applied (000's `grant authenticated to current_user` would fail there anyway: Neon's Data API created that role and already gave `neondb_owner` SET on it, without the ADMIN option needed to grant it again). The runner only applies newer files.
 - The browser logs in with Neon Auth and sends the JWT to the backend (`backend/src/routes.ts`). The backend verifies it and runs every query as the `authenticated` role (`backend/src/db.ts`), so **Row Level Security** decides access. No DB password ever goes to the browser or git.
-- Schema changes: add a new file in `backend/db/migrations/` (never edit an applied one), with RLS, policies and GRANTs. It is applied before each backend deploy.
+- Schema changes: add a new file in `backend/db/migrations/` (never edit an applied one), with RLS, policies and GRANTs. Neon's default privileges give `authenticated` select/insert/update/delete on every new table, and the Data API exposes the tables directly, so a new table needs `revoke all ... from authenticated` before its GRANTs. It is applied before each backend deploy.
 - Demo profiles live in both `frontend/src/data/seedProfiles.ts` and the database; a new one also needs a migration.
 - Frontend code: `src/lib/neon.ts` (auth client), `src/lib/api.ts` (backend calls), `src/store/cloud.ts` (row mapping, ordered writes). With no `.env.local` the app runs offline without login.
 
@@ -78,7 +78,7 @@ The app targets Israeli Standard IS 5568 part 1 (WCAG 2.0 AA, aiming for 2.1 AA)
 
 Link/button highlighting draws a solid black frame and bold text, and turns text links black and underlined. Buttons with a colored fill keep their text color for contrast, and the frame turns white in high-contrast mode.
 
-The legally required accessibility statement is `src/screens/AccessibilityStatement.tsx` at `/accessibility`. Its contact details are `[להשלמה]` placeholders the team must fill in, and its update date must change when the statement changes. When adding UI, keep to these rules:
+The legally required accessibility statement is `src/screens/AccessibilityStatement.tsx` at `/accessibility`. Its only contact detail is an email address (the team chose not to list a coordinator or phone number), and its update date must change when the statement changes. When adding UI, keep to these rules:
 - real buttons and links, with Hebrew `aria-label`s on icon-only controls
 - alt text on images
 - radiogroup semantics for option pickers
@@ -90,9 +90,19 @@ The legally required accessibility statement is `src/screens/AccessibilityStatem
 
 Done (phase 1): onboarding, hard filters, score, shared/friction insights, swipe deck, profile detail, mutual match (full-screen mint "MATCH!" screen), chat, a global Home button, and the simulated freemium limit of 10 swipes a day.
 
-Phase 2, planned and not built: roommate groups and a "house profile" (group compatibility = pairwise scores of all members; a house profile = members' habits averaged, so a candidate gets one score against it). Per the spec, auto-generated ice-breaker sentences, advanced pet profiles, and verification are out of scope.
+Roommate groups are built (see "Roommate groups"). Still phase 2: scoring a single candidate against a group's house profile, for existing apartments. Per the spec, auto-generated ice-breaker sentences, advanced pet profiles (beyond the kind of pet and a short note), and verification are out of scope.
 
 UI text is Hebrew, using slash forms for gender (`מחפש/ת`). Keep new strings consistent with that.
+
+## Roommate groups
+
+- Built from my mutual matches. A real person is only `invited` and must accept; demo profiles join at once. At most 5 members, invited included. Only accepted members read or post in the group chat or invite (their own matches). A group with no real member left is deleted.
+- The database enforces all of this (`backend/db/migrations/004_groups.sql`: RLS, column grants, triggers; `007_group_grants.sql` takes away the extra rights Neon grants by default); `backend/src/groups.ts` is the API. The backend's pre-deploy step applies both.
+- Frontend: `src/store/useGroups.ts` (server state, not persisted, polled), `src/screens/Groups.tsx` and `GroupDetail.tsx`, `src/matching/group.ts` (pairwise scores, deal-breaker clashes, averaged house profile). Offline (no login configured) the screens only explain that groups need an account.
+
+## End-to-end tests
+
+`cd e2e && npm install && npm test`: the real frontend, backend and migrations against a throwaway local Postgres, with the login service stubbed (`frontend/e2e/neon.stub.ts`). Uses the installed Chrome. It never touches Neon. `e2e/server.ts` copies Neon's default privileges, so the tests also catch missing revokes.
 
 ## Real-user deck, matching and chat
 
@@ -107,10 +117,18 @@ Project subagents live in `.claude/agents/`.
 
 - `accessability` (`.claude/agents/accessability.md`): audits and fixes accessibility against WCAG 2.1 AA / IS 5568, with a focus on Hebrew RTL, screen-reader labels, keyboard and focus (including the swipe deck and `MatchModal`), contrast and reduced motion. It works under the Dev workflow (feature branches off `Dev`) and runs `npm run build` and `npm test` after changes.
 - `PFP` (`.claude/agents/pfp.md`): owns the profile picture feature (see "Profile picture"). It works on feature branches off `Dev` and runs the builds and tests after changes.
+- `questionnaire-changes` (`.claude/agents/questionnaire-changes.md`): reviews and clarifies the onboarding questionnaire (`src/data/questions.ts`, `src/screens/Onboarding.tsx`) on feature branches off `Dev`. Wording rule: every question is about the person answering (the dishes question asks when they wash their own dishes), and its options must answer it. Option order, count and meaning are fixed, because answers are stored as values (option *i* = value *i + 1*). The kosher/Shabbat deal-breaker labels say "only with someone who keeps kosher/Shabbat" because that is what `hardFilters.ts` checks.
 
 ## Workflow
 
-`master` is protected. Never push directly to `master` (and do not use the admin bypass). Work on a feature branch, push that branch, and open a pull request into `master` for review and merge.
+`Dev` is the working branch: feature branches start from it and merge back into it. `master` is protected and is updated only by a pull request from `Dev`. Never push directly to `master` or `Dev` (and do not use the admin bypass).
+
+Every new feature goes through these steps in order:
+
+1. **New branch.** Build each feature on its own new branch, created from an up-to-date `origin/Dev`.
+2. **End-to-end and regression tests.** Once the feature is built, test it end-to-end in the running app, and run regression tests to confirm existing flows still work, including `npm test` and `npm run build` in both `frontend/` and `backend/`.
+3. **Security review.** Run Claude's built-in `security-review` skill (`/security-review`) on the branch's changes.
+4. **Pull request.** Only after steps 1–3 have all passed, push the branch and open a pull request into `Dev` on GitHub. If a step fails, fix the problem and repeat the checks first.
 
 Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
 

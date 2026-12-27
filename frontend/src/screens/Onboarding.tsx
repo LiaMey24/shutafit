@@ -11,7 +11,7 @@ const STEPS = [
   { title: 'נעים להכיר', sub: 'הפרופיל שלך מציג את האדם, לא את הדירה.', hint: 'כדי להמשיך יש למלא שם פרטי וגיל (16–99).' },
   { title: 'תנאי סף', sub: 'נראה לך רק התאמות שעומדות בתנאים אלה.', hint: 'כדי להמשיך יש לבחור לפחות אזור אחד.' },
   { title: 'הרגלי מגורים', sub: 'תרחישים מהיומיום. אין תשובה נכונה, רק כנה.', hint: 'כדי להמשיך יש לענות על כל השאלות.' },
-  { title: 'אישיות ו-Vibe', sub: 'על מה נדבר בסלון?', hint: 'כדי לסיים יש לענות על הסוללה החברתית, לבחור סגנון סופ״ש ולפחות תחביב אחד.' },
+  { title: 'אישיות ו-Vibe', sub: 'על מה נדבר בסלון?', hint: 'כדי לסיים יש לענות על שאלת האנרגיה החברתית, לבחור סגנון סופ״ש ולפחות תחביב אחד.' },
 ];
 
 function emptyProfile(): Profile {
@@ -213,11 +213,11 @@ export default function Onboarding() {
             <Section title="כשרות ושבת">
               <YesNo label="שומר/ת כשרות" value={d.filters.keepsKosher} onChange={(keepsKosher) => setF({ keepsKosher, kosherIsDealBreaker: keepsKosher && d.filters.kosherIsDealBreaker })} />
               {d.filters.keepsKosher && (
-                <YesNo label="מטבח כשר הוא תנאי סף" value={d.filters.kosherIsDealBreaker} onChange={(kosherIsDealBreaker) => setF({ kosherIsDealBreaker })} />
+                <YesNo label="מוכן/ה לגור רק עם מי ששומר/ת כשרות" value={d.filters.kosherIsDealBreaker} onChange={(kosherIsDealBreaker) => setF({ kosherIsDealBreaker })} />
               )}
               <YesNo label="שומר/ת שבת" value={d.filters.keepsShabbat} onChange={(keepsShabbat) => setF({ keepsShabbat, shabbatIsDealBreaker: keepsShabbat && d.filters.shabbatIsDealBreaker })} />
               {d.filters.keepsShabbat && (
-                <YesNo label="שמירת שבת בבית היא תנאי סף" value={d.filters.shabbatIsDealBreaker} onChange={(shabbatIsDealBreaker) => setF({ shabbatIsDealBreaker })} />
+                <YesNo label="מוכן/ה לגור רק עם מי ששומר/ת שבת" value={d.filters.shabbatIsDealBreaker} onChange={(shabbatIsDealBreaker) => setF({ shabbatIsDealBreaker })} />
               )}
             </Section>
           </>

@@ -19,5 +19,6 @@ Without `frontend/.env.local` the app runs offline (localStorage only).
 - Shared points and friction points on every card (`src/matching/insights.ts`)
 - Swipe deck, full profile, mutual match, chat with conversation starters from the gaps
 - Freemium demo: 10 swipes a day, simulated Premium
+- Roommate groups: invitations by consent, pairwise compatibility, a house profile and a group chat (needs login)
 
-Phase 2: roommate groups and house profiles with group compatibility.
+Phase 2: scoring one candidate against a group's house profile.
