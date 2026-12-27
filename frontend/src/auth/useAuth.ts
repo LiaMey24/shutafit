@@ -3,6 +3,7 @@ import { auth, cloudConfigured } from '../lib/neon';
 import { cloudUser, loadCloudState, pushProfile, registerLogin, setCloudUser } from '../store/cloud';
 import { closeOutbox, configureOutbox, flush, hasUnsaved, openOutbox, outboxOfOther, writeCount } from '../store/outbox';
 import { useApp } from '../store/useApp';
+import { translate, type Lang, type MessageKey } from '../i18n';
 
 export interface AuthUser {
   id: string;
@@ -19,22 +20,27 @@ interface AuthState {
   init: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (name: string, email: string, password: string) => Promise<void>;
-  /** Resolves false when the user chose to stay because of unsaved changes. */
-  signOut: () => Promise<boolean>;
+  /** Resolves false, and stays signed in, when changes are still unsaved: ask, then call again with `discardUnsaved`. */
+  signOut: (discardUnsaved?: boolean) => Promise<boolean>;
   /** The login expired: go to the login screen, keeping the local data and the unsaved changes. */
   loginAgain: () => void;
 }
 
-/** Maps SDK errors to Hebrew messages (never reveals whether an email exists). */
-export function authErrorMessage(e: unknown): string {
+/** Maps SDK errors to a dictionary key (never reveals whether an email exists). */
+export function authErrorKey(e: unknown): MessageKey {
   const code = String((e as { code?: string })?.code ?? '').toLowerCase();
   const msg = String((e as { message?: string })?.message ?? '').toLowerCase();
   const has = (s: string) => code.includes(s) || msg.includes(s);
-  if (has('invalid') && (has('credential') || has('password') || has('email'))) return 'האימייל או הסיסמה שגויים.';
-  if (has('exist') || has('already')) return 'לא ניתן להירשם עם הפרטים האלה. אם כבר יש לך חשבון, אפשר להתחבר.';
-  if (has('short') || has('password_too')) return 'הסיסמה קצרה מדי. יש להזין לפחות 8 תווים.';
-  if (has('network') || has('fetch') || has('failed')) return 'אין חיבור לשרת. יש לבדוק את החיבור ולנסות שוב.';
-  return 'משהו השתבש. נסו שוב בעוד רגע.';
+  if (has('invalid') && (has('credential') || has('password') || has('email'))) return 'login.errBadCredentials';
+  if (has('exist') || has('already')) return 'login.errCannotSignUp';
+  if (has('short') || has('password_too')) return 'login.errPasswordShort';
+  if (has('network') || has('fetch') || has('failed')) return 'login.errNetwork';
+  return 'login.errGeneric';
+}
+
+/** The message in a given language (Hebrew by default). */
+export function authErrorMessage(e: unknown, lang: Lang = 'he'): string {
+  return translate(lang, authErrorKey(e));
 }
 
 /** Longest wait on the loading screen; the sync goes on in the background. Without a local profile there is nothing to show yet. */
@@ -153,10 +159,10 @@ export const useAuth = create<AuthState>()((set) => ({
     await enter(set, u);
   },
 
-  signOut: async () => {
-    if (hasUnsaved()) {
+  signOut: async (discardUnsaved = false) => {
+    if (!discardUnsaved && hasUnsaved()) {
       await atMost(flush(), SIGN_OUT_WAIT_MS);
-      if (hasUnsaved() && !window.confirm('יש שינויים שעוד לא נשמרו. התנתקות תמחק אותם. להתנתק בכל זאת?')) return false;
+      if (hasUnsaved()) return false;
     }
     try {
       await auth.signOut();

@@ -104,12 +104,13 @@ describe('match score', () => {
 });
 
 describe('insights', () => {
-  it('reports big habit gaps and shared hobbies', () => {
+  it('reports big habit gaps, shared habits and shared interests', () => {
     const me = makeProfile({ habits: { cleanliness: 3, sleep: 1, presence: 3, guests: 3, noise: 3 } });
     const other = makeProfile({ habits: { cleanliness: 3, sleep: 5, presence: 4, guests: 3, noise: 3 } });
     const { gaps, shared } = buildInsights(me, other);
     expect(gaps).toEqual([{ topic: 'שעות שינה', mine: 'ציפור בוקר', theirs: 'ציפור לילה', size: 4 }]);
-    expect(shared.some((s) => s.startsWith('תחביבים'))).toBe(true);
+    expect(shared.some((s) => s.startsWith('סופ״ש'))).toBe(true);
+    expect(shared.length).toBeGreaterThan(0); // shared habits (e.g. cleanliness) are still listed
     expect(shared.some((s) => s.startsWith('נוכחות'))).toBe(false); // gap of 1 is neither shared nor friction
   });
 });
@@ -127,9 +128,10 @@ describe('matches list', () => {
     expect(sortMatches(rows, 'score').map((r) => r.match.profileId)).toEqual(['c', 'a', 'b']);
   });
 
-  it('filters new vs chatting', () => {
-    expect(filterMatches(rows, 'new').map((r) => r.match.profileId)).toEqual(['b', 'c']);
-    expect(filterMatches(rows, 'chatting').map((r) => r.match.profileId)).toEqual(['a']);
+  it('filters new (48 hour rule, see matchSort.test.tsx) vs no chat yet', () => {
+    // createdAt 1, 2, 3 are all "just now" relative to now = 4
+    expect(filterMatches(rows, 'new', 4).map((r) => r.match.profileId)).toEqual(['a', 'b', 'c']);
+    expect(filterMatches(rows, 'noChat').map((r) => r.match.profileId)).toEqual(['b', 'c']);
     expect(filterMatches(rows, 'all')).toHaveLength(3);
   });
 
@@ -177,13 +179,13 @@ describe('search filters', () => {
 
   it('includes and excludes lifestyle traits, never both', () => {
     const smoker = withFilters({ smokes: true });
-    expect(matchesSearch(smoker, f({ include: ['smokes'] }))).toBe(true);
-    expect(matchesSearch(smoker, f({ exclude: ['smokes'] }))).toBe(false);
-    expect(matchesSearch(p, f({ include: ['smokes'] }))).toBe(false);
-    expect(matchesSearch(p, f({ exclude: ['smokes'] }))).toBe(true);
-    const both = toggleTrait(toggleTrait(EMPTY_FILTERS, 'smokes', 'include'), 'smokes', 'exclude');
+    expect(matchesSearch(smoker, f({ include: ['smoking'] }))).toBe(true);
+    expect(matchesSearch(smoker, f({ exclude: ['smoking'] }))).toBe(false);
+    expect(matchesSearch(p, f({ include: ['smoking'] }))).toBe(false);
+    expect(matchesSearch(p, f({ exclude: ['smoking'] }))).toBe(true);
+    const both = toggleTrait(toggleTrait(EMPTY_FILTERS, 'smoking', 'include'), 'smoking', 'exclude');
     expect(both.include).toEqual([]);
-    expect(both.exclude).toEqual(['smokes']);
+    expect(both.exclude).toEqual(['smoking']);
   });
 
   it('includes and excludes areas', () => {
@@ -195,12 +197,12 @@ describe('search filters', () => {
   });
 
   it('each section resets on its own', () => {
-    const busy = f({ age: [20, 25], budget: [2000, 3000], gender: 'f', include: ['hasPet'], exclude: ['smokes'], includeAreas: ['tlv'] });
+    const busy = f({ age: [20, 25], budget: [2000, 3000], gender: 'f', include: ['pets'], exclude: ['smoking'], includeAreas: ['tlv'] });
     expect(activeFilterCount(busy)).toBe(6);
     const afterAge = resetSection(busy, 'age');
     expect(afterAge.age).toEqual(EMPTY_FILTERS.age);
     expect(afterAge.budget).toEqual([2000, 3000]);
-    expect(afterAge.include).toEqual(['hasPet']);
+    expect(afterAge.include).toEqual(['pets']);
     expect(resetSection(busy, 'areas').includeAreas).toEqual([]);
     expect(activeFilterCount(resetSection(resetSection(busy, 'include'), 'exclude'))).toBe(4);
   });

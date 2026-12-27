@@ -1,8 +1,10 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useT } from '../i18n';
 import { MAX_AREA_LENGTH, areaLabel, searchAreas, toAreaId } from '../data/areas';
 
 /** Free typing with suggestions of cities and neighborhoods; the picked areas show as removable chips. */
 export default function AreaPicker({ label, value, onChange }: { label: string; value: string[]; onChange: (v: string[]) => void }) {
+  const { t, lang } = useT();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(-1);
   const [status, setStatus] = useState('');
@@ -11,19 +13,19 @@ export default function AreaPicker({ label, value, onChange }: { label: string; 
 
   const typed = toAreaId(query);
   const matches = searchAreas(query, value);
-  const options = [...matches];
-  if (typed && !value.includes(typed) && !matches.some((m) => m.id === typed)) options.push({ id: typed, label: `הוספת „${typed}”` });
+  const options = matches.map((m) => ({ id: m.id, label: areaLabel(m.id, lang) }));
+  if (typed && !value.includes(typed) && !matches.some((m) => m.id === typed)) options.push({ id: typed, label: t('areaPicker.add', { name: typed }) });
 
   function add(id: string) {
     if (!value.includes(id)) onChange([...value, id]);
-    setStatus(`נוסף: ${areaLabel(id)}`);
+    setStatus(t('areaPicker.added', { name: areaLabel(id, lang) }));
     setQuery('');
     setActive(-1);
   }
 
   function remove(id: string) {
     onChange(value.filter((x) => x !== id));
-    setStatus(`הוסר: ${areaLabel(id)}`);
+    setStatus(t('areaPicker.removed', { name: areaLabel(id, lang) }));
     // The chip that had the focus is gone.
     inputRef.current?.focus();
   }
@@ -53,10 +55,10 @@ export default function AreaPicker({ label, value, onChange }: { label: string; 
               key={id}
               type="button"
               onClick={() => remove(id)}
-              aria-label={`הסרת ${areaLabel(id)}`}
-              className="rounded-full border border-brand-500 bg-brand-500 px-3.5 py-1.5 text-sm text-white transition"
+              aria-label={t('areaPicker.remove', { name: areaLabel(id, lang) })}
+              className="rounded-full border border-brand-500 bg-brand-500 px-3.5 py-1.5 text-sm text-white transition min-h-[44px]"
             >
-              {areaLabel(id)} <span aria-hidden="true">✕</span>
+              <bdi>{areaLabel(id, lang)}</bdi> <span aria-hidden="true">✕</span>
             </button>
           ))}
         </div>
@@ -66,13 +68,13 @@ export default function AreaPicker({ label, value, onChange }: { label: string; 
         <input
           ref={inputRef}
           role="combobox"
-          aria-label="חיפוש עיר או שכונה"
+          aria-label={t('areaPicker.search')}
           aria-expanded={options.length > 0}
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 && options[active] ? `${listId}-${active}` : undefined}
           maxLength={MAX_AREA_LENGTH}
-          placeholder="הקלידו עיר או שכונה"
+          placeholder={t('areaPicker.placeholder')}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -81,7 +83,7 @@ export default function AreaPicker({ label, value, onChange }: { label: string; 
           onKeyDown={onKeyDown}
           className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 placeholder:text-slate-500 focus:border-brand-400"
         />
-        <ul id={listId} role="listbox" aria-label="הצעות לאזורים" className={options.length ? 'overflow-hidden rounded-xl border border-slate-200 bg-white' : 'hidden'}>
+        <ul id={listId} role="listbox" aria-label={t('areaPicker.suggestions')} className={options.length ? 'overflow-hidden rounded-xl border border-slate-200 bg-white' : 'hidden'}>
           {options.map((o, i) => (
             <li
               key={o.id}

@@ -1,4 +1,6 @@
-import { HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, labelOf, weekendLabels } from '../data/questions';
+import { HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS } from '../data/questions';
+import { habitLevel, habitTopic, optionLabels } from '../i18n/labels';
+import { translate, type Lang } from '../i18n';
 import type { Profile } from '../types';
 
 /** A habit gap of this many scale points or more is shown as a friction point. */
@@ -20,42 +22,40 @@ export interface Insights {
 const scaleQuestions = [...HABIT_QUESTIONS, SOCIAL_QUESTION];
 
 function valueOf(p: Profile, key: string): number {
-  return key === 'socialBattery'
-    ? p.personality.socialBattery
-    : p.habits[key as keyof Profile['habits']];
+  return key === 'socialBattery' ? p.personality.socialBattery : p.habits[key as keyof Profile['habits']];
 }
 
 /**
- * Transparent matching: lists common ground and potential friction
+ * Transparent matching: lists what the two share and potential friction
  * between `me` and `other`, biggest gaps first.
  */
-export function buildInsights(me: Profile, other: Profile): Insights {
+export function buildInsights(me: Profile, other: Profile, lang: Lang = 'he'): Insights {
   const shared: string[] = [];
   const gaps: Gap[] = [];
 
   const common = (a: string[], b: string[]) => a.filter((x) => b.includes(x));
 
   const hobbies = common(me.personality.hobbies, other.personality.hobbies);
-  if (hobbies.length) shared.push(`תחביבים: ${hobbies.map((h) => labelOf(HOBBIES, h)).join(', ')}`);
+  if (hobbies.length) shared.push(translate(lang, 'insights.hobbies', { list: optionLabels(lang, HOBBIES, hobbies) }));
 
   const shows = common(me.personality.shows, other.personality.shows);
-  if (shows.includes('none')) shared.push('שניכם לא רואים טלוויזיה');
-  else if (shows.length && !shows.includes('any')) shared.push(`בינג׳ משותף: ${shows.map((s) => labelOf(SHOWS, s)).join(', ')}`);
+  if (shows.includes('none')) shared.push(translate(lang, 'insights.noTv'));
+  else if (shows.length && !shows.includes('any')) shared.push(translate(lang, 'insights.shows', { list: optionLabels(lang, SHOWS, shows) }));
 
   const music = common(me.personality.music, other.personality.music);
-  if (music.length) shared.push(`מוזיקה: ${music.map((m) => labelOf(MUSIC, m)).join(', ')}`);
+  if (music.length) shared.push(translate(lang, 'insights.music', { list: optionLabels(lang, MUSIC, music) }));
 
   const weekend = me.personality.weekend.filter((w) => other.personality.weekend.includes(w));
-  if (weekend.length) shared.push(`סופ״ש: ${weekendLabels(weekend)}`);
+  if (weekend.length) shared.push(translate(lang, 'insights.weekend', { list: optionLabels(lang, WEEKENDS, weekend) }));
 
   for (const q of scaleQuestions) {
     const a = valueOf(me, q.key);
     const b = valueOf(other, q.key);
     const size = Math.abs(a - b);
     if (size === 0) {
-      shared.push(`${q.topic}: שניכם „${q.levels[a - 1]}”`);
+      shared.push(translate(lang, 'insights.both', { topic: habitTopic(lang, q.key), level: habitLevel(lang, q.key, a) }));
     } else if (size >= GAP_THRESHOLD) {
-      gaps.push({ topic: q.topic, mine: q.levels[a - 1], theirs: q.levels[b - 1], size });
+      gaps.push({ topic: habitTopic(lang, q.key), mine: habitLevel(lang, q.key, a), theirs: habitLevel(lang, q.key, b), size });
     }
   }
 

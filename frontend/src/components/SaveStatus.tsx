@@ -2,15 +2,18 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { focusMain } from '../a11y/useDialog';
 import { useAuth } from '../auth/useAuth';
+import { useT } from '../i18n';
 import { dismissRefused, flush, useOutbox } from '../store/outbox';
 
 /**
  * Tells the user when changes did not reach the database (see store/outbox.ts). It is part of the page flow, under the
- * Home and theme buttons, so it pushes the screen down instead of covering it, and stays at the top while scrolling.
+ * floating Home, accessibility and theme buttons, so it pushes the screen down instead of covering it, and stays at the
+ * top while scrolling; sticky screen headers stick below it (--save-banner).
  */
 export default function SaveStatus() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { t } = useT();
   const status = useOutbox((s) => s.status);
   const refused = useOutbox((s) => s.refused);
   const loginAgain = useAuth((s) => s.loginAgain);
@@ -19,8 +22,8 @@ export default function SaveStatus() {
   if (pathname === '/login') shown = null;
   else if (status === 'login-needed') {
     shown = {
-      text: 'כדי לשמור את השינויים יש להתחבר מחדש.',
-      button: 'להתחברות',
+      text: t('saveStatus.loginNeeded'),
+      button: t('saveStatus.login'),
       onClick: () => {
         loginAgain();
         navigate('/login');
@@ -28,14 +31,14 @@ export default function SaveStatus() {
     };
   } else if (status === 'profile-refused') {
     // On the questionnaire itself there is nowhere to send the user.
-    const edit = pathname === '/onboarding' ? {} : { button: 'לעריכת הפרופיל', onClick: () => navigate('/onboarding') };
-    shown = { text: 'הפרופיל לא נשמר. יש לבדוק את הפרטים ולשמור שוב.', ...edit };
+    const edit = pathname === '/onboarding' ? {} : { button: t('saveStatus.editProfile'), onClick: () => navigate('/onboarding') };
+    shown = { text: t('saveStatus.profileRefused'), ...edit };
   } else if (status === 'retrying') {
-    shown = { text: 'השינויים עוד לא נשמרו. ננסה שוב אוטומטית.', button: 'לנסות עכשיו', onClick: () => void flush() };
+    shown = { text: t('saveStatus.retrying'), button: t('saveStatus.retryNow'), onClick: () => void flush() };
   } else if (refused) {
     shown = {
-      text: 'פעולה אחת או יותר לא נשמרה.',
-      button: 'סגירה',
+      text: t('saveStatus.refused'),
+      button: t('saveStatus.close'),
       onClick: () => {
         dismissRefused();
         focusMain();

@@ -1,3 +1,5 @@
+import { useT } from '../i18n';
+
 interface Props {
   min: number;
   max: number;
@@ -11,6 +13,7 @@ interface Props {
 
 /** Two-thumb range slider. Direction follows the page (RTL: min on the right). */
 export default function RangeSlider({ min, max, step, value, onChange, label, ticks }: Props) {
+  const { t } = useT();
   const [lo, hi] = value;
   const pct = (v: number) => ((v - min) / (max - min)) * 100;
   return (
@@ -28,7 +31,7 @@ export default function RangeSlider({ min, max, step, value, onChange, label, ti
           max={max}
           step={step}
           value={lo}
-          aria-label={`${label} מינימום`}
+          aria-label={t('filters.sliderMin', { label })}
           onChange={(e) => onChange([Math.min(Number(e.target.value), hi), hi])}
         />
         <input
@@ -38,7 +41,7 @@ export default function RangeSlider({ min, max, step, value, onChange, label, ti
           max={max}
           step={step}
           value={hi}
-          aria-label={`${label} מקסימום`}
+          aria-label={t('filters.sliderMax', { label })}
           onChange={(e) => onChange([lo, Math.max(Number(e.target.value), lo)])}
         />
       </div>

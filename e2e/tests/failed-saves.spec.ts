@@ -36,11 +36,14 @@ test('a profile edit that fails is shown, survives a reload and is saved later',
       ? route.fallback()
       : route.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, json: { error: 'server error' } }),
   );
-  await page.getByRole('button', { name: 'עריכת פרופיל ושאלון' }).click();
+  await page.getByRole('button', { name: 'עריכת פרופיל', exact: true }).click();
   await page.getByLabel('שם פרטי (חובה)').fill('שם חדש');
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'המשך' }).click();
   await page.getByRole('button', { name: 'שמירה' }).click();
   await expect(banner(page)).toBeVisible();
+  // The questionnaire waits for the database, and the banner is the only message about the failure.
+  await expect(page).toHaveURL(/onboarding/);
+  await expect(page.getByText('לא הצלחנו לשמור את הפרופיל')).toHaveCount(0);
 
   await page.goto('/#/me');
   await page.reload();
@@ -67,7 +70,7 @@ test('a message whose answer is lost is sent again, and stored once', async ({ p
     await route.fetch(); // The server stores it, but the answer never reaches the page.
     await route.abort();
   });
-  const input = page.getByLabel('כתיבת הודעה');
+  const input = page.getByLabel('כתבו הודעה...');
   await input.fill('נשלח פעם אחת');
   await page.getByRole('button', { name: 'שליחה' }).click();
   await expect(banner(page)).toBeVisible();
@@ -91,5 +94,29 @@ test('a tab left open reloads when the account signs out in another tab', async 
   await expect(other).toHaveURL(/login/);
 
   await reloaded;
+  await expect(page).toHaveURL(/login/);
+});
+
+test('signing out with unsaved changes asks first, and the banner does not cover the page title', async ({ page, request }) => {
+  await user(request, 'fs5');
+  await open(page, 'fs5', '/me');
+  await expect(page.getByRole('heading', { name: 'fs5, 25' })).toBeVisible();
+  await page.route('**/api/profile', (route) => (route.request().method() === 'PUT' ? route.abort() : route.fallback()));
+  await page.getByRole('button', { name: 'עריכה: שפות מדוברות' }).click();
+  await page.getByRole('button', { name: 'שמירה' }).click();
+  await expect(banner(page)).toBeVisible();
+
+  const signOut = page.getByRole('button', { name: 'התנתקות' });
+  await signOut.scrollIntoViewIfNeeded();
+  const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+  const message = await banner(page).boundingBox();
+  expect(title!.y).toBeGreaterThan(message!.y + message!.height);
+
+  await signOut.click();
+  const dialog = page.getByRole('dialog', { name: 'להתנתק עם שינויים שלא נשמרו?' });
+  await dialog.getByRole('button', { name: 'ביטול' }).click();
+  await expect(page).toHaveURL(/#\/me$/);
+  await signOut.click();
+  await dialog.getByRole('button', { name: 'להתנתק', exact: true }).click();
   await expect(page).toHaveURL(/login/);
 });

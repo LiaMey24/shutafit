@@ -1,3 +1,5 @@
+import { AREAS_EN, HOODS_EN } from './areasEn';
+
 /**
  * Area ids, as stored in `filters.areas` and `profiles.areas`:
  * a city (`tlv`), a neighborhood (`tlv:פלורנטין`), or text the user typed freely.
@@ -33,34 +35,41 @@ export const CITIES: City[] = [
 export interface AreaOption {
   id: string;
   label: string;
+  /** English name. */
+  en: string;
 }
 
 /** Every city and neighborhood that can be picked from the list. */
 export const ALL_AREAS: AreaOption[] = CITIES.flatMap((c) => [
-  { id: c.id, label: c.label },
-  ...c.hoods.map((h) => ({ id: `${c.id}:${h}`, label: `${h}, ${c.label}` })),
+  { id: c.id, label: c.label, en: AREAS_EN[c.id] },
+  ...c.hoods.map((h) => ({ id: `${c.id}:${h}`, label: `${h}, ${c.label}`, en: `${HOODS_EN[h]}, ${AREAS_EN[c.id]}` })),
 ]);
 
-const LABELS = new Map(ALL_AREAS.map((a) => [a.id, a.label]));
+const BY_ID = new Map(ALL_AREAS.map((a) => [a.id, a]));
 
-export const areaLabel = (id: string) => LABELS.get(id) ?? id;
+/** Name of an area in the interface language; typed text is shown as it was typed. */
+export function areaLabel(id: string, lang: 'he' | 'en' = 'he'): string {
+  const area = BY_ID.get(id);
+  if (!area) return id;
+  return lang === 'en' ? area.en : area.label;
+}
 
 export const MAX_AREA_LENGTH = 30;
 
 /** Typed text in the spelling of the list: one space between words, and a Hebrew geresh. ":" is kept for ids. */
 const clean = (text: string) => text.replace(/:/g, ' ').replace(/['’`]/g, '׳').replace(/\s+/g, ' ').trim();
 
-/** The id for typed text: the listed area with that name, otherwise the text itself. */
+/** The id for typed text: the listed area with that name (in either language), otherwise the text itself. */
 export function toAreaId(text: string): string {
   const t = clean(text).slice(0, MAX_AREA_LENGTH).trim();
-  return ALL_AREAS.find((a) => a.label === t)?.id ?? t;
+  return ALL_AREAS.find((a) => a.label === t || a.en.toLowerCase() === t.toLowerCase())?.id ?? t;
 }
 
-/** Listed areas whose name contains every typed word; cities come before neighborhoods. */
+/** Listed areas whose name (in one of the languages) contains every typed word; cities come before neighborhoods. */
 export function searchAreas(query: string, selected: string[], limit = 8): AreaOption[] {
-  const words = clean(query).split(/[\s,/־–-]+/).filter(Boolean);
+  const words = clean(query).toLowerCase().split(/[\s,/־–-]+/).filter(Boolean);
   if (!words.length) return [];
-  return ALL_AREAS.filter((a) => !selected.includes(a.id) && words.every((w) => a.label.includes(w)))
+  return ALL_AREAS.filter((a) => !selected.includes(a.id) && [a.label, a.en.toLowerCase()].some((name) => words.every((w) => name.includes(w))))
     .sort((a, b) => Number(a.id.includes(':')) - Number(b.id.includes(':')))
     .slice(0, limit);
 }

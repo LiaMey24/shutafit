@@ -250,6 +250,53 @@ describe('outbox', () => {
   });
 });
 
+describe('a save that waits for the database (onboarding)', () => {
+  it('resolves once the database accepted the profile', async () => {
+    const t = await load();
+    t.start('u1');
+    await expect(t.useApp.getState().saveProfileChecked(me)).resolves.toBeUndefined();
+    expect(sent).toEqual(['/profile']);
+  });
+
+  it.each([500, 400, 401])('rejects on %i and keeps the write', async (status) => {
+    const t = await load();
+    t.start('u1');
+    answer = () => fail(status);
+    await expect(t.useApp.getState().saveProfileChecked(me)).rejects.toThrow('test');
+    expect(t.useApp.getState().me).toEqual(me);
+    expect(stored()?.entries.map((e) => e.kind)).toEqual(['profile']);
+  });
+
+  it('rejects when an earlier write is stuck, and sends both later', async () => {
+    const t = await load();
+    t.start('u1');
+    answer = () => fail(500);
+    void t.pushMatch('a');
+    await tick();
+    await expect(t.useApp.getState().saveProfileChecked(me)).rejects.toThrow();
+    answer = () => ({});
+    await t.flush();
+    expect(sent).toEqual(['/matches/a', '/profile']);
+  });
+
+  it('a languages change stays marked until the queued profile arrives, also after a reload', async () => {
+    let t = await load();
+    t.start('u1');
+    answer = () => fail(500);
+    await expect(t.useApp.getState().saveProfileChecked({ ...me, languages: ['ru'] })).rejects.toThrow();
+    expect(t.useApp.getState().languagesDirty).toBe(true);
+
+    t = await load();
+    expect(t.useApp.getState().languagesDirty).toBe(true);
+    const bodies: Body[] = [];
+    answer = (_path, body) => (bodies.push(body), {});
+    t.start('u1');
+    await t.flush();
+    expect(bodies.map((b) => b?.languages)).toEqual([['ru']]);
+    expect(t.useApp.getState().languagesDirty).toBe(false);
+  });
+});
+
 describe('login and logout', () => {
   const user = (id: string) => ({ id, email: `${id}@example.test`, name: id });
   const serverDown = (path: string) => (path === '/state' ? emptyState : path === '/social' ? { others: [], likedMe: [], matches: [] } : fail(500));
@@ -332,16 +379,12 @@ describe('login and logout', () => {
     await withUnsavedSwipe();
     const t = await load();
     await t.useAuth.getState().init();
-    const confirm = vi.fn(() => false);
-    vi.stubGlobal('window', { confirm });
-    expect(await t.useAuth.getState().signOut()).toBe(false);
+    expect(await t.useAuth.getState().signOut()).toBe(false); // the screen asks, in a dialog
     expect(t.useAuth.getState().status).toBe('in');
     expect(t.hasUnsaved()).toBe(true);
-    confirm.mockReturnValue(true);
-    expect(await t.useAuth.getState().signOut()).toBe(true);
+    expect(await t.useAuth.getState().signOut(true)).toBe(true);
     expect(stored()).toBeNull();
     expect(t.useApp.getState().swipes).toEqual({});
-    vi.unstubAllGlobals();
   });
 
   it('logging in again as the same user sends what was kept', async () => {

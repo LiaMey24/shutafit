@@ -8,7 +8,21 @@ export const PROFILE_COLUMNS = [
   'name', 'age', 'occupation', 'bio', 'photo', 'max_budget', 'areas', 'smokes', 'ok_with_smoker', 'has_pet',
   'ok_with_pet', 'pet_attitude', 'pet_types', 'pet_details', 'keeps_kosher', 'kosher_is_deal_breaker', 'keeps_shabbat', 'shabbat_is_deal_breaker',
   'cleanliness', 'sleep', 'presence', 'guests', 'noise', 'social_battery', 'weekend', 'hobbies', 'shows', 'music',
+  'languages',
 ] as const;
+
+/** Spoken languages are stored as lowercase ISO 639 codes ("he", "en", ...), at most 12. */
+const LANGUAGE_ID = /^[a-z]{2,3}$/;
+export function languageIds(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > 12 || value.some((v) => typeof v !== 'string' || !LANGUAGE_ID.test(v))) throw new BadRequest('invalid languages');
+  return [...new Set(value as string[])];
+}
+
+/** Ages are whole numbers from 18 to 99, as in the questionnaire (frontend/src/data/age.ts). */
+export function validAge(value: unknown): number {
+  if (!Number.isInteger(value) || (value as number) < 18 || (value as number) > 99) throw new BadRequest('invalid age');
+  return value as number;
+}
 
 export const api = Router();
 api.use('/groups', groups);
@@ -46,6 +60,8 @@ api.get('/messages/:fromId', handle(async (q, user, req) =>
 
 api.put('/profile', handle(async (q, user, req) => {
   const body = (req.body ?? {}) as Record<string, unknown>;
+  if (body.age !== undefined) validAge(body.age);
+  if (body.languages !== undefined) body.languages = languageIds(body.languages);
   const cols = PROFILE_COLUMNS.filter((c) => body[c] !== undefined);
   if (!cols.length) throw new BadRequest('empty profile');
   const names = ['id', 'owner_user_id', 'is_demo', ...cols];
