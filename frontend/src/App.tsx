@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, type ReactNode } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useApp } from './store/useApp';
@@ -19,10 +19,13 @@ import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
-import SplashIcon from './components/SplashIcon';
+import BrandSplash from './components/brand/BrandSplash';
 import { ChatIcon, CompassIcon, HeartIcon, PersonIcon } from './components/icons';
 import { useT } from './i18n';
 import type { ReactElement } from 'react';
+
+/** Development-only brand preview (/dev/brand); not part of the production bundle. */
+const BrandPreview = import.meta.env.DEV ? lazy(() => import('./components/brand/BrandPreview')) : null;
 
 /** Everything except /login and /accessibility needs a logged-in user (no check when the database is not configured). */
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -99,13 +102,14 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={stopAnimations ? 'always' : 'user'}>
       <div className="mx-auto min-h-full max-w-[430px] bg-slate-50 sm:my-0 sm:shadow-2xl">
-        <SplashIcon />
+        <BrandSplash />
         <SkipLink />
         <A11yToolbar />
         <main id="main" tabIndex={-1} className="min-h-full">
           <Routes>
             <Route path="/" element={<Navigate to={me ? '/discover' : '/onboarding'} replace />} />
             <Route path="/login" element={<Login />} />
+            {BrandPreview && <Route path="/dev/brand" element={<Suspense fallback={null}><BrandPreview /></Suspense>} />}
             <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
             <Route path="/accessibility" element={<AccessibilityStatement />} />
             <Route path="/discover" element={<RequireAuth><WithNav><Discover /></WithNav></RequireAuth>} />
