@@ -23,7 +23,7 @@ async function join(browser: Browser, name: string): Promise<Page> {
   await page.getByRole('combobox', { name: 'חיפוש עיר או שכונה' }).fill('תל אביב');
   await page.keyboard.press('Enter');
   await next.click();
-  await next.click(); // step 3: own practices and conditions keep their defaults
+  await next.click(); // step 3: the preference scales keep their defaults
   const groups = page.getByRole('radiogroup');
   await expect(groups).toHaveCount(6); // the six living habits
   for (let i = 0; i < 6; i++) await groups.nth(i).getByRole('radio').nth(2).click();

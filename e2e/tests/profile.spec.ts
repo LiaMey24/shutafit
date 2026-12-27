@@ -15,6 +15,10 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await languages.fill('רוסית');
   await languages.press('Enter');
   await languages.press('Escape');
+  await page.getByRole('radiogroup', { name: 'יש לי חיית מחמד' }).getByRole('radio', { name: 'כן' }).click();
+  await page.getByRole('button', { name: 'חתול', exact: true }).click();
+  await page.getByLabel('פירוט (לא חובה)').fill('רגוע מאוד');
+  await page.getByRole('radiogroup', { name: 'אני טבעוני/ת' }).getByRole('radio', { name: 'כן' }).click();
   await next.click();
   const area = page.getByRole('combobox', { name: 'חיפוש עיר או שכונה' });
   for (const typed of ['פלור', 'זכרון יעקב', 'חיפה']) {
@@ -24,10 +28,6 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await page.getByRole('button', { name: 'הסרת חיפה' }).click();
   await expect(area).toBeFocused();
   await next.click();
-  await page.getByRole('radiogroup', { name: 'יש לי חיית מחמד' }).getByRole('radio', { name: 'כן' }).click();
-  await page.getByRole('button', { name: 'חתול', exact: true }).click();
-  await page.getByLabel('פירוט (לא חובה)').fill('רגוע מאוד');
-  await page.getByRole('radiogroup', { name: 'אני טבעוני/ת' }).getByRole('radio', { name: 'כן' }).click();
   const scale = (name: string) => page.getByRole('radiogroup', { name, exact: true });
   await scale('חיות מחמד').getByRole('radio', { name: 'מעדיף/ה שלא' }).click();
   await scale('מטבח טבעוני').getByRole('radio', { name: 'לא מתאים לי' }).click();

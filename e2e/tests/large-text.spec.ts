@@ -32,6 +32,7 @@ for (const [lang, words] of Object.entries(WORDS)) test(`sign-up fits a narrow s
 
   await page.getByLabel(words.name).fill('נועה');
   await page.getByLabel(words.age).fill('25');
+  await page.getByRole('radiogroup', { name: words.hasPet }).getByRole('radio', { name: words.yes }).click(); // shows the pet fields
   await fits();
   await next.click();
   const area = page.getByRole('combobox', { name: words.area });
@@ -40,7 +41,6 @@ for (const [lang, words] of Object.entries(WORDS)) test(`sign-up fits a narrow s
   await area.press('Escape');
   await fits();
   await next.click();
-  await page.getByRole('radiogroup', { name: words.hasPet }).getByRole('radio', { name: words.yes }).click(); // shows the pet fields
   await fits();
   await next.click();
   await fits();

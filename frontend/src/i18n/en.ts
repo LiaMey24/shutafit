@@ -630,7 +630,7 @@ export const en: Messages = {
       s2Sub: "Anything that doesn't fit here won't be shown to you at all.",
       s2Hint: 'To continue, choose at least one area.',
       s3Title: 'What matters to me?',
-      s3Sub: "A few facts about you, and what matters to you in roommates. A condition you don't select doesn't affect your matches.",
+      s3Sub: "What matters to you in roommates. A neutral answer doesn't affect your matches.",
       s3Hint: 'You can continue without choosing any conditions.',
       s4Title: 'Life at home',
       s4Sub: 'Everyday scenarios. There is no right answer, only an honest one.',
@@ -647,8 +647,7 @@ export const en: Messages = {
       moveInAny: 'Flexible',
       occupation: 'Occupation',
       occupationPlaceholder: 'e.g. Design student',
-      bio: 'About me',
-      bioPlaceholder: 'What matters to you in a shared home?',
+      bioPlaceholder: 'Would you like to add something about yourself?',
     },
     step2: {
       budgetAndAreas: 'Budget and area',
