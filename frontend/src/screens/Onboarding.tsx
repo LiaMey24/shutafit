@@ -256,6 +256,12 @@ export default function Onboarding() {
               {t('onboarding.cancelEdit')}
             </button>
           )}
+          {/* A new person on the first step can go back to the landing page (nothing is saved yet). */}
+          {step === 0 && !existing && (
+            <button type="button" onClick={() => navigate('/welcome')} className="min-h-[48px] rounded-2xl border border-slate-300 bg-white px-5 font-medium text-slate-700">
+              {t('onboarding.backToStart')}
+            </button>
+          )}
           {step > 0 && (
             <button type="button" disabled={saving} onClick={() => setStep(step - 1)} className="min-h-[48px] rounded-2xl border border-slate-300 bg-white px-5 font-medium text-slate-700 disabled:opacity-50">
               {t('common.back')}

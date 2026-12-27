@@ -668,6 +668,7 @@ export const he = {
     useDemo: 'להתנסות עם פרופיל דמו',
     useDemoHint: 'בלי הרשמה ובלי שאלון: פרופיל לדוגמה שאפשר לערוך ולשחזר.',
     cancelEdit: 'ביטול',
+    backToStart: 'חזרה לדף הפתיחה',
   },
   profile: {
     swipesOne: 'החלקה אחת',

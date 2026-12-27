@@ -666,6 +666,7 @@ export const en: Messages = {
     useDemo: 'Try it with a demo profile',
     useDemoHint: 'No sign-up and no questionnaire: a sample profile you can edit and restore.',
     cancelEdit: 'Cancel',
+    backToStart: 'Back to start',
   },
   profile: {
     swipesOne: '1 swipe',
