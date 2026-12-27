@@ -7,8 +7,9 @@ import { livingScore } from './score';
  * Step 3 of the questionnaire: how I feel about each of these in a shared flat, on four levels.
  * 1 not for me (never matched) · 2 prefer not (lowers the percentage) · 3 neutral · 4 suits me.
  */
-export const PREFERENCE_IDS = ['smoking', 'pets', 'shabbat', 'kosher', 'hosting', 'vegetarianKitchen', 'veganKitchen'] as const;
-export const PREFERENCE_LEVELS: readonly PreferenceLevel[] = [1, 2, 3, 4];
+export const PREFERENCE_IDS = ['smoking', 'pets', 'shabbat', 'hosting', 'kosher', 'vegetarianKitchen', 'veganKitchen'] as const;
+/** Display order, from "works for me" to "not for me": right to left in Hebrew, left to right in English. */
+export const PREFERENCE_LEVELS: readonly PreferenceLevel[] = [4, 3, 2, 1];
 /** Points each "prefer not" clash takes off the match percentage. */
 export const PREFER_NOT_PENALTY = 5;
 

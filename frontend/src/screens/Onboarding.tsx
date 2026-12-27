@@ -124,19 +124,19 @@ export default function Onboarding() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <header ref={headerRef} className={`${pinned ? 'sticky top-0 z-10' : ''} bg-slate-50/95 px-5 pt-5 pb-3 backdrop-blur`}>
+      <header ref={headerRef} className={`${pinned ? 'sticky top-0 z-10' : ''} bg-slate-50/95 px-5 pt-3 pb-3 backdrop-blur`}>
         {/* The spacer keeps the floating buttons' corner free. When there is no room beside it (large text), it goes above the name. */}
         <div className="mb-3 flex flex-wrap-reverse items-center gap-x-2">
           <div className="flex min-w-0 flex-1 basis-[7rem] flex-wrap items-center justify-between gap-2 break-words">
             <span className="text-xl font-extrabold text-brand-600">{t('common.appName')}</span>
-            <span role="status" className="rounded-full border border-brand-200 bg-brand-100 px-3 py-0.5 text-xs font-bold text-brand-700">
-              {t('onboarding.stepOf', { n: step + 1, total: STEP_COUNT })}
-            </span>
+            <InterfaceLanguageMenu buttonOnly />
           </div>
           <span aria-hidden="true" className="ms-auto h-10 w-[7.5rem] max-w-full" />
         </div>
-        <div className="mb-3">
-          <InterfaceLanguageMenu />
+        <div className="mb-2 flex justify-center">
+          <span role="status" className="rounded-full border border-brand-200 bg-brand-100 px-3 py-0.5 text-xs font-bold text-brand-700">
+            {t('onboarding.stepOf', { n: step + 1, total: STEP_COUNT })}
+          </span>
         </div>
         <div
           role="progressbar"

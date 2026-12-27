@@ -243,6 +243,7 @@ export const en: Messages = {
     vegan: 'Vegan',
   },
   preferences: {
+    kosherKitchen: 'Kosher kitchen',
     vegetarianKitchen: 'Vegetarian kitchen',
     veganKitchen: 'Vegan kitchen',
     level1: 'Not for me',

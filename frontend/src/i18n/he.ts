@@ -245,6 +245,7 @@ export const he = {
     vegan: 'טבעוני/ת',
   },
   preferences: {
+    kosherKitchen: 'מטבח כשר',
     vegetarianKitchen: 'מטבח צמחוני',
     veganKitchen: 'מטבח טבעוני',
     level1: 'לא מתאים לי',
