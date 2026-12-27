@@ -48,7 +48,7 @@ export default function CandidateDetail() {
   const other = getProfile(id);
   if (!other) return <Navigate to="/discover" replace />;
 
-  // The one score on this screen is LIVING compatibility (the five living habits). The separate personality percentage stays hidden
+  // The one score on this screen is LIVING compatibility (the living habits). The separate personality percentage stays hidden
   // (SHOW_PERSONALITY_SCORE) until the team agrees on the minimum number of comparable answers.
   const living = livingScore(me, other);
   const personalityMatch = SHOW_PERSONALITY_SCORE ? personalityCompat(me.personality, other.personality) : null;

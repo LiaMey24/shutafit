@@ -100,7 +100,7 @@ export function PracticeFields({ value, update, card = false }: { value: Profile
 }
 
 /**
- * The five living-habit questions as interactive five-position scales (the same visual as the read-only scales in My Profile).
+ * The living-habit questions as interactive five-position scales (the same visual as the read-only scales in My Profile).
  * Same questions, answers and 1–5 values as before; an unanswered habit stays unanswered until the person picks a position.
  */
 export function HabitFields({ value, update, card = false }: { value: Profile; update: Update; card?: boolean }) {

@@ -27,7 +27,7 @@ export function emptyProfile(): Profile {
       keepsShabbat: false,
       shabbatIsDealBreaker: false,
     },
-    habits: { cleanliness: 0, sleep: 0, presence: 0, guests: 0, noise: 0 },
+    habits: { cleanliness: 0, sleep: 0, presence: 0, guests: 0, partner: 0, noise: 0 },
     personality: { socialBattery: 0, weekend: [], hobbies: [], shows: [], music: [] },
   };
 }

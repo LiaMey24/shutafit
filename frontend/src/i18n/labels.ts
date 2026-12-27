@@ -67,7 +67,8 @@ const EN_HABITS: Record<string, { topic: string; levels: string[] }> = {
   cleanliness: { topic: 'Cleanliness and order', levels: ['Relaxed about it', 'Fairly relaxed', 'Moderately important', 'Important', 'Very important'] },
   sleep: { topic: 'Sleep hours', levels: ['Early bird', 'Fairly early', 'In between', 'Fairly late', 'Night owl'] },
   presence: { topic: 'Time at home', levels: ['Mostly out', 'Mostly evenings', 'Half the day', 'Most of the day', 'Mostly at home'] },
-  guests: { topic: 'Hosting', levels: ['Prefer not to', 'Rarely', 'Sometimes', 'Often', 'Very often'] },
+  guests: { topic: 'Friends visiting', levels: ['Prefer not to', 'Rarely', 'Sometimes', 'Often', 'Very often'] },
+  partner: { topic: 'Partner visiting', levels: ['Prefer not to', 'Rarely', 'Sometimes', 'Often', 'Very often'] },
   noise: { topic: 'Noise at home', levels: ['Very quiet', 'Quiet', 'Moderate', 'Lively', 'Very lively'] },
   socialBattery: { topic: 'Social energy', levels: ['Recharging alone', 'Mostly alone', 'Balanced', 'Enjoys company', 'Living-room animal'] },
 };
@@ -123,7 +124,7 @@ export function habitLevel(lang: Lang, key: string, value: number): string {
   return HEBREW_HABITS.find((q) => q.key === key)?.levels[value - 1] ?? String(value);
 }
 
-const EN_QUESTIONS: Record<string, { question: string; options: string[] }> = {
+const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: string[] }> = {
   cleanliness: {
     question: "How important is a clean and tidy home to you?",
     options: ['I am comfortable with a lived-in home', 'A little clutter does not bother me', 'I like a reasonably tidy home', 'I prefer a tidy home with regular cleaning', 'A very tidy, clean home matters a lot to me'],
@@ -137,8 +138,13 @@ const EN_QUESTIONS: Record<string, { question: string; options: string[] }> = {
     options: ['I prefer to be out most of the day and home mainly to sleep', 'I prefer to be home mostly in the evenings', 'I like to be home about half the day', 'I like to be home most of the day', 'I like to be home nearly all day, including for work'],
   },
   guests: {
-    question: "How often do you feel comfortable hosting guests at home?",
-    options: ['I prefer a home without guests', 'A few times a month is enough for me', 'About once a week is comfortable', 'Two or three times a week is fine', 'I am comfortable with guests most days'],
+    question: "How often do you feel comfortable having friends over?",
+    options: ['I prefer not to have friends over', 'A few times a month is enough for me', 'About once a week is comfortable', 'Two or three times a week is fine', 'I am comfortable having friends over most days'],
+  },
+  partner: {
+    question: 'How often do you feel comfortable having your partner over?',
+    hint: 'No partner? Choose “Prefer not to”.',
+    options: ["I prefer not to, or I don't have a partner", 'A few times a month is enough for me', 'About once a week is comfortable', 'Two or three times a week is fine', 'I am comfortable with it most days'],
   },
   noise: {
     question: "What kind of atmosphere do you feel most comfortable with at home?",
@@ -151,10 +157,10 @@ const EN_QUESTIONS: Record<string, { question: string; options: string[] }> = {
 };
 
 /** The scenario question and its five answers (answer i is scale value i + 1). */
-export function habitQuestion(lang: Lang, key: string): { question: string; options: string[] } {
+export function habitQuestion(lang: Lang, key: string): { question: string; hint?: string; options: string[] } {
   if (lang === 'en' && EN_QUESTIONS[key]) return EN_QUESTIONS[key];
   const q = HEBREW_HABITS.find((x) => x.key === key);
-  return { question: q?.question ?? key, options: q?.options ?? [] };
+  return { question: q?.question ?? key, hint: q?.hint, options: q?.options ?? [] };
 }
 
 const displayNames: Partial<Record<Lang, Intl.DisplayNames>> = {};

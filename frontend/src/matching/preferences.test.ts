@@ -8,7 +8,7 @@ import { isMandatory, passesDealBreakers, preferenceLevel, withMandatory, withPr
 
 const person = (id: string, patch: Partial<Profile> = {}): Profile => {
   const p = emptyProfile();
-  return { ...p, id, name: id, filters: { ...p.filters, areas: ['tlv'] }, habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3 }, ...patch };
+  return { ...p, id, name: id, filters: { ...p.filters, areas: ['tlv'] }, habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, partner: 3, noise: 3 }, ...patch };
 };
 const me = person('me');
 
@@ -38,7 +38,7 @@ describe('step 3 preference scales', () => {
   });
 
   it('"prefer not" moves a profile down the deck without hiding it or changing its score', () => {
-    const pool = [person('host', { hostsPartners: true }), person('other', { habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 4 } })];
+    const pool = [person('host', { hostsPartners: true }), person('other', { habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, partner: 3, noise: 4 } })];
     const deck = buildDeckFrom(pool, withPreference(me, 'hosting', 2), {});
     expect(deck.map((c) => [c.profile.id, c.score])).toEqual([['other', 95], ['host', 100]]);
   });

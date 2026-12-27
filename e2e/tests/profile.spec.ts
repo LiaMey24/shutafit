@@ -58,6 +58,8 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await expect(page.locator('dl div').filter({ hasText: 'מטבח טבעוני' })).toContainText('לא מתאים לי');
   await expect(page.getByText('נוסע/ת לטייל')).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'טבעוני/ת' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'אירוח חברים: מדי פעם' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'ביקורי בן/בת זוג: מדי פעם' })).toBeVisible();
 
   // The same answers in English: the interface language changes texts and direction, never the stored values.
   await page.evaluate(() => localStorage.setItem('shutafit-lang', 'en'));

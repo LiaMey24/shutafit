@@ -41,8 +41,11 @@ export function groupCompatibility(members: Profile[], lang: Lang = 'he'): Group
   pairs.sort((x, y) => x.score - y.score);
   const score = pairs.length ? Math.round(pairs.reduce((sum, p) => sum + p.score, 0) / pairs.length) : null;
   const house = members.length
-    ? HABIT_QUESTIONS.map((q) => {
-        const avg = Math.round(members.reduce((sum, m) => sum + m.habits[q.key as HabitKey], 0) / members.length);
+    ? HABIT_QUESTIONS.flatMap((q) => {
+        // Only members who answered count (older profiles have no partner answer).
+        const answers = members.map((m) => m.habits[q.key]).filter((v): v is number => !!v);
+        if (!answers.length) return [];
+        const avg = Math.round(answers.reduce((sum, v) => sum + v, 0) / answers.length);
         return { key: q.key as HabitKey, topic: habitTopic(lang, q.key), level: habitLevel(lang, q.key, avg) };
       })
     : [];

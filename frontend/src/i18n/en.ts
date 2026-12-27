@@ -3,9 +3,9 @@ import type { Messages } from './he';
 /** English dictionary. Must mirror he.ts key for key. */
 export const en: Messages = {
   devPreview: {
-    badge: 'Team preview only (development): shortened questionnaire with just the five living-habit questions.',
+    badge: 'Team preview only (development): shortened questionnaire with just the living-habit questions.',
     note: 'Nothing is saved and no answer affects a profile or a match. The personality questions, the required-answer checks and the matching formula are unchanged.',
-    hint: 'Answer all five questions to continue.',
+    hint: 'Answer all the questions to continue.',
     cta: 'Find my fit',
     answers: 'Your answers',
     notSaved: 'Not saved: this is a preview only.',
@@ -15,7 +15,8 @@ export const en: Messages = {
     cleanliness: 'Cleanliness and tidiness',
     noise: 'Noise level',
     sleep: 'Sleeping hours',
-    guests: 'Hosting frequency',
+    guests: 'Friends visiting',
+    partner: 'Partner visiting',
     presence: 'Presence at home',
     you: 'You',
     other: 'Candidate',
@@ -633,7 +634,7 @@ export const en: Messages = {
       s3Hint: 'You can continue without choosing any conditions.',
       s4Title: 'Life at home',
       s4Sub: 'Everyday scenarios. There is no right answer, only an honest one.',
-      s4Hint: 'To finish, answer the five living-habit questions. Hobbies are optional and can also be added later in My Profile.',
+      s4Hint: 'To finish, answer all the living-habit questions. Hobbies are optional and can also be added later in My Profile.',
     },
     fields: {
       firstName: 'First name (required)',

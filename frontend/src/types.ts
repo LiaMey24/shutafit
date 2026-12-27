@@ -29,8 +29,13 @@ export interface Habits {
   sleep: number;
   /** 1 = rarely home, 5 = works from home */
   presence: number;
-  /** 1 = quiet sanctuary, 5 = open house */
+  /** How often friends visit: 1 = quiet sanctuary, 5 = open house */
   guests: number;
+  /**
+   * How often the person's partner visits: 1 = almost never (or no partner), 5 = almost every day.
+   * Missing for profiles saved before this question existed; matching then skips it.
+   */
+  partner?: number;
   /** 1 = total silence, 5 = loud and lively */
   noise: number;
 }
