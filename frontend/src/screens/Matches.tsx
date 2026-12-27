@@ -5,6 +5,7 @@ import { Avatar, PageTitle, ScoreRing } from '../components/ui';
 import { ArrowIcon, ChatIcon, MatchesIcon, NoResultsIcon } from '../components/icons';
 import ConfirmUnmatch from '../components/ConfirmUnmatch';
 import OptionsMenu from '../components/OptionsMenu';
+import GenderBadge from '../components/GenderBadge';
 import { useT } from '../i18n';
 import { filterMatches, isNewMatch, matchDateLabel, sortMatches, type MatchFilter, type MatchSort, type MatchRow } from '../matching/matchList';
 import { matchPercent } from '../matching/preferences';
@@ -134,7 +135,7 @@ export default function Matches() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <h2 className="font-bold">
-                          <Link to={`/profile/${p.id}`} className="break-words"><bdi>{p.name}</bdi>, {p.age}</Link>
+                          <Link to={`/profile/${p.id}`} className="break-words"><bdi>{p.name}</bdi>, {p.age}<GenderBadge gender={p.gender} /></Link>
                         </h2>
                         {isNewMatch(match.createdAt, now) && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">{t('matches.newBadge')}</span>}
                       </div>

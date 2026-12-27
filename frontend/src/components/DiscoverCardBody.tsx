@@ -126,7 +126,6 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
           <div className="space-y-3">
             <h3 className="font-bold">{t('card.aboutTitle')}</h3>
             <p className="text-sm leading-relaxed text-slate-700">{profile.bio ? <bdi>{profile.bio}</bdi> : t('card.noBio')}</p>
-            {profile.gender && <p className="text-sm text-slate-700">{t(profile.gender === 'f' ? 'onboarding.fields.woman' : 'onboarding.fields.man')}</p>}
             {aboutLangs.length > 0 && (
               <div>
                 <h4 className="mb-1.5 text-xs font-medium text-slate-600">{t('card.spokenLanguages')}</h4>

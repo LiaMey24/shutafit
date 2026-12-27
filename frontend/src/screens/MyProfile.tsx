@@ -5,6 +5,7 @@ import PhotoPicker from '../photo/PhotoPicker';
 import { HobbyFields, HobbyTags } from '../components/Personality';
 import PersonalityPrompt from '../components/PersonalityPrompt';
 import { PageTitle } from '../components/ui';
+import GenderBadge from '../components/GenderBadge';
 import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import HabitScale from '../components/HabitScale';
 import { HabitFields, HousingFields, PracticeFields } from '../components/ProfileFields';
@@ -147,12 +148,8 @@ export default function MyProfile() {
         <div className="flex items-center gap-4">
           <PhotoPicker photo={me.photo} onSave={(photo) => saveProfile({ ...me, photo })} />
           <div className="min-w-0">
-            <h2 className="break-words text-2xl font-extrabold"><bdi>{me.name}</bdi>, {me.age}</h2>
-            {(me.gender || me.occupation) && (
-              <div className="break-words text-slate-600">
-                <bdi>{[me.gender && t(me.gender === 'f' ? 'onboarding.fields.woman' : 'onboarding.fields.man'), me.occupation].filter(Boolean).join(' · ')}</bdi>
-              </div>
-            )}
+            <h2 className="break-words text-2xl font-extrabold"><bdi>{me.name}</bdi>, {me.age}<GenderBadge gender={me.gender} /></h2>
+            {me.occupation && <div className="break-words text-slate-600"><bdi>{me.occupation}</bdi></div>}
             <div className="mt-1 text-xs text-slate-600">{tp('profile.swipes', swiped)} · {tp('profile.matches', matchCount)}</div>
           </div>
         </div>

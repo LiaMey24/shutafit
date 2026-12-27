@@ -18,6 +18,7 @@ import { getProfile, useApp } from '../store/useApp';
 import type { SwipeDir } from '../types';
 import { ArrowIcon, CalendarIcon, CloseIcon, LikeIcon, MapPinIcon, MessageIcon, WalletIcon } from '../components/icons';
 import { formatShekel } from '../data/format';
+import GenderBadge from '../components/GenderBadge';
 
 function Bar({ label, value }: { label: string; value: number }) {
   return (
@@ -56,7 +57,6 @@ export default function CandidateDetail() {
   const categories = categoryScores(me, other);
   const conditions = cardConditions(other);
   const spoken = other.languages ?? [];
-  const genderLabel = (p: typeof me) => (p.gender ? t(p.gender === 'f' ? 'onboarding.fields.woman' : 'onboarding.fields.man') : '');
   const filter = passesDealBreakers(me, other);
 
   function act(dir: SwipeDir) {
@@ -78,8 +78,8 @@ export default function CandidateDetail() {
 
       <div className="space-y-4 px-4 pt-4">
         <div>
-          <h1 className="text-2xl font-extrabold"><bdi>{other.name}</bdi>, {other.age}</h1>
-          <div className="text-slate-600"><bdi>{[genderLabel(other), other.occupation].filter(Boolean).join(' · ')}</bdi></div>
+          <h1 className="text-2xl font-extrabold"><bdi>{other.name}</bdi>, {other.age}<GenderBadge gender={other.gender} /></h1>
+          <div className="text-slate-600"><bdi>{other.occupation}</bdi></div>
           <p className="mt-2 text-sm text-slate-700"><bdi>{other.bio}</bdi></p>
           {/* Hobbies the person chose, as plain tags under the bio (full profile only, not on cards). */}
           <div className="mt-3 empty:hidden"><HobbyTags profile={other} /></div>
