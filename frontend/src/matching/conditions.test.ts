@@ -4,15 +4,15 @@ import type { Profile } from '../types';
 import { CONDITION_IDS, LIFESTYLE_IDS, RETIRED_LIFESTYLE_IDS, conditionState, isEnforced, lifestyleOf, toggleCondition, toggleLifestyleOf, withConditionState } from './conditions';
 import { cardConditions } from './cardData';
 import { passesHardFilters } from './hardFilters';
-import { EMPTY_FILTERS, matchesSearch, toggleLanguageFilter, toggleTrait, type SearchFilters } from './searchFilters';
+import { EMPTY_FILTERS, matchesSearch, toggleLanguageFilter, type SearchFilters } from './searchFilters';
 
 const neutralFilters = { ...SEED_PROFILES[0].filters, smokes: false, okWithSmoker: true, hasPet: false, okWithPet: true, keepsKosher: false, kosherIsDealBreaker: false, keepsShabbat: false, shabbatIsDealBreaker: false };
-const base = (): Profile => ({ ...SEED_PROFILES[0], id: 'me', filters: neutralFilters, languages: undefined, conditionPrefs: undefined, hostsPartners: undefined, lifestyle: undefined });
+const base = (): Profile => ({ ...SEED_PROFILES[0], id: 'me', filters: neutralFilters, languages: undefined, conditionPrefs: undefined, lifestyle: undefined });
 const f = (over: Partial<SearchFilters>): SearchFilters => ({ ...EMPTY_FILTERS, ...over });
 
 describe('condition states', () => {
-  it('has the same five conditions in both sections', () => {
-    expect(CONDITION_IDS).toEqual(['smoking', 'pets', 'shabbat', 'kosher', 'hosting']);
+  it('has the same four conditions in both sections', () => {
+    expect(CONDITION_IDS).toEqual(['smoking', 'pets', 'shabbat', 'kosher']);
   });
 
   it('every condition can be required, excluded or neutral, and the other side is cleared', () => {
@@ -29,9 +29,9 @@ describe('condition states', () => {
 
   it('conditions are independent of each other', () => {
     let p = toggleCondition(base(), 'smoking', 'excluded');
-    p = toggleCondition(p, 'hosting', 'required');
+    p = toggleCondition(p, 'kosher', 'required');
     expect(conditionState(p, 'smoking')).toBe('excluded');
-    expect(conditionState(p, 'hosting')).toBe('required');
+    expect(conditionState(p, 'kosher')).toBe('required');
     expect(conditionState(p, 'pets')).toBe('neutral');
   });
 
@@ -60,7 +60,7 @@ describe('condition states', () => {
     const a = base();
     const b = SEED_PROFILES[1];
     const before = passesHardFilters(a.filters, b.filters);
-    const a2 = withConditionState(withConditionState(a, 'hosting', 'required'), 'shabbat', 'excluded');
+    const a2 = withConditionState(withConditionState(a, 'pets', 'required'), 'shabbat', 'excluded');
     expect(passesHardFilters(a2.filters, b.filters)).toEqual(before);
   });
 
@@ -78,7 +78,7 @@ describe('lifestyle tags', () => {
   });
 
   it('falls back to the trait derived from habits until the person chooses', () => {
-    const p: Profile = { ...base(), habits: { cleanliness: 3, sleep: 5, presence: 5, guests: 3, noise: 3 } };
+    const p: Profile = { ...base(), habits: { cleanliness: 3, presence: 5, guests: 3, noise: 3 } };
     expect(lifestyleOf(p)).toEqual(['workFromHome']); // night owl is no longer a tag: sleep is a living habit
     const chosen = toggleLifestyleOf(p, 'vegan');
     expect(chosen.lifestyle).toEqual(['workFromHome', 'vegan']);
@@ -113,20 +113,6 @@ describe('Discover filters for the new fields', () => {
     expect(toggleLanguageFilter(flt, 'fr').languages).toEqual(['ru']);
   });
 
-  it('required / not-for-me work for all five conditions, including hosting', () => {
-    const host = { ...base(), hostsPartners: true };
-    const noHost = { ...base(), hostsPartners: false };
-    const unknown = { ...base(), hostsPartners: undefined };
-    expect(matchesSearch(host, f({ include: ['hosting'] }))).toBe(true);
-    expect(matchesSearch(noHost, f({ include: ['hosting'] }))).toBe(false);
-    expect(matchesSearch(unknown, f({ include: ['hosting'] }))).toBe(false);
-    expect(matchesSearch(host, f({ exclude: ['hosting'] }))).toBe(false);
-    expect(matchesSearch(noHost, f({ exclude: ['hosting'] }))).toBe(true);
-    const both = toggleTrait(toggleTrait(EMPTY_FILTERS, 'hosting', 'include'), 'hosting', 'exclude');
-    expect(both.include).toEqual([]);
-    expect(both.exclude).toEqual(['hosting']);
-  });
-
   it('lifestyle filter uses the selected chips, including the new ones', () => {
     const veg = { ...base(), lifestyle: ['vegetarian', 'lgbtq'] };
     expect(matchesSearch(veg, f({ lifestyle: ['vegetarian'] }))).toBe(true);
@@ -135,16 +121,13 @@ describe('Discover filters for the new fields', () => {
 });
 
 describe('own practice vs roommate preference (independence and legacy coupling)', () => {
-  it('smoking, pets and hosting: own practice and roommate preference are independent', () => {
+  it('smoking and pets: own practice and roommate preference are independent', () => {
     const smokerWhoWantsNoSmokers = withConditionState({ ...base(), filters: { ...neutralFilters, smokes: true } }, 'smoking', 'excluded');
     expect(smokerWhoWantsNoSmokers.filters.smokes).toBe(true);
     expect(conditionState(smokerWhoWantsNoSmokers, 'smoking')).toBe('excluded');
     const petOwnerWhoExcludesPets = withConditionState({ ...base(), filters: { ...neutralFilters, hasPet: true } }, 'pets', 'excluded');
     expect(petOwnerWhoExcludesPets.filters.hasPet).toBe(true);
     expect(conditionState(petOwnerWhoExcludesPets, 'pets')).toBe('excluded');
-    const hostsButExcludes = withConditionState({ ...base(), hostsPartners: true }, 'hosting', 'excluded');
-    expect(hostsButExcludes.hostsPartners).toBe(true);
-    expect(conditionState(hostsButExcludes, 'hosting')).toBe('excluded');
     // and the other way round: changing the preference never touches the practice
     expect(withConditionState(smokerWhoWantsNoSmokers, 'smoking', 'neutral').filters.smokes).toBe(true);
   });

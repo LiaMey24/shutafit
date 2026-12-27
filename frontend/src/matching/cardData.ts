@@ -1,6 +1,6 @@
 import { areasOverlap } from '../data/areas';
 import type { Profile } from '../types';
-import { habitsScore } from './score';
+import { habitsScore, scaleValues } from './score';
 
 import { conditionState, CONDITION_IDS, derivedTraits, lifestyleOf, type ConditionId, type LifestyleId } from './conditions';
 
@@ -73,7 +73,7 @@ export function categoryScores(me: Profile, other: Profile): CategoryScore[] {
   ];
   out.push({ key: 'conditions', percent: Math.round((100 * practices.filter(([x, y]) => x === y).length) / practices.length) });
 
-  out.push({ key: 'lifestyle', percent: Math.round(100 * habitsScore(me.habits, other.habits)) });
+  out.push({ key: 'lifestyle', percent: Math.round(100 * habitsScore(scaleValues(me), scaleValues(other))) });
 
   if (me.moveIn && other.moveIn) {
     out.push({ key: 'moveIn', percent: Math.max(0, 100 - 20 * monthGap(me.moveIn, other.moveIn)) });

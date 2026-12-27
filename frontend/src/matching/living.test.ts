@@ -7,18 +7,22 @@ import { MIN_COMPARABLE_WEIGHT, SHOW_PERSONALITY_SCORE, livingScore, personality
 const me = demoProfile();
 const other = SEED_PROFILES[2];
 
-describe('living compatibility is the five habits only', () => {
-  it('does not change when hobbies or any personality answer changes', () => {
+describe('living compatibility is the everyday scenarios only', () => {
+  it('does not change when hobbies, weekend tags, TV or music change', () => {
     const base = livingScore(me, other);
-    const changed = { ...other, personality: { socialBattery: 5, weekend: ['sleep'], hobbies: ['gardening', 'pilates'], shows: ['news'], music: ['israeli'] } as typeof other.personality };
-    const none = { ...other, personality: { socialBattery: 0, weekend: [], hobbies: [], shows: [], music: [] } as typeof other.personality };
+    const changed = { ...other, personality: { socialBattery: other.personality.socialBattery, weekend: ['sleep'], hobbies: ['gardening', 'pilates'], shows: ['news'], music: ['israeli'] } as typeof other.personality };
+    const none = { ...other, personality: { socialBattery: other.personality.socialBattery, weekend: [], hobbies: [], shows: [], music: [] } as typeof other.personality };
     expect(livingScore(me, changed)).toBe(base);
     expect(livingScore(me, none)).toBe(base);
-    expect(livingScore({ ...me, personality: changed.personality }, other)).toBe(base);
+    expect(livingScore({ ...me, personality: { ...changed.personality, socialBattery: me.personality.socialBattery } }, other)).toBe(base);
+  });
+  it('does change with social battery, which is one of the scenarios', () => {
+    const far = { ...other, personality: { ...other.personality, socialBattery: me.personality.socialBattery === 5 ? 1 : 5 } };
+    expect(livingScore(me, far)).not.toBe(livingScore(me, { ...other, personality: { ...other.personality, socialBattery: me.personality.socialBattery } }));
   });
   it('orders the Discover deck and decides nothing else: same people, same order whatever the personality answers', () => {
     const pool = SEED_PROFILES;
-    const strip = (p: (typeof pool)[number]) => ({ ...p, personality: { socialBattery: 0, weekend: [], hobbies: [], shows: [], music: [] } as typeof p.personality });
+    const strip = (p: (typeof pool)[number]) => ({ ...p, personality: { socialBattery: p.personality.socialBattery, weekend: [], hobbies: [], shows: [], music: [] } as typeof p.personality });
     const a = buildDeckFrom(pool, me, {});
     const b = buildDeckFrom(pool.map(strip), strip(me), {});
     expect(b.map((c) => [c.profile.id, c.score])).toEqual(a.map((c) => [c.profile.id, c.score]));

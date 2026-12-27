@@ -6,7 +6,7 @@ import { HABIT_QUESTIONS } from '../data/questions';
 import { en } from '../i18n/en';
 import { he } from '../i18n/he';
 import { habitLevel } from '../i18n/labels';
-import { HABITS_SHARE, HABIT_WEIGHTS, habitsScore, matchScore } from '../matching/score';
+import { HABITS_SHARE, HABIT_WEIGHTS, habitsScore, matchScore, scaleValues } from '../matching/score';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import HabitScale, { HabitScaleInput, HabitScaleLegend } from './HabitScale';
 import { HabitFields } from './ProfileFields';
@@ -24,12 +24,12 @@ function cellOf(html: string, marker: 'you' | 'other'): number {
 
 describe('HabitScale (single, My Profile)', () => {
   it('puts the marker on the answered position with its label', () => {
-    const html = render(<HabitScale habit="sleep" mine={2} />);
+    const html = render(<HabitScale habit="weekendHome" mine={2} />);
     expect(cellOf(html, 'you')).toBe(1);
-    expect(html).toContain(he.habitScale.sleep);
-    expect(html).toContain(habitLevel('he', 'sleep', 2)); // the selected label comes from the existing scale
-    expect(html).toContain(habitLevel('he', 'sleep', 1)); // endpoint labels are levels 1 and 5
-    expect(html).toContain(habitLevel('he', 'sleep', 5));
+    expect(html).toContain(he.habitScale.weekendHome);
+    expect(html).toContain(habitLevel('he', 'weekendHome', 2)); // the selected label comes from the existing scale
+    expect(html).toContain(habitLevel('he', 'weekendHome', 1)); // endpoint labels are levels 1 and 5
+    expect(html).toContain(habitLevel('he', 'weekendHome', 5));
     expect(html).not.toContain('data-marker="other"');
   });
   it('shows "not answered" without a marker or a default for missing or out-of-range values', () => {
@@ -72,11 +72,11 @@ describe('HabitScale (comparison)', () => {
 
 describe('Scale names and copy', () => {
   it('uses the requested names in both languages', () => {
-    expect(he.habitScale).toMatchObject({ cleanliness: 'ניקיון וסדר', noise: 'רמת רעש בבית', sleep: 'שעות שינה', guests: 'אירוח חברים', partner: 'ביקורי בן/בת זוג', presence: 'נוכחות בבית' });
-    expect(en.habitScale).toMatchObject({ cleanliness: 'Cleanliness and tidiness', noise: 'Noise level', sleep: 'Sleeping hours', guests: 'Friends visiting', partner: 'Partner visiting', presence: 'Presence at home' });
+    expect(he.habitScale).toMatchObject({ cleanliness: 'ניקיון וסדר', noise: 'רמת רעש בבית', socialBattery: 'סוללה חברתית', weekendHome: 'סוף שבוע', guests: 'אירוח חברים', partner: 'אירוח בני זוג', presence: 'נוכחות בבית' });
+    expect(en.habitScale).toMatchObject({ cleanliness: 'Cleanliness and tidiness', noise: 'Noise level', socialBattery: 'Social battery', weekendHome: 'Weekend', guests: 'Friends visiting', partner: 'Partners staying over', presence: 'Presence at home' });
   });
-  it('the questionnaire has six habit questions, five answers each', () => {
-    expect(HABIT_QUESTIONS.map((q) => q.key)).toEqual(['cleanliness', 'sleep', 'presence', 'guests', 'partner', 'noise']);
+  it('the questionnaire has seven scenario questions, five answers each', () => {
+    expect(HABIT_QUESTIONS.map((q) => q.key)).toEqual(['cleanliness', 'socialBattery', 'presence', 'weekendHome', 'guests', 'partner', 'noise']);
     for (const q of HABIT_QUESTIONS) {
       expect(q.options).toHaveLength(5);
       expect(q.levels).toHaveLength(5);
@@ -106,7 +106,7 @@ describe('Habit answers feed the unchanged formula', () => {
   const other = SEED_PROFILES[8];
   it('keeps the 60 / 40 split and the habit weights', () => {
     expect(HABITS_SHARE).toBe(0.6);
-    expect(HABIT_WEIGHTS).toEqual({ cleanliness: 0.25, sleep: 0.2, guests: 0.1, partner: 0.1, noise: 0.2, presence: 0.15 });
+    expect(HABIT_WEIGHTS).toEqual({ cleanliness: 0.25, noise: 0.2, presence: 0.15, guests: 0.1, partner: 0.1, socialBattery: 0.1, weekendHome: 0.1 });
   });
   it('editing a habit answer changes the compatibility through the existing calculation', () => {
     const before = matchScore(me, other);
@@ -114,7 +114,7 @@ describe('Habit answers feed the unchanged formula', () => {
     const after = matchScore(edited, other);
     expect(after.habits).not.toBe(before.habits);
     expect(after.personality).toBe(before.personality); // personality inputs untouched
-    expect(Math.round(100 * habitsScore(edited.habits, other.habits))).toBe(after.habits);
+    expect(Math.round(100 * habitsScore(scaleValues(edited), scaleValues(other)))).toBe(after.habits);
   });
 });
 
@@ -134,16 +134,17 @@ describe('HabitScaleInput (onboarding and My Profile editing)', () => {
       expect(html).toContain(habitLevel('he', q.key, 5));
     }
   });
-  it('tells someone without a partner what to choose, before anything is chosen', () => {
-    for (const lang of ['he', 'en'] as const) expect(habitQuestion(lang, 'partner').hint).toContain(habitLevel(lang, 'partner', 1));
-    const html = render(<HabitScaleInput habit="partner" value={undefined} onChange={noop} />);
-    expect(html).toContain(habitQuestion('he', 'partner').hint);
-    expect(html).toContain('aria-describedby');
-    expect(render(<HabitScaleInput habit="guests" value={undefined} onChange={noop} />)).not.toContain('aria-describedby');
+  it('shows social battery and partners from the high value, keeping the stored meaning', () => {
+    for (const habit of ['socialBattery', 'partner'] as const) {
+      const html = render(<HabitScaleInput habit={habit} value={5} onChange={noop} />);
+      expect(cellOfInput(html)).toBe(0);
+      expect(html.indexOf(`>${habitLevel('he', habit, 5)}</span>`)).toBeLessThan(html.indexOf(`>${habitLevel('he', habit, 1)}</span>`));
+      expect(cellOf(render(<HabitScale habit={habit} mine={1} />), 'you')).toBe(4);
+    }
   });
   it('shows the selected answer in full', () => {
-    const html = render(<HabitScaleInput habit="sleep" value={5} onChange={noop} />);
-    expect(html).toContain(habitQuestion('he', 'sleep').options[4]);
+    const html = render(<HabitScaleInput habit="weekendHome" value={5} onChange={noop} />);
+    expect(html).toContain(habitQuestion('he', 'weekendHome').options[4]);
     expect(cellOfInput(html)).toBe(4);
   });
   it('does not preselect anything when unanswered (0, missing or out of range)', () => {
@@ -155,26 +156,26 @@ describe('HabitScaleInput (onboarding and My Profile editing)', () => {
       expect(html.match(/tabindex="0"/g)?.length).toBe(1); // the group is still reachable by keyboard (first position)
     }
   });
-  it('a new profile starts with all six habits unanswered', () => {
+  it('a new profile starts with all seven scenarios unanswered', () => {
     const html = render(<HabitFields value={emptyProfile()} update={noop} />);
-    expect(html.match(/role="radiogroup"/g)?.length).toBe(6);
-    expect(html.match(/role="radio"/g)?.length).toBe(30);
+    expect(html.match(/role="radiogroup"/g)?.length).toBe(7);
+    expect(html.match(/role="radio"/g)?.length).toBe(35);
     expect(html).not.toContain('aria-checked="true"');
     expect(Object.values(emptyProfile().habits).every((v) => v === 0)).toBe(true);
   });
   it('the habits step still requires every habit before finishing, and the other questions keep their controls', () => {
-    expect(onboardingSource).toContain('HABIT_QUESTIONS.every((q) => (d.habits[q.key] ?? 0) > 0)');
+    expect(onboardingSource).toContain('HABIT_QUESTIONS.every((q) => (scaleValue(d, q.key) ?? 0) > 0)');
     expect(onboardingSource).toContain('<HabitFields card');
     // Sign-up asks the living habits only; hobbies and personality are optional, added later in My Profile.
     expect(onboardingSource).not.toContain('PersonalityFields');
     expect(onboardingSource).not.toContain('personalityComplete');
     expect(onboardingSource).toContain('<PracticeFields'); // my own practices are asked: other people's deal-breakers are checked against them
     expect(onboardingSource).toContain('<HobbyFields'); // hobbies stay in the last step, optional
-    expect(onboardingSource).toContain('HABIT_QUESTIONS.every((q) => (d.habits[q.key] ?? 0) > 0),'); // finishing needs the habits only
+    expect(onboardingSource).toContain('HABIT_QUESTIONS.every((q) => (scaleValue(d, q.key) ?? 0) > 0),'); // finishing needs the habits only
   });
   it('edited habit answers reach the comparison and the score through the same stored fields', () => {
     const base = emptyProfile();
-    const edited = { ...base, habits: { cleanliness: 4, sleep: 2, presence: 3, guests: 1, noise: 5 } };
+    const edited = { ...base, habits: { cleanliness: 4, presence: 3, guests: 1, noise: 5 } };
     const html = render(<HabitScale habit="guests" mine={edited.habits.guests} theirs={4} compare />);
     expect([cellOf(html, 'you'), cellOf(html, 'other')]).toEqual([0, 3]);
   });

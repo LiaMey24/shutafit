@@ -22,7 +22,7 @@ import type { Profile } from '../types';
 const me: Profile = {
   ...SEED_PROFILES[0],
   id: 'me',
-  habits: { cleanliness: 4, sleep: 2, presence: 3, guests: 2, partner: 1, noise: 2 },
+  habits: { cleanliness: 4, presence: 3, guests: 2, partner: 1, noise: 2 },
   personality: { socialBattery: 3, weekend: ['trips'], hobbies: ['cooking', 'yoga', 'reading'], shows: ['drama', 'docu'], music: ['israeli', 'pop'] },
   filters: { maxBudget: 3200, areas: ['tlv', 'ramatgan'], smokes: false, okWithSmoker: false, hasPet: false, okWithPet: true, keepsKosher: false, kosherIsDealBreaker: false, keepsShabbat: false, shabbatIsDealBreaker: false },
 };
@@ -84,9 +84,9 @@ describe('Discover deck with the minimum', () => {
 
 describe('demo data', () => {
   it('keeps the low living-score examples low', () => {
-    expect(score('d4')).toBe(46);
-    expect(score('d15')).toBe(48);
-    expect(score('d8')).toBe(51);
+    expect(score('d4')).toBe(51);
+    expect(score('d15')).toBe(53);
+    expect(score('d8')).toBe(60);
   });
   it('has highly compatible profiles (80 %+) that pass the hard filters', () => {
     const high = ['d21', 'd22', 'd23', 'd24'].map((id) => SEED_PROFILES.find((p) => p.id === id)).filter(Boolean) as Profile[];

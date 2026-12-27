@@ -28,7 +28,7 @@ describe('a new profile starts neutral, except that a smoker is excluded (the qu
     expect(r.reasons).toEqual([]);
   });
   it('has an explicit empty lifestyle, never derived from the habit answers', () => {
-    const withHabits: Profile = { ...p, habits: { cleanliness: 4, sleep: 1, presence: 5, guests: 5, noise: 1 } };
+    const withHabits: Profile = { ...p, habits: { cleanliness: 4, presence: 5, guests: 5, noise: 1 } };
     expect(cardLifestyle(withHabits)).toEqual([]);
   });
 });
@@ -62,8 +62,8 @@ describe('explicit selections are what gets displayed', () => {
   it('shows exactly the selected conditions, on the side selected', () => {
     let p = emptyProfile();
     p = toggleCondition(p, 'pets', 'required');
-    p = toggleCondition(p, 'hosting', 'excluded');
-    expect(cardConditions(p)).toEqual({ required: ['pets'], excluded: ['smoking', 'hosting'] });
+    p = toggleCondition(p, 'shabbat', 'excluded');
+    expect(cardConditions(p)).toEqual({ required: ['pets'], excluded: ['smoking', 'shabbat'] });
     p = toggleCondition(p, 'pets', 'required'); // click again clears it
     expect(cardConditions(p).required).toEqual([]);
   });
@@ -72,7 +72,7 @@ describe('explicit selections are what gets displayed', () => {
     expect(cardLifestyle(p)).toEqual(['vegan']);
   });
   it('profiles saved before the lifestyle field existed keep their derived chips (legacy)', () => {
-    const legacy: Profile = { ...emptyProfile(), lifestyle: undefined, habits: { cleanliness: 3, sleep: 1, presence: 5, guests: 3, noise: 1 } };
+    const legacy: Profile = { ...emptyProfile(), lifestyle: undefined, habits: { cleanliness: 3, presence: 5, guests: 3, noise: 1 } };
     expect(cardLifestyle(legacy)).toEqual(['workFromHome']);
   });
 });

@@ -10,7 +10,7 @@ import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import HabitScale from '../components/HabitScale';
 import { HabitFields, HousingFields, PracticeFields } from '../components/ProfileFields';
 import { areaLabel } from '../data/areas';
-import { HABIT_QUESTIONS } from '../data/questions';
+import { HABIT_QUESTIONS, scaleValue } from '../data/questions';
 import { monthLabel } from '../data/moveIn';
 import { normalizeLanguages } from '../data/languages';
 import { cardLifestyle } from '../matching/cardData';
@@ -261,7 +261,7 @@ export default function MyProfile() {
         <ProfileSection title={t('profile.habitsPersonality')} {...common('habits')} editor={<HabitFields value={draft} update={(fn) => setDraft(fn)} />}>
           <div className="space-y-4">
             {HABIT_QUESTIONS.map((q) => (
-              <HabitScale key={q.key} habit={q.key} mine={me.habits[q.key]} />
+              <HabitScale key={q.key} habit={q.key} mine={scaleValue(me, q.key)} />
             ))}
           </div>
         </ProfileSection>

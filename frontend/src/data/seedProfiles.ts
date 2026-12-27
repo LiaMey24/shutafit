@@ -18,7 +18,7 @@ const DEMO_GENDER: Record<string, Gender> = {
 
 /**
  * Compact demo-profile builder.
- * habits: 6 digits = cleanliness, sleep, presence, guests (friends), partner, noise (1–5).
+ * habits: 6 digits = cleanliness, weekend (out→home), presence, guests (friends), partner, noise (1–5).
  * flags: S smokes · s ok with smoker · P has pet · p ok with pet ·
  *        k keeps kosher · K kosher is a deal-breaker · b keeps Shabbat · B Shabbat is a deal-breaker
  */
@@ -38,7 +38,7 @@ function p(
   areas: string[],
   flags: string,
 ): Profile {
-  const [cleanliness, sleep, presence, guests, partner, noise] = habits.split('').map(Number);
+  const [cleanliness, weekendHome, presence, guests, partner, noise] = habits.split('').map(Number);
   const has = (c: string) => flags.includes(c);
   return {
     id,
@@ -60,32 +60,32 @@ function p(
       keepsShabbat: has('b') || has('B'),
       shabbatIsDealBreaker: has('B'),
     },
-    habits: { cleanliness, sleep, presence, guests, partner, noise },
+    habits: { cleanliness, presence, guests, partner, noise, weekendHome },
     personality: { socialBattery: social, weekend, hobbies, shows, music },
   };
 }
 
 const BASE_SEEDS: Profile[] = [
-  p('d1', 'נועה', 23, 'סטודנטית לפסיכולוגיה', 'אוהבת בית נקי ושקט בערבים, אבל תמיד שמחה לבישול משותף בשישי.', '423212', 3, ['trips'], ['yoga', 'cooking', 'reading'], ['drama', 'docu'], ['pop'], 2800, ['tlv', 'ramatgan'], 'p'),
-  p('d2', 'איתי', 26, 'מפתח תוכנה, עבודה היברידית', 'גיימר בנשמה (Uncharted forever), עובד מהבית פעמיים בשבוע ומכין קפה מעולה.', '344342', 3, ['couch'], ['gaming', 'boardgames', 'cooking'], ['scifi'], ['rock', 'electronic'], 3200, ['tlv', 'ramatgan', 'petahtikva'], 'sp'),
-  p('d3', 'מאיה', 24, 'מעצבת גרפית', 'יש לי חתולה סקוטיש פולד בשם פיתה. מחפשת שותפים רגועים שאוהבים חיות.', '335211', 2, ['couch'], ['art', 'photography', 'reading'], ['drama', 'comedy'], ['israeli'], 3000, ['tlv', 'jlm'], 'Pp'),
-  p('d4', 'עומר', 27, 'ברמן ומיקסולוג', 'עובד בלילות, מכין קוקטיילים ביתיים בסופ״ש ותמיד שמח לארח.', '252444', 5, ['hosting', 'sleep'], ['instrument', 'dancing'], ['comedy', 'reality'], ['hiphop', 'electronic'], 2700, ['tlv'], 'Ssp'),
-  p('d5', 'שירה', 22, 'סטודנטית לסיעוד', 'קמה מוקדם למשמרות, אוהבת סדר וצריכה שקט בלילה.', '512111', 2, ['family'], ['reading', 'yoga'], ['drama', 'reality'], ['pop', 'mizrahi'], 2400, ['jlm', 'beersheva'], 'kb'),
-  p('d6', 'יונתן', 25, 'סטודנט להנדסה', 'ספורט בבוקר, לימודים בערב. בית מסודר זה חשוב לי.', '422212', 3, ['trips'], ['sports', 'hiking', 'gaming'], ['sporttv'], ['rock', 'pop'], 2600, ['haifa', 'tlv'], 'p'),
-  p('d7', 'דניאל', 28, 'עורכת דין', 'עובדת הרבה, בבית בעיקר בערבים. אוהבת יין טוב וסדרות מתח.', '412142', 3, ['work', 'sleep'], ['cooking', 'reading', 'hiking'], ['drama'], ['israeli'], 3800, ['tlv', 'herzliya'], 'p'),
-  p('d8', 'אורי', 24, 'מוזיקאי', 'מנגן גיטרה (בשעות סבירות, מבטיח). מחפש שותפים עם וייב טוב.', '254334', 4, ['hosting', 'sleep'], ['instrument', 'dancing'], ['comedy', 'docu'], ['rock'], 2500, ['tlv', 'ramatgan'], 'sp'),
-  p('d9', 'הדר', 26, 'מורה ליוגה', 'רגועה, צמחונית, אוהבת בית מלא צמחים ושקט.', '423121', 2, ['trips'], ['yoga', 'hiking', 'cooking'], ['docu', 'drama'], ['israeli'], 2900, ['tlv', 'herzliya', 'rishon'], 'p'),
+  p('d1', 'נועה', 23, 'סטודנטית לפסיכולוגיה', 'אוהבת בית נקי ושקט בערבים, אבל תמיד שמחה לבישול משותף בשישי.', '413212', 3, ['trips'], ['yoga', 'cooking', 'reading'], ['drama', 'docu'], ['pop'], 2800, ['tlv', 'ramatgan'], 'p'),
+  p('d2', 'איתי', 26, 'מפתח תוכנה, עבודה היברידית', 'גיימר בנשמה (Uncharted forever), עובד מהבית פעמיים בשבוע ומכין קפה מעולה.', '354342', 3, ['couch'], ['gaming', 'boardgames', 'cooking'], ['scifi'], ['rock', 'electronic'], 3200, ['tlv', 'ramatgan', 'petahtikva'], 'sp'),
+  p('d3', 'מאיה', 24, 'מעצבת גרפית', 'יש לי חתולה סקוטיש פולד בשם פיתה. מחפשת שותפים רגועים שאוהבים חיות.', '355211', 2, ['couch'], ['art', 'photography', 'reading'], ['drama', 'comedy'], ['israeli'], 3000, ['tlv', 'jlm'], 'Pp'),
+  p('d4', 'עומר', 27, 'ברמן ומיקסולוג', 'עובד בלילות, מכין קוקטיילים ביתיים בסופ״ש ותמיד שמח לארח.', '242444', 5, ['hosting', 'sleep'], ['instrument', 'dancing'], ['comedy', 'reality'], ['hiphop', 'electronic'], 2700, ['tlv'], 'Ssp'),
+  p('d5', 'שירה', 22, 'סטודנטית לסיעוד', 'קמה מוקדם למשמרות, אוהבת סדר וצריכה שקט בלילה.', '522111', 2, ['family'], ['reading', 'yoga'], ['drama', 'reality'], ['pop', 'mizrahi'], 2400, ['jlm', 'beersheva'], 'kb'),
+  p('d6', 'יונתן', 25, 'סטודנט להנדסה', 'ספורט בבוקר, לימודים בערב. בית מסודר זה חשוב לי.', '412212', 3, ['trips'], ['sports', 'travel', 'gaming'], ['sporttv'], ['rock', 'pop'], 2600, ['haifa', 'tlv'], 'p'),
+  p('d7', 'דניאל', 28, 'עורכת דין', 'עובדת הרבה, בבית בעיקר בערבים. אוהבת יין טוב וסדרות מתח.', '442142', 3, ['work', 'sleep'], ['cooking', 'reading', 'travel'], ['drama'], ['israeli'], 3800, ['tlv', 'herzliya'], 'p'),
+  p('d8', 'אורי', 24, 'מוזיקאי', 'מנגן גיטרה (בשעות סבירות, מבטיח). מחפש שותפים עם וייב טוב.', '244334', 4, ['hosting', 'sleep'], ['instrument', 'dancing'], ['comedy', 'docu'], ['rock'], 2500, ['tlv', 'ramatgan'], 'sp'),
+  p('d9', 'הדר', 26, 'מורה ליוגה', 'רגועה, צמחונית, אוהבת בית מלא צמחים ושקט.', '413121', 2, ['trips'], ['yoga', 'travel', 'cooking'], ['docu', 'drama'], ['israeli'], 2900, ['tlv', 'herzliya', 'rishon'], 'p'),
   p('d10', 'רועי', 29, 'מנהל מוצר', 'עבודה מהבית רוב השבוע. בערב משחקי קופסה עם חברים.', '345413', 4, ['hosting', 'work'], ['boardgames', 'gaming'], ['scifi', 'comedy'], ['electronic', 'pop'], 3500, ['ramatgan', 'tlv', 'petahtikva'], 'p'),
   p('d11', 'תמר', 23, 'סטודנטית לקולנוע', 'בינג׳ זה אורח חיים. מבשלת פסטה ב-2 בלילה.', '254243', 4, ['couch'], ['photography', 'art', 'cooking'], ['drama', 'comedy'], ['hiphop'], 2600, ['tlv', 'jlm'], 'sp'),
   p('d12', 'אליה', 25, 'סטודנט לרפואה', 'שומר כשרות ושבת, לומד הרבה ומחפש בית שקט ומכבד.', '423111', 2, ['family'], ['reading', 'sports'], ['docu'], ['israeli'], 2400, ['jlm'], 'KB'),
-  p('d13', 'גל', 27, 'שפית', 'המטבח הוא הממלכה שלי, ותמיד יש משהו טעים במקרר לשותפים.', '432353', 4, ['hosting', 'trips'], ['cooking', 'hiking'], ['reality', 'comedy'], ['pop', 'mizrahi'], 3000, ['tlv', 'rishon'], 'Pp'),
-  p('d14', 'נדב', 24, 'סטודנט למדעי המחשב', 'שקט, עובד על פרויקטים בלילה ואוהב אנימה.', '245211', 1, ['couch'], ['gaming', 'reading'], ['scifi'], ['electronic'], 2500, ['ramatgan', 'tlv', 'haifa'], 'p'),
-  p('d15', 'ליה', 22, 'סטודנטית לתקשורת', 'אנרגטית, אוהבת לארח ולצאת. הבית שלי תמיד שמח.', '352535', 5, ['hosting'], ['dancing', 'photography', 'sports'], ['reality', 'comedy'], ['pop', 'hiphop'], 2700, ['tlv', 'ramatgan'], 'sp'),
-  p('d16', 'אביב', 30, 'אדריכל', 'אוהב עיצוב, סדר וקפה טוב. כלב גולדן מתוק בשם באדי.', '433252', 3, ['trips'], ['art', 'hiking', 'photography'], ['docu', 'drama'], ['rock'], 3600, ['tlv', 'herzliya'], 'Pp'),
-  p('d17', 'רותם', 26, 'אחות בבית חולים', 'משמרות משתנות, צריכה שקט כשאני ישנה ביום. מבשלת המון.', '432141', 3, ['family'], ['cooking', 'yoga', 'reading'], ['drama', 'reality'], ['mizrahi', 'pop'], 2800, ['rishon', 'tlv', 'petahtikva'], 'kp'),
-  p('d18', 'עידו', 23, 'סטודנט לכלכלה', 'כדורסל, פלייסטיישן ושיחות עמוקות על הספה.', '343323', 4, ['hosting', 'couch'], ['sports', 'gaming', 'boardgames'], ['sporttv', 'comedy'], ['hiphop', 'mizrahi'], 2600, ['ramatgan', 'tlv', 'beersheva'], 'p'),
-  p('d19', 'יעל', 28, 'חוקרת במעבדה', 'מסודרת, מופנמת, אוהבת ספרים ומשחקי קופסה שקטים.', '522111', 1, ['couch'], ['reading', 'boardgames', 'art'], ['scifi'], ['israeli'], 3100, ['tlv', 'ramatgan', 'herzliya'], ''),
-  p('d20', 'שחר', 25, 'פרילנסר בשיווק', 'עובד מהבית, אוהב טיולים בבוקר ואירוח קטן בערב.', '335333', 3, ['trips'], ['hiking', 'cooking', 'photography'], ['comedy', 'docu'], ['pop'], 3000, ['tlv', 'ramatgan', 'rishon'], 'sp'),
+  p('d13', 'גל', 27, 'שפית', 'המטבח הוא הממלכה שלי, ותמיד יש משהו טעים במקרר לשותפים.', '432353', 4, ['hosting', 'trips'], ['cooking', 'travel'], ['reality', 'comedy'], ['pop', 'mizrahi'], 3000, ['tlv', 'rishon'], 'Pp'),
+  p('d14', 'נדב', 24, 'סטודנט למדעי המחשב', 'שקט, עובד על פרויקטים בלילה ואוהב אנימה.', '255211', 1, ['couch'], ['gaming', 'reading'], ['scifi'], ['electronic'], 2500, ['ramatgan', 'tlv', 'haifa'], 'p'),
+  p('d15', 'ליה', 22, 'סטודנטית לתקשורת', 'אנרגטית, אוהבת לארח ולצאת. הבית שלי תמיד שמח.', '342535', 5, ['hosting'], ['dancing', 'photography', 'sports'], ['reality', 'comedy'], ['pop', 'hiphop'], 2700, ['tlv', 'ramatgan'], 'sp'),
+  p('d16', 'אביב', 30, 'אדריכל', 'אוהב עיצוב, סדר וקפה טוב. כלב גולדן מתוק בשם באדי.', '413252', 3, ['trips'], ['art', 'travel', 'photography'], ['docu', 'drama'], ['rock'], 3600, ['tlv', 'herzliya'], 'Pp'),
+  p('d17', 'רותם', 26, 'אחות בבית חולים', 'משמרות משתנות, צריכה שקט כשאני ישנה ביום. מבשלת המון.', '422141', 3, ['family'], ['cooking', 'yoga', 'reading'], ['drama', 'reality'], ['mizrahi', 'pop'], 2800, ['rishon', 'tlv', 'petahtikva'], 'kp'),
+  p('d18', 'עידו', 23, 'סטודנט לכלכלה', 'כדורסל, פלייסטיישן ושיחות עמוקות על הספה.', '353323', 4, ['hosting', 'couch'], ['sports', 'gaming', 'boardgames'], ['sporttv', 'comedy'], ['hiphop', 'mizrahi'], 2600, ['ramatgan', 'tlv', 'beersheva'], 'p'),
+  p('d19', 'יעל', 28, 'חוקרת במעבדה', 'מסודרת, מופנמת, אוהבת ספרים ומשחקי קופסה שקטים.', '552111', 1, ['couch'], ['reading', 'boardgames', 'art'], ['scifi'], ['israeli'], 3100, ['tlv', 'ramatgan', 'herzliya'], ''),
+  p('d20', 'שחר', 25, 'פרילנסר בשיווק', 'עובד מהבית, אוהב טיולים בבוקר ואירוח קטן בערב.', '315333', 3, ['trips'], ['travel', 'cooking', 'photography'], ['comedy', 'docu'], ['pop'], 3000, ['tlv', 'ramatgan', 'rishon'], 'sp'),
 ];
 
 /**
@@ -97,10 +97,10 @@ const BASE_SEEDS: Profile[] = [
  * offered only in offline demo mode (no login). Seeding them in the database needs a new migration.
  */
 const COMPATIBLE_SEEDS: Profile[] = [
-  p('d21', 'מיכל', 25, 'מתרגמת', 'אוהבת בית שקט ומסודר, יוגה בבוקר וספר טוב בערב. מבשלת בכיף לשותפים.', '433212', 3, ['trips'], ['yoga', 'reading', 'cooking'], ['drama', 'docu'], ['israeli', 'pop'], 3000, ['tlv', 'ramatgan'], 'p'),
-  p('d22', 'איילת', 27, 'מורה לספרות', 'בבית רוב הערבים, אוהבת טיולים בבוקר וסדרות תעודה. בית רגוע וחם.', '423122', 2, ['trips'], ['cooking', 'hiking', 'reading'], ['docu', 'drama'], ['israeli', 'pop'], 3200, ['tlv', 'herzliya'], 'p'),
+  p('d21', 'מיכל', 25, 'מתרגמת', 'אוהבת בית שקט ומסודר, יוגה בבוקר וספר טוב בערב. מבשלת בכיף לשותפים.', '413212', 3, ['trips'], ['yoga', 'reading', 'cooking'], ['drama', 'docu'], ['israeli', 'pop'], 3000, ['tlv', 'ramatgan'], 'p'),
+  p('d22', 'איילת', 27, 'מורה לספרות', 'בבית רוב הערבים, אוהבת טיולים בבוקר וסדרות תעודה. בית רגוע וחם.', '413122', 2, ['trips'], ['cooking', 'travel', 'reading'], ['docu', 'drama'], ['israeli', 'pop'], 3200, ['tlv', 'herzliya'], 'p'),
   p('d23', 'תומר', 26, 'צלם', 'מסודר, שקט, אוהב לבשל ולצלם. סופ״ש עם קצת מהכל.', '333212', 3, ['trips', 'couch'], ['cooking', 'yoga', 'photography'], ['drama', 'comedy'], ['israeli', 'pop'], 3100, ['ramatgan', 'tlv'], 'p'),
-  p('d24', 'ניצן', 29, 'מהנדס סביבה', 'קם מוקדם, יוצא לטיול ומבשל. מחפש בית שקט עם שותפים נעימים.', '422222', 3, ['trips'], ['hiking', 'cooking', 'reading'], ['docu', 'drama'], ['pop'], 3000, ['tlv'], 'sp'),
+  p('d24', 'ניצן', 29, 'מהנדס סביבה', 'קם מוקדם, יוצא לטיול ומבשל. מחפש בית שקט עם שותפים נעימים.', '412222', 3, ['trips'], ['travel', 'cooking', 'reading'], ['docu', 'drama'], ['pop'], 3000, ['tlv'], 'sp'),
 ];
 
 /**
@@ -116,31 +116,31 @@ const COMPATIBLE_SEEDS: Profile[] = [
  *  - neither:         d2 איתי, d20 שחר (d2 also has no lifestyle chips)
  * Demo-only: these are not in the database (see docs/conditions-persistence-plan.md).
  */
-const EXPLICIT: Record<string, Pick<Profile, 'conditionPrefs' | 'hostsPartners' | 'lifestyle'>> = {
-  d1: { conditionPrefs: { pets: 'required' }, hostsPartners: false, lifestyle: ['quiet', 'earlyBird', 'vegetarian'] },
+const EXPLICIT: Record<string, Pick<Profile, 'conditionPrefs' | 'lifestyle'>> = {
+  d1: { conditionPrefs: { pets: 'required' }, lifestyle: ['quiet', 'earlyBird', 'vegetarian'] },
   d2: { lifestyle: [] },
-  d3: { conditionPrefs: { hosting: 'excluded' }, hostsPartners: false, lifestyle: ['quiet', 'workFromHome'] },
-  d4: { conditionPrefs: { pets: 'required', hosting: 'required' }, hostsPartners: true, lifestyle: ['nightOwl', 'hostsFriends', 'lgbtq'] },
+  d3: { lifestyle: ['quiet', 'workFromHome'] },
+  d4: { conditionPrefs: { pets: 'required' }, lifestyle: ['nightOwl', 'hostsFriends', 'lgbtq'] },
   d5: { lifestyle: ['quiet', 'earlyBird'] },
-  d6: { conditionPrefs: { shabbat: 'excluded' }, hostsPartners: false, lifestyle: ['earlyBird', 'vegetarian'] },
+  d6: { conditionPrefs: { shabbat: 'excluded' }, lifestyle: ['earlyBird', 'vegetarian'] },
   d7: { lifestyle: ['quiet', 'earlyBird'] },
-  d8: { conditionPrefs: { pets: 'required' }, hostsPartners: true, lifestyle: ['workFromHome', 'vegetarian'] },
+  d8: { conditionPrefs: { pets: 'required' }, lifestyle: ['workFromHome', 'vegetarian'] },
   d9: { lifestyle: ['quiet', 'earlyBird', 'vegetarian', 'vegan'] },
   d10: { lifestyle: ['workFromHome', 'nightOwl', 'hostsFriends'] },
-  d11: { conditionPrefs: { shabbat: 'excluded', kosher: 'excluded' }, hostsPartners: true, lifestyle: ['workFromHome', 'nightOwl', 'lgbtq'] },
-  d12: { hostsPartners: false, lifestyle: ['quiet', 'earlyBird'] },
+  d11: { conditionPrefs: { shabbat: 'excluded', kosher: 'excluded' }, lifestyle: ['workFromHome', 'nightOwl', 'lgbtq'] },
+  d12: { lifestyle: ['quiet', 'earlyBird'] },
   d13: { lifestyle: ['vegan'] },
   d14: { lifestyle: ['workFromHome', 'quiet', 'nightOwl'] },
-  d15: { conditionPrefs: { hosting: 'required', shabbat: 'excluded' }, hostsPartners: true, lifestyle: ['nightOwl', 'hostsFriends', 'lgbtq'] },
+  d15: { conditionPrefs: { shabbat: 'excluded' }, lifestyle: ['nightOwl', 'hostsFriends', 'lgbtq'] },
   d16: { conditionPrefs: { kosher: 'excluded' }, lifestyle: ['quiet'] },
   d17: { lifestyle: ['quiet'] },
   d18: { lifestyle: ['nightOwl', 'hostsFriends'] },
   d19: { lifestyle: ['quiet', 'earlyBird', 'vegetarian'] },
   d20: { lifestyle: ['workFromHome', 'vegan'] },
-  d21: { conditionPrefs: { pets: 'required' }, hostsPartners: false, lifestyle: ['quiet', 'earlyBird', 'vegetarian'] },
+  d21: { conditionPrefs: { pets: 'required' }, lifestyle: ['quiet', 'earlyBird', 'vegetarian'] },
   d22: { lifestyle: ['quiet', 'earlyBird'] },
-  d23: { conditionPrefs: { shabbat: 'excluded' }, hostsPartners: true, lifestyle: ['workFromHome', 'quiet', 'vegetarian'] },
-  d24: { conditionPrefs: { hosting: 'required' }, hostsPartners: true, lifestyle: ['earlyBird', 'workFromHome'] },
+  d23: { conditionPrefs: { shabbat: 'excluded' }, lifestyle: ['workFromHome', 'quiet', 'vegetarian'] },
+  d24: { lifestyle: ['earlyBird', 'workFromHome'] },
 };
 
 export const SEED_PROFILES: Profile[] = [...BASE_SEEDS, ...(cloudConfigured ? [] : COMPATIBLE_SEEDS)].map((x) => ({ ...x, ...EXPLICIT[x.id] }));

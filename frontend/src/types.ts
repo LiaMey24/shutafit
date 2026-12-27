@@ -25,8 +25,6 @@ export interface HardFilters {
 export interface Habits {
   /** 1 = relaxed, 5 = spotless */
   cleanliness: number;
-  /** 1 = early bird, 5 = night owl */
-  sleep: number;
   /** 1 = rarely home, 5 = works from home */
   presence: number;
   /** How often friends visit: 1 = quiet sanctuary, 5 = open house */
@@ -38,9 +36,14 @@ export interface Habits {
   partner?: number;
   /** 1 = total silence, 5 = loud and lively */
   noise: number;
+  /** Where the person usually is at the weekend: 1 = mostly out, 5 = mostly home. Missing on older profiles. */
+  weekendHome?: number;
 }
 
 export type HabitKey = keyof Habits;
+
+/** Every scenario scale of step 4: the habits, plus social energy (stored with the personality answers). */
+export type ScaleKey = HabitKey | 'socialBattery';
 
 export type Weekend = 'trips' | 'couch' | 'family' | 'hosting' | 'work' | 'sleep';
 
@@ -72,11 +75,9 @@ export interface Profile {
    * Roommate conditions the legacy hard-filter fields cannot express (see matching/conditions.ts).
    * Local-only until the database migration for it is approved; not enforced by the matching engine.
    */
-  conditionPrefs?: Partial<Record<'smoking' | 'pets' | 'shabbat' | 'kosher' | 'hosting', 'required' | 'excluded'>>;
+  conditionPrefs?: Partial<Record<'smoking' | 'pets' | 'shabbat' | 'kosher', 'required' | 'excluded'>>;
   /** Step 3 scales: how I feel about each in a shared flat (see matching/preferences.ts). */
   roommatePrefs?: Partial<Record<PreferenceId, PreferenceLevel>>;
-  /** Hosts a romantic partner overnight (own practice, used by the "hosting" preference and filter). */
-  hostsPartners?: boolean;
   /** Lifestyle chips the person selected (ids in matching/conditions.ts). Undefined = derive from habits. */
   lifestyle?: string[];
   /** Data URL of the cropped square JPEG (see src/photo/); without it a silhouette is shown. */
@@ -88,7 +89,7 @@ export interface Profile {
 
 /** 1 not for me · 2 prefer not · 3 neutral · 4 suits me. */
 export type PreferenceLevel = 1 | 2 | 3 | 4;
-export type PreferenceId = 'smoking' | 'pets' | 'shabbat' | 'kosher' | 'hosting' | 'vegetarianKitchen' | 'veganKitchen';
+export type PreferenceId = 'smoking' | 'pets' | 'shabbat' | 'kosher' | 'vegetarianKitchen' | 'veganKitchen';
 
 export type SwipeDir = 'like' | 'pass';
 

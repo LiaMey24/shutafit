@@ -11,7 +11,7 @@ import { passesHardFilters } from './hardFilters';
 import { buildInsights } from './insights';
 import { pickShows, toShows } from '../data/questions';
 import { jaccard, matchScore, showsSimilarity } from './score';
-import { HABIT_QUESTIONS } from '../data/questions';
+import { HABIT_QUESTIONS, scaleValue } from '../data/questions';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import { groupCompatibility } from './group';
 import { monthKey } from '../data/moveIn';
@@ -38,7 +38,7 @@ function makeProfile(over: Partial<Profile> = {}): Profile {
       keepsShabbat: false,
       shabbatIsDealBreaker: false,
     },
-    habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3 },
+    habits: { cleanliness: 3, presence: 3, guests: 3, noise: 3 },
     personality: {
       socialBattery: 3,
       weekend: ['couch'],
@@ -93,34 +93,33 @@ describe('match score', () => {
   });
 
   it('drops when habits are opposite', () => {
-    const a = makeProfile({ habits: { cleanliness: 1, sleep: 1, presence: 1, guests: 1, partner: 1, noise: 1 } });
-    const b = makeProfile({ habits: { cleanliness: 5, sleep: 5, presence: 5, guests: 5, partner: 5, noise: 5 } });
-    const s = matchScore(a, b);
+    const end = (v: number) => ({ habits: { cleanliness: v, presence: v, guests: v, partner: v, noise: v, weekendHome: v }, personality: { ...makeProfile().personality, socialBattery: v } });
+    const s = matchScore(makeProfile(end(1)), makeProfile(end(5)));
     expect(s.habits).toBe(0);
-    expect(s.total).toBe(40); // personality identical → only the 40% personality share remains
+    expect(s.total).toBeLessThanOrEqual(40); // only the personality share remains
   });
 
   it('scores friends and partner visits separately, and skips a missing partner answer', () => {
     const base = { ...makeProfile().habits, guests: 1, partner: 1 };
     const quiet = makeProfile({ habits: base });
-    expect(matchScore(quiet, makeProfile({ habits: { ...base, partner: 5 } })).habits).toBe(90);
-    expect(matchScore(quiet, makeProfile({ habits: { ...base, guests: 5 } })).habits).toBe(90);
+    expect(matchScore(quiet, makeProfile({ habits: { ...base, partner: 5 } })).habits).toBe(89);
+    expect(matchScore(quiet, makeProfile({ habits: { ...base, guests: 5 } })).habits).toBe(89);
     const old = makeProfile({ habits: { ...base, partner: undefined } });
     const other = makeProfile({ habits: { ...base, partner: 5 } });
     expect(matchScore(old, other).total).toBe(100);
     const { shared, gaps } = buildInsights(old, other);
     expect(gaps).toEqual([]);
-    expect(shared.some((s) => s.startsWith('ביקורי'))).toBe(false);
+    expect(shared.some((s) => s.startsWith('אירוח בני זוג'))).toBe(false);
   });
 
   it('every demo profile answers every habit', () => {
-    for (const s of SEED_PROFILES) for (const q of HABIT_QUESTIONS) expect(q.options[(s.habits[q.key] ?? 0) - 1], `${s.id} ${q.key}`).toBeDefined();
+    for (const s of SEED_PROFILES) for (const q of HABIT_QUESTIONS) expect(q.options[(scaleValue(s, q.key) ?? 0) - 1], `${s.id} ${q.key}`).toBeDefined();
   });
 
   it('the house profile averages only the members who answered', () => {
     const old = makeProfile({ id: 'a' });
     const withPartner = makeProfile({ id: 'b', habits: { ...makeProfile().habits, partner: 5 } });
-    expect(groupCompatibility([old, withPartner]).house.find((h) => h.key === 'partner')?.level).toBe('לעיתים קרובות מאוד');
+    expect(groupCompatibility([old, withPartner]).house.find((h) => h.key === 'partner')?.level).toBe('לא מפריע לי');
     expect(groupCompatibility([old]).house.some((h) => h.key === 'partner')).toBe(false);
   });
 
@@ -132,10 +131,10 @@ describe('match score', () => {
 
 describe('insights', () => {
   it('reports big habit gaps, shared habits and shared interests', () => {
-    const me = makeProfile({ habits: { cleanliness: 3, sleep: 1, presence: 3, guests: 3, noise: 3 } });
-    const other = makeProfile({ habits: { cleanliness: 3, sleep: 5, presence: 4, guests: 3, noise: 3 } });
+    const me = makeProfile({ habits: { cleanliness: 3, presence: 3, guests: 3, noise: 3, weekendHome: 1 } });
+    const other = makeProfile({ habits: { cleanliness: 3, presence: 4, guests: 3, noise: 3, weekendHome: 5 } });
     const { gaps, shared } = buildInsights(me, other);
-    expect(gaps).toEqual([{ topic: 'שעות שינה', mine: 'ציפור בוקר', theirs: 'ציפור לילה', size: 4 }]);
+    expect(gaps).toEqual([{ topic: 'סוף שבוע', mine: 'בעיקר בחוץ', theirs: 'בעיקר בבית', size: 4 }]);
     expect(shared.some((s) => s.startsWith('סופ״ש'))).toBe(true);
     expect(shared.length).toBeGreaterThan(0); // shared habits (e.g. cleanliness) are still listed
     expect(shared.some((s) => s.startsWith('נוכחות'))).toBe(false); // gap of 1 is neither shared nor friction

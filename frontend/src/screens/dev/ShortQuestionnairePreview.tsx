@@ -4,7 +4,7 @@ import InterfaceLanguageMenu from '../../components/InterfaceLanguageMenu';
 import { HabitFields } from '../../components/ProfileFields';
 import { PrimaryButton } from '../../components/ui';
 import { emptyProfile } from '../../data/newProfile';
-import { HABIT_QUESTIONS } from '../../data/questions';
+import { HABIT_QUESTIONS, scaleValue } from '../../data/questions';
 import { useT } from '../../i18n';
 import type { Profile } from '../../types';
 
@@ -18,7 +18,7 @@ export default function ShortQuestionnairePreview() {
   const { t } = useT();
   const [draft, setDraft] = useState<Profile>(emptyProfile()); // every habit starts unanswered (0): nothing is assumed
   const [done, setDone] = useState(false);
-  const complete = HABIT_QUESTIONS.every((q) => (draft.habits[q.key] ?? 0) >= 1);
+  const complete = HABIT_QUESTIONS.every((q) => (scaleValue(draft, q.key) ?? 0) >= 1);
 
   return (
     <div className="space-y-4 px-5 pb-16 pt-16">
@@ -39,7 +39,7 @@ export default function ShortQuestionnairePreview() {
         <section className="space-y-4 rounded-2xl bg-white p-4 shadow-sm">
           <h2 className="text-sm font-bold text-slate-600">{t('devPreview.answers')}</h2>
           {HABIT_QUESTIONS.map((q) => (
-            <HabitScale key={q.key} habit={q.key} mine={draft.habits[q.key]} />
+            <HabitScale key={q.key} habit={q.key} mine={scaleValue(draft, q.key)} />
           ))}
           <p className="text-xs text-slate-600">{t('devPreview.notSaved')}</p>
           <button type="button" onClick={() => setDone(false)} className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white font-semibold text-slate-700">

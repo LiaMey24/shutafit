@@ -19,6 +19,7 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await page.getByRole('button', { name: 'חתול', exact: true }).click();
   await page.getByLabel('פירוט (לא חובה)').fill('רגוע מאוד');
   await page.getByRole('radiogroup', { name: 'אני טבעוני/ת' }).getByRole('radio', { name: 'כן' }).click();
+  await page.getByRole('button', { name: /גיימינג/ }).click(); // hobbies are on step 1
   await next.click();
   const area = page.getByRole('combobox', { name: 'חיפוש עיר או שכונה' });
   for (const typed of ['פלור', 'זכרון יעקב', 'חיפה']) {
@@ -33,7 +34,6 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await scale('מטבח טבעוני').getByRole('radio', { name: 'לא מתאים לי' }).click();
   await next.click();
   for (const g of await page.getByRole('radiogroup').all()) await g.getByRole('radio').nth(2).click();
-  await page.getByRole('button', { name: /גיימינג/ }).click();
   const saved = page.waitForResponse((r) => r.url().endsWith('/api/profile') && r.request().method() === 'PUT');
   await page.getByRole('button', { name: 'סיום והתחלת הגילוי' }).click();
   expect((await saved).status()).toBe(200);
@@ -59,7 +59,7 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await expect(page.getByText('נוסע/ת לטייל')).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'טבעוני/ת' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'אירוח חברים: מדי פעם' })).toBeVisible();
-  await expect(page.getByRole('img', { name: 'ביקורי בן/בת זוג: מדי פעם' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'אירוח בני זוג: תלוי' })).toBeVisible();
 
   // The same answers in English: the interface language changes texts and direction, never the stored values.
   await page.evaluate(() => localStorage.setItem('shutafit-lang', 'en'));

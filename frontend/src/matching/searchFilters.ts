@@ -4,7 +4,7 @@ import type { Gender, Profile } from '../types';
 import { practices, lifestyleOf, type ConditionId, type LifestyleId } from './conditions';
 
 type LifestyleKey = LifestyleId;
-/** Conditions used by the Discover filters: the same five as in the profile (see conditions.ts). */
+/** Conditions used by the Discover filters: the same ones as in the profile (see conditions.ts). */
 export type TraitKey = ConditionId;
 
 /** Slider ranges. The top end of each slider means "no upper limit" (40+ / 5,500+). */

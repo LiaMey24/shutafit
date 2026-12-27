@@ -77,7 +77,6 @@ export const SmokingIcon = ui(Cigarette);
 export const PetsIcon = ui(PawPrint);
 export const ShabbatIcon = ui(Flame);
 export const KosherIcon = ui(Utensils);
-export const HostingIcon = ui(Users);
 export const SortIcon = ui(ArrowUpDown);
 export const PencilIcon = ui(Pencil);
 export const EyeIcon = ui(Eye);

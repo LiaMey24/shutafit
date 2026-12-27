@@ -1,4 +1,4 @@
-import type { HabitKey, Weekend, PetAttitude } from '../types';
+import type { Profile, ScaleKey, Weekend, PetAttitude } from '../types';
 
 export interface Option {
   id: string;
@@ -20,7 +20,6 @@ export const HOBBIES: Option[] = [
   { id: 'pilates', label: 'פילאטיס' },
   { id: 'yoga', label: 'יוגה' },
   { id: 'sports', label: 'ספורט וכושר' },
-  { id: 'hiking', label: 'טיולים בטבע' },
   { id: 'dancing', label: 'ריקוד' },
   { id: 'photography', label: 'צילום' },
   { id: 'cooking', label: 'בישול' },
@@ -33,12 +32,13 @@ export const HOBBIES: Option[] = [
   { id: 'instrument', label: 'נגינה' },
   { id: 'movies', label: 'סרטים וסדרות' },
   { id: 'art', label: 'אמנות ויצירה' },
-  { id: 'travel', label: 'טיולים בעולם' },
+  { id: 'fashion', label: 'אופנה' },
+  { id: 'travel', label: 'טיולים' },
   { id: 'gardening', label: 'גינון' },
 ];
 
 /** Offered earlier and no longer in the picker: still kept and shown for people who chose it (they can remove it when editing). */
-export const LEGACY_HOBBIES: Option[] = [{ id: 'writing', label: 'כתיבה' }];
+export const LEGACY_HOBBIES: Option[] = [{ id: 'writing', label: 'כתיבה' }, { id: 'hiking', label: 'טיולים בטבע' }];
 export const ALL_HOBBIES: Option[] = [...HOBBIES, ...LEGACY_HOBBIES];
 
 /** Max hobbies a person can pick (also checked by the server). */
@@ -122,27 +122,34 @@ export interface ScaleQuestion<K extends string> {
   levels: string[];
 }
 
-export const HABIT_QUESTIONS: ScaleQuestion<HabitKey>[] = [
+export const HABIT_QUESTIONS: ScaleQuestion<ScaleKey>[] = [
   {
     key: 'cleanliness',
     topic: 'ניקיון וסדר',
-    question: 'כמה חשוב לך בית נקי ומסודר?',
-    options: ['נוח לי בבית רגוע ולא מושלם', 'קצת בלגן לא מפריע לי', 'אני אוהב/ת בית מסודר פחות או יותר', 'אני מעדיף/ה בית מסודר וניקיון קבוע', 'בית מסודר ונקי מאוד חשוב לי'],
-    levels: ['רגוע בנושא', 'די רגוע', 'חשוב במידה בינונית', 'חשוב', 'חשוב מאוד'],
+    question: 'הגעת הביתה ואת/ה רואה כלים שנשארו בכיור. איך את/ה עם זה?',
+    options: ['לא קריטי לי, זה יכול לחכות', 'קצת מציק, אבל אני זורם/ת', 'תלוי בכמות ובכמה זמן זה שם', 'מפריע לי, כדאי לשטוף באותו יום', 'אין מצב כזה, כלים שוטפים מיד'],
+    levels: ['לא קריטי לי', 'די זורם/ת', 'תלוי', 'חשוב לי', 'אין מצב כזה'],
   },
   {
-    key: 'sleep',
-    topic: 'שעות שינה',
-    question: 'מה סדר השינה המועדף עליך?',
-    options: ['אני מעדיף/ה לישון עד 22:00 ולקום מוקדם', 'אני מעדיף/ה ללכת לישון בסביבות 23:00', 'לוח הזמנים שלי גמיש ומשתנה מיום ליום', 'אני מעדיף/ה ללכת לישון בסביבות 01:00', 'אני מעדיף/ה להישאר ער/ה עד שעות הקטנות'],
-    levels: ['ציפור בוקר', 'די מוקדם', 'באמצע', 'די מאוחר', 'ציפור לילה'],
+    key: 'socialBattery',
+    topic: 'סוללה חברתית',
+    question: 'סוף היום הגיע, והשותפים מציעים לשבת יחד בסלון. זורם לך?',
+    options: ['פחות, ישר לחדר', 'לא ממש, שלום קצר ולחדר', 'תלוי במצב הרוח', 'בדרך כלל כן, לקצת', 'בדוק שכן, אני שם'],
+    levels: ['פחות', 'לא ממש', 'תלוי', 'בדרך כלל כן', 'בדוק שכן'],
   },
   {
     key: 'presence',
     topic: 'נוכחות בבית',
-    question: 'כמה זמן את/ה מעדיף/ה לבלות בבית?',
+    question: 'ביום שגרתי באמצע השבוע, איפה הכי סביר למצוא אותך?',
     options: ['אני מעדיף/ה להיות בחוץ רוב היום ולחזור בעיקר לישון', 'אני מעדיף/ה להיות בבית בעיקר בערבים', 'אני אוהב/ת להיות בבית בערך חצי מהיום', 'אני אוהב/ת להיות בבית רוב היום', 'אני אוהב/ת להיות בבית כמעט כל היום, גם לעבודה'],
     levels: ['בעיקר בחוץ', 'בעיקר בערבים', 'חצי מהיום', 'רוב היום', 'בעיקר בבית'],
+  },
+  {
+    key: 'weekendHome',
+    topic: 'סוף שבוע',
+    question: 'איפה הכי סביר למצוא אותך בסוף שבוע?',
+    options: ['בעיקר בחוץ: יציאות, טיולים וחברים', 'יותר בחוץ מאשר בבית', 'חצי בבית וחצי בחוץ', 'יותר בבית מאשר בחוץ', 'בעיקר בבית'],
+    levels: ['בעיקר בחוץ', 'יותר בחוץ', 'חצי-חצי', 'יותר בבית', 'בעיקר בבית'],
   },
   {
     key: 'guests',
@@ -153,11 +160,10 @@ export const HABIT_QUESTIONS: ScaleQuestion<HabitKey>[] = [
   },
   {
     key: 'partner',
-    topic: 'ביקורי בן/בת זוג',
-    question: 'באיזו תדירות נוח לך לארח בבית את בן/בת הזוג שלך?',
-    hint: 'אין לך בן/בת זוג? בחר/י „מעדיף/ה שלא”.',
-    options: ['אני מעדיף/ה שלא, או שאין לי בן/בת זוג', 'כמה פעמים בחודש מספיק לי', 'בערך פעם בשבוע נוח לי', 'שתיים-שלוש פעמים בשבוע זה בסדר', 'נוח לי כמעט כל יום'],
-    levels: ['מעדיף/ה שלא', 'לעיתים רחוקות', 'מדי פעם', 'לעיתים קרובות', 'לעיתים קרובות מאוד'],
+    topic: 'אירוח בני זוג',
+    question: 'עד כמה מפריע לך שבני זוג יתארחו בדירה?',
+    options: ['מפריע מאוד, מעדיף/ה בלי', 'די מפריע, רק לעיתים רחוקות', 'תלוי בתדירות', 'לא כל כך מפריע לי', 'לא מפריע לי, שיתארחו בכיף'],
+    levels: ['מפריע מאוד', 'די מפריע', 'תלוי', 'לא כל כך מפריע', 'לא מפריע לי'],
   },
   {
     key: 'noise',
@@ -168,19 +174,18 @@ export const HABIT_QUESTIONS: ScaleQuestion<HabitKey>[] = [
   },
 ];
 
-export const SOCIAL_QUESTION: ScaleQuestion<'socialBattery'> = {
-  key: 'socialBattery',
-  topic: 'אנרגיה חברתית',
-  question: 'חזרת מיום ארוך והשותפים יושבים בסלון. מה את/ה עושה?',
-  options: [
-    'ישר לחדר לטעון מצברים',
-    'שלום קצר ולחדר',
-    'תלוי במצב הרוח',
-    'יושב/ת איתם קצת',
-    'מתיישב/ת ומספר/ת על כל היום',
-  ],
-  levels: ['טעינה לבד', 'בעיקר לבד', 'מאוזן', 'אוהב/ת חברה', 'חיית סלון'],
-};
+export const SOCIAL_QUESTION = HABIT_QUESTIONS.find((q) => q.key === 'socialBattery')!;
+
+/** Scales whose wording starts at the high value, so value 5 sits at the START edge. Stored values keep their meaning. */
+export const REVERSED_SCALES: ScaleKey[] = ['socialBattery', 'partner'];
+
+/** The stored values 1–5 in the order they are shown, start edge first. */
+export const scalePositions = (key: ScaleKey) => (REVERSED_SCALES.includes(key) ? [5, 4, 3, 2, 1] : [1, 2, 3, 4, 5]);
+
+export const scaleValue = (p: Profile, key: ScaleKey): number | undefined => (key === 'socialBattery' ? p.personality.socialBattery : p.habits[key]);
+
+export const withScale = (p: Profile, key: ScaleKey, v: number): Profile =>
+  key === 'socialBattery' ? { ...p, personality: { ...p.personality, socialBattery: v } } : { ...p, habits: { ...p.habits, [key]: v } };
 
 export function labelOf(list: Option[], id: string): string {
   return list.find((o) => o.id === id)?.label ?? id;

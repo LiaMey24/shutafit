@@ -37,7 +37,7 @@ function makeProfile(over: Partial<Profile> = {}): Profile {
       keepsShabbat: false,
       shabbatIsDealBreaker: false,
     },
-    habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3 },
+    habits: { cleanliness: 3, presence: 3, guests: 3, noise: 3 },
     personality: { socialBattery: 3, weekend: ['couch'], hobbies: [], shows: [], music: [] },
     ...over,
   };
@@ -45,7 +45,7 @@ function makeProfile(over: Partial<Profile> = {}): Profile {
 
 describe('lifestyle filter', () => {
   it('requires every selected trait (derived from habits) and ignores it when empty', () => {
-    const homebody = makeProfile({ habits: { cleanliness: 3, sleep: 3, presence: 5, guests: 3, noise: 1 } });
+    const homebody = makeProfile({ habits: { cleanliness: 3, presence: 5, guests: 3, noise: 1 } });
     const plain = makeProfile();
     expect(matchesSearch(plain, EMPTY_FILTERS)).toBe(true);
     const wfh = toggleLifestyle(EMPTY_FILTERS, 'workFromHome');

@@ -2,12 +2,14 @@ import { useId } from 'react';
 import { useT, type MessageKey } from '../i18n';
 import { habitLevel, habitQuestion } from '../i18n/labels';
 import { radioKeys } from './ui';
-import type { HabitKey } from '../types';
+import { scalePositions } from '../data/questions';
+import type { ScaleKey } from '../types';
 
-const TITLE: Record<HabitKey, MessageKey> = {
+const TITLE: Record<ScaleKey, MessageKey> = {
   cleanliness: 'habitScale.cleanliness',
   noise: 'habitScale.noise',
-  sleep: 'habitScale.sleep',
+  socialBattery: 'habitScale.socialBattery',
+  weekendHome: 'habitScale.weekendHome',
   guests: 'habitScale.guests',
   partner: 'habitScale.partner',
   presence: 'habitScale.presence',
@@ -17,15 +19,15 @@ const TITLE: Record<HabitKey, MessageKey> = {
 const answered = (v: number | undefined): v is number => v !== undefined && Number.isInteger(v) && v >= 1 && v <= 5;
 
 /**
- * One five-position scale for a living habit, drawn from the existing 1–5 questionnaire answer (value 1 sits at the START
- * edge, so it follows the page direction without changing what the stored value means). The same component is used by
+ * One five-position scale for a living habit, drawn from the existing 1–5 questionnaire answer (the order along the page
+ * direction is `scalePositions`, which never changes what the stored value means). The same component is used by
  * My Profile (one marker + the selected label) and by the full-profile comparison (two markers).
  *
  *  - you: filled circle (brand purple)
  *  - the other person: larger diamond (amber), drawn behind, so when both answers are equal the circle sits inside the
  *    diamond and the two stay distinguishable by shape, not only by colour.
  */
-export default function HabitScale({ habit, mine, theirs, compare = false }: { habit: HabitKey; mine: number | undefined; theirs?: number; compare?: boolean }) {
+export default function HabitScale({ habit, mine, theirs, compare = false }: { habit: ScaleKey; mine: number | undefined; theirs?: number; compare?: boolean }) {
   const { t, lang } = useT();
   const title = t(TITLE[habit]);
   const label = (v: number | undefined) => (answered(v) ? habitLevel(lang, habit, v) : t('habitScale.unanswered'));
@@ -41,7 +43,7 @@ export default function HabitScale({ habit, mine, theirs, compare = false }: { h
       <div role="img" aria-label={aria} className="relative">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-[10%] top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-slate-200" />
         <div aria-hidden="true" className="relative grid h-7 grid-cols-5 items-center justify-items-center">
-          {[1, 2, 3, 4, 5].map((pos) => (
+          {scalePositions(habit).map((pos) => (
             <div key={pos} className="relative flex h-7 w-full items-center justify-center">
               <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
               {compare && answered(theirs) && theirs === pos && (
@@ -55,8 +57,8 @@ export default function HabitScale({ habit, mine, theirs, compare = false }: { h
         </div>
       </div>
       <div aria-hidden="true" className="mt-0.5 flex justify-between gap-2 text-[11px] text-slate-500">
-        <span>{habitLevel(lang, habit, 1)}</span>
-        <span className="text-end">{habitLevel(lang, habit, 5)}</span>
+        <span>{habitLevel(lang, habit, scalePositions(habit)[0])}</span>
+        <span className="text-end">{habitLevel(lang, habit, scalePositions(habit)[4])}</span>
       </div>
       {compare && (
         <p className="sr-only">
@@ -86,13 +88,12 @@ export function HabitScaleLegend({ otherName }: { otherName: string }) {
 
 /**
  * The same five-position scale as an input (onboarding and My Profile editing). It writes the existing 1–5 answer, so
- * nothing about the questionnaire changes: same question, same five answers, same values, same order (value 1 at the
- * START edge). With no answer yet no position is selected and nothing is assumed: the person must pick one.
+ * nothing about the questionnaire changes: same question, same five answers, same values, in `scalePositions` order. With no answer yet no position is selected and nothing is assumed: the person must pick one.
  *
  * It is a radio group: each position is a 44 px button named by its full answer text; arrow keys follow the reading
  * direction (`radioKeys`), Tab enters the group at the selected position (or the first one when unanswered).
  */
-export function HabitScaleInput({ habit, value, onChange, showTitle = true }: { habit: HabitKey; value: number | undefined; onChange: (v: number) => void; showTitle?: boolean }) {
+export function HabitScaleInput({ habit, value, onChange, showTitle = true }: { habit: ScaleKey; value: number | undefined; onChange: (v: number) => void; showTitle?: boolean }) {
   const { t, lang } = useT();
   const labelId = useId();
   const hintId = useId();
@@ -108,7 +109,7 @@ export function HabitScaleInput({ habit, value, onChange, showTitle = true }: { 
       <div className="relative">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-[10%] top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-slate-200" />
         <div className="relative grid grid-cols-5">
-          {[1, 2, 3, 4, 5].map((pos) => {
+          {scalePositions(habit).map((pos, i) => {
             const on = has && value === pos;
             return (
               <button
@@ -117,8 +118,8 @@ export function HabitScaleInput({ habit, value, onChange, showTitle = true }: { 
                 role="radio"
                 aria-checked={on}
                 aria-label={options[pos - 1]}
-                tabIndex={on || (!has && pos === 1) ? 0 : -1}
-                onKeyDown={(e) => radioKeys(e, pos - 1, 5, (i) => onChange(i + 1))}
+                tabIndex={on || (!has && i === 0) ? 0 : -1}
+                onKeyDown={(e) => radioKeys(e, i, 5, (to) => onChange(scalePositions(habit)[to]))}
                 onClick={() => onChange(pos)}
                 className="group flex h-11 w-full items-center justify-center rounded-lg"
               >
@@ -133,8 +134,8 @@ export function HabitScaleInput({ habit, value, onChange, showTitle = true }: { 
         </div>
       </div>
       <div aria-hidden="true" className="flex justify-between gap-2 text-[11px] text-slate-500">
-        <span>{habitLevel(lang, habit, 1)}</span>
-        <span className="text-end">{habitLevel(lang, habit, 5)}</span>
+        <span>{habitLevel(lang, habit, scalePositions(habit)[0])}</span>
+        <span className="text-end">{habitLevel(lang, habit, scalePositions(habit)[4])}</span>
       </div>
       <p aria-live="polite" className={has ? 'mt-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700' : 'mt-2 px-1 text-sm text-slate-500'}>{has ? options[value - 1] : t('habitScale.choose')}</p>
     </div>
