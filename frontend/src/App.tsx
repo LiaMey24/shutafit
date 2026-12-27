@@ -3,7 +3,7 @@ import { MotionConfig } from 'framer-motion';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useApp } from './store/useApp';
 import { useAuth } from './auth/useAuth';
-import { useSocialSync } from './store/sync';
+import { SOCIAL_POLL_MS, useSocialSync } from './store/sync';
 import A11yToolbar from './a11y/A11yToolbar';
 import { SkipLink, useRouteA11y } from './a11y/RouteA11y';
 import { useA11y, useApplyA11y } from './a11y/useA11y';
@@ -13,6 +13,10 @@ import CandidateDetail from './screens/CandidateDetail';
 import Matches from './screens/Matches';
 import Chat from './screens/Chat';
 import MyProfile from './screens/MyProfile';
+import Groups from './screens/Groups';
+import GroupDetail from './screens/GroupDetail';
+import { cloudUser } from './store/cloud';
+import { useGroups, useGroupsSync } from './store/useGroups';
 import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
@@ -35,6 +39,7 @@ function RequireProfile({ children }: { children: ReactNode }) {
 
 function BottomNav() {
   const unread = useApp((s) => s.matches.filter((m) => !(s.messages[m.profileId]?.length)).length);
+  const invites = useGroups((s) => s.groups.filter((g) => g.members.some((m) => m.profileId === cloudUser() && m.status === 'invited')).length);
   const item = (to: string, icon: string, label: string, badge = 0) => (
     <NavLink
       to={to}
@@ -56,6 +61,7 @@ function BottomNav() {
     <nav aria-label="ניווט ראשי" className="sticky bottom-0 z-20 flex border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       {item('/discover', '🏠', 'גילוי')}
       {item('/matches', '💬', 'התאמות', unread)}
+      {item('/groups', '👥', 'קבוצות', invites)}
       {item('/me', '👤', 'הפרופיל שלי')}
     </nav>
   );
@@ -82,6 +88,7 @@ export default function App() {
   }, [initAuth]);
   useRouteA11y();
   useSocialSync();
+  useGroupsSync(SOCIAL_POLL_MS);
   return (
     <MotionConfig reducedMotion={stopAnimations ? 'always' : 'user'}>
       <div className="mx-auto min-h-full max-w-[430px] bg-slate-50 sm:my-0 sm:shadow-2xl">
@@ -98,6 +105,8 @@ export default function App() {
             <Route path="/profile/:id" element={<RequireAuth><RequireProfile><CandidateDetail /></RequireProfile></RequireAuth>} />
             <Route path="/matches" element={<RequireAuth><WithNav><Matches /></WithNav></RequireAuth>} />
             <Route path="/chat/:id" element={<RequireAuth><RequireProfile><Chat /></RequireProfile></RequireAuth>} />
+            <Route path="/groups" element={<RequireAuth><WithNav><Groups /></WithNav></RequireAuth>} />
+            <Route path="/groups/:id" element={<RequireAuth><WithNav><GroupDetail /></WithNav></RequireAuth>} />
             <Route path="/me" element={<RequireAuth><WithNav><MyProfile /></WithNav></RequireAuth>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

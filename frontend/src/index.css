@@ -224,7 +224,8 @@ html.dark {
 .dark .text-emerald-700,
 .dark .text-emerald-600 { color: #5eead4; }
 .dark .text-mint-700 { color: #b8f0d8; }
-.dark .text-coral-500 { color: #ff8a7a; }
+.dark .text-coral-500,
+.dark .text-coral-700 { color: #ff8a7a; }
 
 /* keep white text on filled brand buttons readable on hover/dark */
 .dark .bg-brand-500 { background-color: #6a4ef0; }
