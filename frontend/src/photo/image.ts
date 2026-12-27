@@ -77,7 +77,8 @@ export async function sourceFromFile(file: File): Promise<PhotoSource> {
  * can only move and zoom inside it; the original file is not kept.
  */
 export async function sourceFromDataUrl(url: string): Promise<PhotoSource> {
-  if (!url.startsWith('data:image/')) throw unreadable();
+  // Only the embedded pictures the server itself accepts (JPEG, PNG or WebP); never a web address or another image type such as SVG.
+  if (!/^data:image\/(jpeg|png|webp);base64,/.test(url)) throw unreadable();
   const img = new Image();
   await new Promise<void>((done, fail) => {
     img.onload = () => done();

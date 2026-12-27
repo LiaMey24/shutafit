@@ -14,7 +14,7 @@ describe('Adjust photo (existing picture)', () => {
     expect(picker).toContain("t('photo.keepOriginalNote')"); // shown when choosing a picture to upload
   });
   it('only reads an embedded image (never a web address) and keeps the one-picture limit', () => {
-    expect(image).toContain("url.startsWith('data:image/')");
+    expect(image).toContain('data:image\\/(jpeg|png|webp);base64,'); // same set the server accepts; no SVG or web address
     expect(picker).not.toMatch(/photos\b/);
   });
   it('has Hebrew and English text for it', () => {
