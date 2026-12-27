@@ -20,13 +20,13 @@ g.window = Object.assign(globalThis, { matchMedia: () => ({ matches: false, addE
 
 describe('My Profile structure', () => {
   it('has the sections in the requested order', () => {
-    const order = ["t('languages.title')", "t('profile.housing')", "t('profile.conditions')", "t('profile.lifestyle')", "t('profile.habitsPersonality')", "t('vibe.title')", "t('settings.title')", "t('profile.subscription')", "t('profile.account')"];
+    const order = ["t('languages.title')", "t('practice.title')", "t('profile.housing')", "t('profile.conditions')", "t('profile.habitsPersonality')", "t('profile.subscription')", "t('profile.account')"];
     const at = order.map((s) => source.indexOf(`title={${s}}`));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
   it('every editable section uses the shared pencil + Save/Cancel pattern', () => {
-    expect(source.match(/\{\.\.\.common\('/g)?.length).toBe(7); // hobbies, languages, housing, conditions, lifestyle, habits, personality
+    expect(source.match(/\{\.\.\.common\('/g)?.length).toBe(6); // hobbies, languages, housing, lifestyle, conditions, habits
     expect(source).toContain("t('profile.save')");
     expect(source).toContain("t('profile.confirmNo')");
   });
@@ -45,11 +45,12 @@ describe('My Profile structure', () => {
     expect(source).toMatch(/setConfirming\('reset'\)/);
     expect(source).toMatch(/confirming === 'reset' && \(\s*<ConfirmDialog\s+danger/);
   });
-  it('edits the personality answers through the shared fields, and has a single appearance button', () => {
-    expect(source).toContain('<PersonalityFields');
+  it('has no personality or settings sections (language and appearance are the header buttons)', () => {
+    expect(source).not.toContain('<PersonalityFields');
     expect(source).toContain('<PracticeFields');
     expect(source).not.toContain('role="switch"');
-    expect(source).toContain("t('settings.appearance')");
+    expect(source).not.toContain("t('settings.title')");
+    expect(source).not.toContain("t('vibe.title')");
   });
   it('isolates user-written text (bdi) without re-aligning it away from the interface direction', () => {
     expect(source.match(/<bdi>/g)?.length).toBeGreaterThanOrEqual(3); // name, occupation, bio
@@ -60,10 +61,8 @@ describe('My Profile structure', () => {
   });
 });
 
-describe('Settings language dropdown', () => {
+describe('Language dropdown', () => {
   it('is a compact dropdown of the two languages in their own names, applied immediately', () => {
-    expect(source).toContain('<InterfaceLanguageMenu');
-    expect(source).not.toContain('LanguageSwitch'); // the two big buttons are gone from the settings
     expect(menuSource).toContain('<SortMenu');
     expect(menuSource).toMatch(/compact/);
     expect(menuSource).toContain("label: 'עברית', lang: 'he'");
@@ -108,15 +107,12 @@ describe('Shared questionnaire fields used for editing', () => {
 });
 
 describe('Theme button', () => {
-  it('shows on every screen with the current mode icon; the setting is shared with My Profile', async () => {
+  it('shows on every screen with the current mode icon; it toggles the one saved theme', async () => {
     const { default: ThemeToggle } = await import('../components/ThemeToggle');
     expect(renderToStaticMarkup(<ThemeToggle />)).toContain('<button');
-    // the button and the My Profile Appearance control both use the one saved store
     const raw = import.meta.glob('../**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     const toggle = raw['../components/ThemeToggle.tsx'];
-    const mine = raw['./MyProfile.tsx'];
     expect(toggle).toContain("useTheme((s) => s.toggle)");
-    expect(mine).toContain("useTheme((s) => s.toggle)");
     expect(toggle).toContain('dark ? <MoonIcon /> : <SunIcon />'); // current mode: sun in light, moon in dark
   });
 });

@@ -20,11 +20,11 @@ type Update = (fn: (cur: Profile) => Profile) => void;
 
 const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 placeholder:text-slate-500 focus:border-brand-400';
 
-function Group({ card, title, children }: { card: boolean; title: string; children: ReactNode }) {
-  if (card) return <Section title={title}>{children}</Section>;
+function Group({ card, title, children }: { card: boolean; title?: string; children: ReactNode }) {
+  if (card) return <Section title={title ?? ''}>{children}</Section>;
   return (
     <div>
-      <h3 className="mb-1.5 text-sm font-medium text-slate-700">{title}</h3>
+      {title && <h3 className="mb-1.5 text-sm font-medium text-slate-700">{title}</h3>}
       {children}
     </div>
   );
@@ -71,7 +71,8 @@ export function PracticeFields({ value, update, card = false }: { value: Profile
   const f = value.filters;
   const setF = (patch: Partial<Profile['filters']>) => update((cur) => ({ ...cur, filters: { ...cur.filters, ...patch } }));
   return (
-    <Group card={card} title={t('practice.title')}>
+    // Outside sign-up the surrounding profile section already carries this title.
+    <Group card={card} title={card ? t('practice.title') : undefined}>
       <p className="mb-1 text-xs text-slate-600">{t('practice.hint')}</p>
       <div className="divide-y divide-slate-100">
         <YesNo label={t('practice.smokes')} value={f.smokes} onChange={(v) => update((cur) => withPractice(cur, 'smokes', v))} />

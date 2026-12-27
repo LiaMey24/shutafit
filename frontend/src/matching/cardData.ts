@@ -2,9 +2,10 @@ import { areasOverlap } from '../data/areas';
 import type { Profile } from '../types';
 import { habitsScore, scaleValues } from './score';
 
-import { conditionState, CONDITION_IDS, derivedTraits, lifestyleOf, type ConditionId, type LifestyleId } from './conditions';
+import { conditionState, CONDITION_IDS, derivedTraits, type ConditionId, type LifestyleId } from './conditions';
 
-export type ConditionKey = ConditionId;
+export const KITCHEN_IDS = ['vegetarianKitchen', 'veganKitchen'] as const;
+export type ConditionKey = ConditionId | (typeof KITCHEN_IDS)[number];
 export type TraitKey = LifestyleId;
 
 export interface CardConditions {
@@ -18,15 +19,14 @@ export interface CardConditions {
 export function cardConditions(p: Profile): CardConditions {
   return {
     required: CONDITION_IDS.filter((id) => conditionState(p, id) === 'required'),
-    excluded: CONDITION_IDS.filter((id) => conditionState(p, id) === 'excluded'),
+    // The kitchen questions of sign-up step 3 have no "required" state; "not for me" is a deal-breaker like the others.
+    excluded: [...CONDITION_IDS.filter((id) => conditionState(p, id) === 'excluded'), ...KITCHEN_IDS.filter((id) => p.roommatePrefs?.[id] === 1)],
   };
 }
 
 /** Habit-derived lifestyle traits (the fallback when no lifestyle chips were selected). */
 export const cardTraits = derivedTraits;
 
-/** Lifestyle chips shown on cards and profiles: the selected ones, or the habit-derived fallback. */
-export const cardLifestyle = lifestyleOf;
 
 export type CategoryKey = 'budget' | 'area' | 'conditions' | 'lifestyle' | 'moveIn';
 

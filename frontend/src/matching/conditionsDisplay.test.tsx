@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ConditionSubsections, LifestyleTags } from '../components/ConditionUI';
+import { ConditionSubsections, PracticeTags } from '../components/ConditionUI';
 import { emptyProfile } from '../data/newProfile';
 import { SEED_PROFILES } from '../data/seedProfiles';
-import { cardConditions, cardLifestyle } from './cardData';
-import { conditionState, CONDITION_IDS, tidyPets, toggleCondition, toggleLifestyleOf, withPetAttitude, withPractice } from './conditions';
+import { cardConditions } from './cardData';
+import { conditionState, CONDITION_IDS, tidyPets, toggleCondition, lifestyleOf, toggleLifestyleOf, withPetAttitude, withPractice } from './conditions';
 import { passesHardFilters } from './hardFilters';
 import type { Profile } from '../types';
 
@@ -29,7 +29,7 @@ describe('a new profile starts neutral, except that a smoker is excluded (the qu
   });
   it('has an explicit empty lifestyle, never derived from the habit answers', () => {
     const withHabits: Profile = { ...p, habits: { cleanliness: 4, presence: 5, guests: 5, noise: 1 } };
-    expect(cardLifestyle(withHabits)).toEqual([]);
+    expect(lifestyleOf(withHabits)).toEqual([]);
   });
 });
 
@@ -69,11 +69,11 @@ describe('explicit selections are what gets displayed', () => {
   });
   it('lifestyle shows only the chosen chips', () => {
     const p = toggleLifestyleOf(emptyProfile(), 'vegan');
-    expect(cardLifestyle(p)).toEqual(['vegan']);
+    expect(lifestyleOf(p)).toEqual(['vegan']);
   });
   it('profiles saved before the lifestyle field existed keep their derived chips (legacy)', () => {
     const legacy: Profile = { ...emptyProfile(), lifestyle: undefined, habits: { cleanliness: 3, presence: 5, guests: 3, noise: 1 } };
-    expect(cardLifestyle(legacy)).toEqual(['workFromHome']);
+    expect(lifestyleOf(legacy)).toEqual(['workFromHome']);
   });
 });
 
@@ -86,7 +86,7 @@ describe('demo profiles cover every review scenario', () => {
   it('every demo profile has an explicit lifestyle selection', () => {
     expect(SEED_PROFILES.every((p) => Array.isArray(p.lifestyle))).toBe(true);
   });
-  it('has a profile without lifestyle chips', () => expect(SEED_PROFILES.some((p) => cardLifestyle(p).length === 0)).toBe(true));
+  it('has a profile without lifestyle chips', () => expect(SEED_PROFILES.some((p) => lifestyleOf(p).length === 0)).toBe(true));
 });
 
 describe('profile display of conditions', () => {
@@ -102,6 +102,8 @@ describe('profile display of conditions', () => {
   });
   it('renders nothing at all when there are no conditions (no empty-state text)', () => {
     expect(html(<ConditionSubsections required={[]} excluded={[]} />)).toBe('');
-    expect(html(<LifestyleTags ids={[]} />)).not.toContain('<li');
+  });
+  it('shows a vegan answer with the own practices', () => {
+    expect(html(<PracticeTags profile={toggleLifestyleOf(emptyProfile(), 'vegan')} />)).toContain('טבעוני');
   });
 });

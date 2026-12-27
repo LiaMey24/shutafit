@@ -2,10 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PhotoPicker from '../photo/PhotoPicker';
-import { HobbyFields, HobbyTags, PersonalityFields, PersonalityView, hasPersonalityAnswers } from '../components/Personality';
+import { HobbyFields, HobbyTags } from '../components/Personality';
 import PersonalityPrompt from '../components/PersonalityPrompt';
 import { PageTitle } from '../components/ui';
-import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
 import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import HabitScale from '../components/HabitScale';
 import { HabitFields, HousingFields, PracticeFields } from '../components/ProfileFields';
@@ -13,28 +12,24 @@ import { areaLabel } from '../data/areas';
 import { HABIT_QUESTIONS, scaleValue } from '../data/questions';
 import { monthLabel } from '../data/moveIn';
 import { normalizeLanguages } from '../data/languages';
-import { cardLifestyle } from '../matching/cardData';
-import { LifestyleChips, LifestyleTags, PracticeTags } from '../components/ConditionUI';
-import { lifestyleOf, tidyPets, toggleLifestyleOf } from '../matching/conditions';
+import { PracticeTags } from '../components/ConditionUI';
+import { tidyPets } from '../matching/conditions';
 import { PreferenceScales, PreferenceSummary } from '../components/PreferenceScales';
 import { useT } from '../i18n';
 import { languageLabel } from '../i18n/labels';
 import { useApp } from '../store/useApp';
-import { useTheme } from '../store/useTheme';
 import { cloudConfigured } from '../lib/neon';
 import { useAuth } from '../auth/useAuth';
 import {
   CrownIcon,
   EyeIcon,
   LogOutIcon,
-  MoonIcon,
   PencilIcon,
-  SunIcon,
 } from '../components/icons';
 import type { Profile } from '../types';
 import { formatShekel } from '../data/format';
 
-type SectionId = 'hobbies' | 'languages' | 'housing' | 'conditions' | 'lifestyle' | 'habits' | 'personality';
+type SectionId = 'hobbies' | 'languages' | 'housing' | 'lifestyle' | 'conditions' | 'habits';
 
 /**
  * A My Profile section: read-only by default, with a small pencil action. While editing, the section shows its editor
@@ -106,14 +101,12 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 /**
  * My Profile (Stitch "Final UI"): header with edit / preview buttons, then read-only sections in a fixed order
- * (spoken languages, housing, conditions, lifestyle, living habits, personality, settings, subscription, account). Each editable section
+ * (spoken languages, lifestyle, housing, conditions, living habits, subscription, account). Each editable section
  * has a pencil and edits a local draft with Save / Cancel; Save writes through the existing `saveProfile`.
  */
 export default function MyProfile() {
   const navigate = useNavigate();
   const { t, tp, lang, locale } = useT();
-  const theme = useTheme((s) => s.theme);
-  const toggleTheme = useTheme((s) => s.toggle);
   const me = useApp((s) => s.me)!;
   const swiped = useApp((s) => Object.keys(s.swipes).length);
   const matchCount = useApp((s) => s.matches.length);
@@ -129,10 +122,8 @@ export default function MyProfile() {
   const signOut = useAuth((s) => s.signOut);
 
   const f = me.filters;
-  const traits = cardLifestyle(me);
   const spoken = me.languages ?? [];
   const areas = f.areas.map((a) => areaLabel(a, lang)).join(', ');
-  const dark = theme === 'dark';
 
   // One draft for whichever section is being edited; opening another section discards the previous, unsaved one.
   const edit = (id: SectionId) => {
@@ -157,7 +148,11 @@ export default function MyProfile() {
           <PhotoPicker photo={me.photo} onSave={(photo) => saveProfile({ ...me, photo })} />
           <div className="min-w-0">
             <h2 className="break-words text-2xl font-extrabold"><bdi>{me.name}</bdi>, {me.age}</h2>
-            {me.occupation && <div className="break-words text-slate-600"><bdi>{me.occupation}</bdi></div>}
+            {(me.gender || me.occupation) && (
+              <div className="break-words text-slate-600">
+                <bdi>{[me.gender && t(me.gender === 'f' ? 'onboarding.fields.woman' : 'onboarding.fields.man'), me.occupation].filter(Boolean).join(' · ')}</bdi>
+              </div>
+            )}
             <div className="mt-1 text-xs text-slate-600">{tp('profile.swipes', swiped)} · {tp('profile.matches', matchCount)}</div>
           </div>
         </div>
@@ -211,7 +206,12 @@ export default function MyProfile() {
           )}
         </ProfileSection>
 
-        {/* 2. Housing preferences */}
+        {/* 2. Lifestyle: what the person does. */}
+        <ProfileSection title={t('practice.title')} {...common('lifestyle')} editor={<PracticeFields value={draft} update={(fn) => setDraft(fn)} />}>
+          <PracticeTags profile={me} />
+        </ProfileSection>
+
+        {/* 3. Housing preferences */}
         <ProfileSection
           title={t('profile.housing')}
           {...common('housing')}
@@ -230,31 +230,9 @@ export default function MyProfile() {
           </dl>
         </ProfileSection>
 
-        {/* 3. Conditions: Required / Not suitable, same presentation as Discover and the full profile. */}
-        <ProfileSection
-          title={t('profile.conditions')}
-          {...common('conditions')}
-          editor={
-            <div className="space-y-5">
-              <PracticeFields value={draft} update={(fn) => setDraft(fn)} />
-              <PreferenceScales value={draft} update={(fn) => setDraft(fn)} />
-            </div>
-          }
-        >
-          <div className="mb-3">
-            <h3 className="mb-1.5 text-xs font-medium text-slate-600">{t('practice.title')}</h3>
-            <PracticeTags profile={me} />
-          </div>
+        {/* 4. Conditions: Required / Not suitable, same presentation as Discover and the full profile. */}
+        <ProfileSection title={t('profile.conditions')} {...common('conditions')} editor={<PreferenceScales value={draft} update={(fn) => setDraft(fn)} />}>
           <PreferenceSummary profile={me} />
-        </ProfileSection>
-
-        {/* 4. Lifestyle */}
-        <ProfileSection
-          title={t('profile.lifestyle')}
-          {...common('lifestyle')}
-          editor={<LifestyleChips label={t('profile.lifestyle')} selected={lifestyleOf(draft)} onToggle={(id) => setDraft((cur) => toggleLifestyleOf(cur, id))} />}
-        >
-          {traits.length === 0 ? <p className="text-sm text-slate-600">{t('profile.noLifestyleSelected')}</p> : <LifestyleTags ids={traits} />}
         </ProfileSection>
 
         {/* 5. Living habits (five-position scales from the existing answers; the edit flow reuses the questionnaire's habit controls) */}
@@ -266,40 +244,7 @@ export default function MyProfile() {
           </div>
         </ProfileSection>
 
-        {/* 6. Personality and interests (the other half of the questionnaire) */}
-        <ProfileSection title={t('vibe.title')} {...common('personality')} editor={<PersonalityFields value={draft} update={(fn) => setDraft(fn)} />}>
-          {hasPersonalityAnswers(me) ? (
-            <PersonalityView profile={me} />
-          ) : (
-            <button type="button" onClick={() => edit('personality')} className="min-h-[44px] rounded-xl border border-dashed border-brand-300 px-4 text-sm font-bold text-brand-700">
-              {t('vibe.addPersonality')}
-            </button>
-          )}
-        </ProfileSection>
-
-        {/* 7. Settings */}
-        <ProfileSection title={t('settings.title')}>
-          <div className="divide-y divide-slate-100 text-sm">
-            <div className="pb-2">
-              <InterfaceLanguageMenu />
-            </div>
-            <div className="flex items-center justify-between gap-3 py-2">
-              <span className="font-medium">{t('settings.appearance')}</span>
-              {/* One circular button showing the current appearance (sun = light, moon = dark); it toggles the same saved theme. */}
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={dark ? t('settings.toLight') : t('settings.toDark')}
-                title={dark ? t('settings.currentDark') : t('settings.currentLight')}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-brand-200 bg-brand-50 text-brand-700"
-              >
-                {dark ? <MoonIcon size={20} /> : <SunIcon size={20} />}
-              </button>
-            </div>
-          </div>
-        </ProfileSection>
-
-        {/* 8. Subscription: there is no billing flow, so the action keeps its accurate demo label. */}
+        {/* 6. Subscription: there is no billing flow, so the action keeps its accurate demo label. */}
         <ProfileSection title={t('profile.subscription')}>
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
@@ -312,7 +257,7 @@ export default function MyProfile() {
           </div>
         </ProfileSection>
 
-        {/* 9. Account actions: sign out for real accounts, and a separate demo-only block that real users never see. */}
+        {/* 7. Account actions: sign out for real accounts, and a separate demo-only block that real users never see. */}
         {cloudConfigured ? (
           <ProfileSection title={t('profile.account')}>
             <p className="mb-2 text-sm text-slate-700">{t('profile.signedInAs')}<bdi dir="ltr">{email}</bdi></p>
