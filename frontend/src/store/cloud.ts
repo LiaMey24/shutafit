@@ -1,7 +1,8 @@
 import { toHobbies, toMusic, toShows, toWeekends } from '../data/questions';
 import { api } from '../lib/api';
 import { normalizeLanguages } from '../data/languages';
-import type { Match, Message, Profile, SwipeDir } from '../types';
+import { currentMoveIn } from '../data/moveIn';
+import type { Gender, Match, Message, Profile, SwipeDir } from '../types';
 import { addWrite, configureOutbox, saveNow, type Write } from './outbox';
 
 /**
@@ -21,12 +22,15 @@ function warn(what: string, error: unknown) {
   if (error) console.warn(`[cloud] ${what} failed`, error);
 }
 
-/** Reads the current profile from useApp, which imports this file, and tells it which languages the database accepted. */
+/**
+ * Reads the current profile from useApp, which imports this file, and tells it what the database accepted:
+ * the spoken languages, and whether it stored gender and move-in.
+ */
 let myProfile: () => Profile | null = () => null;
-let languagesSaved: (languages: string[]) => void = () => {};
-export function setProfileSource(get: typeof myProfile, saved: typeof languagesSaved) {
+let profileSaved: (languages: string[], details: boolean) => void = () => {};
+export function setProfileSource(get: typeof myProfile, saved: typeof profileSaved) {
   myProfile = get;
-  languagesSaved = saved;
+  profileSaved = saved;
 }
 
 /** Without a login there is nothing to save to. */
@@ -42,7 +46,7 @@ async function send(w: Write, owner: string): Promise<unknown> {
       const row = toRow(me);
       const answer = await api('PUT', '/profile', row, owner);
       // Not after a sign-out or account change: the local data is no longer this request's.
-      if (cloudUser() === owner) languagesSaved(row.languages as string[]);
+      if (cloudUser() === owner) profileSaved(row.languages as string[], (answer as { details?: boolean } | undefined)?.details === true);
       return answer;
     }
     case 'swipe':
@@ -62,6 +66,8 @@ async function send(w: Write, owner: string): Promise<unknown> {
 configureOutbox({ user: cloudUser, send });
 
 type Row = Record<string, unknown>;
+
+const toGender = (v: unknown): Gender | undefined => (v === 'f' || v === 'm' ? v : undefined);
 
 export function toRow(p: Profile): Row {
   return {
@@ -95,6 +101,9 @@ export function toRow(p: Profile): Row {
     music: p.personality.music,
     // Column added by backend/db/migrations/008_profile_languages.sql.
     languages: normalizeLanguages(p.languages),
+    // Columns added by 010_profile_gender_move_in.sql. An explicit null clears; a malformed value would be refused.
+    gender: toGender(p.gender) ?? null,
+    move_in: currentMoveIn(p.moveIn) ?? null,
   };
 }
 
@@ -108,6 +117,9 @@ export function fromRow(r: Row, id = 'me'): Profile {
     photo: (r.photo as string | null) ?? undefined,
     // Absent until the languages column exists in the database.
     languages: r.languages === undefined ? undefined : normalizeLanguages(r.languages),
+    // The keys are left out entirely until the columns exist, which hydrate tells apart from "empty".
+    ...(r.gender === undefined ? {} : { gender: toGender(r.gender) }),
+    ...(r.move_in === undefined ? {} : { moveIn: currentMoveIn(r.move_in) }),
     filters: {
       maxBudget: r.max_budget as number,
       areas: r.areas as string[],

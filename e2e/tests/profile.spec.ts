@@ -1,7 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/** Next month as the app stores it and shows it in Hebrew (computed, so the test does not go out of date). */
+const nextMonth = (page: Page) =>
+  page.evaluate(() => {
+    const now = new Date();
+    const d = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    return { key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, he: d.toLocaleDateString('he-IL', { month: 'short', year: 'numeric' }) };
+  });
 
 // Answers given in the real screens must come back from the database after the local cache is gone.
-test('questionnaire answers survive a login on another device', async ({ page }) => {
+test('questionnaire answers survive a login on another device', async ({ page, browser }) => {
   const login = () => page.evaluate(() => localStorage.setItem('e2e-user', JSON.stringify({ id: 'u-pet', email: 'pet@example.test', name: 'pet' })));
   await page.goto('/#/login');
   await login();
@@ -15,7 +23,10 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await languages.fill('רוסית');
   await languages.press('Enter');
   await languages.press('Escape');
+  await page.getByRole('button', { name: 'אישה' }).click();
   await next.click();
+  const month = await nextMonth(page);
+  await page.getByLabel('מועד כניסה מבוקש').selectOption(month.key);
   const area = page.getByRole('combobox', { name: 'חיפוש עיר או שכונה' });
   for (const typed of ['פלור', 'זכרון יעקב', 'חיפה']) {
     await area.fill(typed);
@@ -44,7 +55,32 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await expect(page.getByText('פלורנטין, תל אביב, זכרון יעקב')).toBeVisible();
   await expect(page.getByText('מעדיף/ה בלי חיות מחמד')).toBeVisible();
   await expect(page.getByText('נוסע/ת לטייל')).toBeVisible();
+  await expect(page.getByText(month.he)).toBeVisible();
+  // My Profile has no gender line: check the edit questionnaire.
+  await page.goto('/#/onboarding');
+  await expect(page.getByRole('button', { name: 'אישה' })).toHaveAttribute('aria-pressed', 'true');
 
+  // Another user sees the move-in month.
+  const other = await (await browser.newContext()).newPage();
+  await other.goto('/#/login');
+  await other.evaluate(() => localStorage.setItem('e2e-user', JSON.stringify({ id: 'u-viewer', email: 'viewer@example.test', name: 'viewer' })));
+  await other.goto('/#/onboarding');
+  await other.reload();
+  await expect(other.getByLabel('שם פרטי (חובה)')).toBeVisible();
+  // A profile is needed to open other profiles; put one on the device.
+  await other.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('shutafit-v1')!);
+    const filters = { maxBudget: 3000, areas: ['tlv'], smokes: false, okWithSmoker: false, hasPet: false, okWithPet: true, keepsKosher: false, kosherIsDealBreaker: false, keepsShabbat: false, shabbatIsDealBreaker: false };
+    saved.state.me = { id: 'me', name: 'Viewer', age: 25, occupation: '', bio: '', filters, habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3 }, personality: { socialBattery: 3, weekend: ['trips'], hobbies: ['gaming'], shows: [], music: [] } };
+    localStorage.setItem('shutafit-v1', JSON.stringify(saved));
+  });
+  const social = other.waitForResponse((r) => r.url().endsWith('/api/social'));
+  await other.goto('/#/profile/u-pet');
+  await other.reload();
+  await social;
+  await expect(other.getByText(month.he)).toBeVisible();
+
+  await page.goto('/#/me');
   // The same answers in English: the interface language changes texts and direction, never the stored values.
   await page.evaluate(() => localStorage.setItem('shutafit-lang', 'en'));
   await page.reload();
