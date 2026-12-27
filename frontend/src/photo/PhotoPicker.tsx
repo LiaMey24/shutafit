@@ -6,11 +6,11 @@ import { useT, type MessageKey } from '../i18n';
 import CameraStep, { type Facing } from './CameraStep';
 import CropStep from './CropStep';
 import type { Crop } from './cropMath';
-import { PhotoError, exportCrop, releaseSource, sourceFromFile, type PhotoSource } from './image';
+import { PhotoError, exportCrop, releaseSource, sourceFromDataUrl, sourceFromFile, type PhotoSource } from './image';
 
 type Step = 'view' | 'choose' | 'camera' | 'crop';
 /** Where the photo in the crop step came from; decides whether and how it can be retaken. */
-type Origin = 'gallery' | 'camera' | 'device';
+type Origin = 'gallery' | 'camera' | 'device' | 'adjust';
 
 const TITLES: Record<Step, MessageKey> = { view: 'photo.view', choose: 'photo.choose', camera: 'photo.camera', crop: 'photo.crop' };
 
@@ -160,6 +160,10 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
                 ) : (
                   <>
                     <PrimaryButton type="button" className="w-full" onClick={() => go('choose')}>{t('photo.replace')}</PrimaryButton>
+                    {/* Reposition or zoom the saved picture again, in the same crop editor (works inside the saved picture only). */}
+                    <button type="button" className={secondary} onClick={() => void load(sourceFromDataUrl(photo), 'adjust')}>
+                      {t('photo.adjust')}
+                    </button>
                     <button type="button" className={secondary} onClick={() => setAskRemove(true)}>
                       {t('photo.remove')}
                     </button>
@@ -171,6 +175,7 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
             {step === 'choose' && (
               <>
                 <p className="text-sm text-slate-600">{t('photo.chooseHint')}</p>
+                <p className="text-xs text-slate-600">{t('photo.keepOriginalNote')}</p>
                 <PrimaryButton type="button" className="w-full" onClick={() => gallery.current?.click()}>
                   <span className="inline-flex items-center gap-2"><GalleryIcon size={18} />{t('photo.gallery')}</span>
                 </PrimaryButton>
@@ -198,13 +203,14 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
               />
             )}
 
+            {step === 'crop' && source && origin === 'adjust' && <p className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">{t('photo.adjustNote')}</p>}
             {step === 'crop' && source && (
               <CropStep
                 // A retake can replace the photo without leaving this step: start its crop afresh.
                 key={source.url}
                 source={source}
                 onConfirm={confirmCrop}
-                onRetake={origin === 'gallery' ? undefined : retake}
+                onRetake={origin === 'gallery' || origin === 'adjust' ? undefined : retake}
                 onChooseOther={() => go('choose')}
                 onCancel={() => onClose()}
               />
