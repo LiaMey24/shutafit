@@ -17,7 +17,8 @@ async function join(browser: Browser, name: string): Promise<Page> {
   await age.fill('18'); // the youngest age the database accepts; the rest of the test needs the profile to be saved
   await expect(next).toBeEnabled();
   await next.click();
-  await page.getByRole('button', { name: 'תל אביב' }).click();
+  await page.getByRole('combobox', { name: 'חיפוש עיר או שכונה' }).fill('תל אביב');
+  await page.keyboard.press('Enter');
   await next.click();
   const groups = page.getByRole('radiogroup');
   await expect(groups).toHaveCount(5);

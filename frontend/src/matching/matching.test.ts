@@ -1,3 +1,5 @@
+import { areaLabel, searchAreas, toAreaId } from '../data/areas';
+import { AREAS } from '../data/questions';
 import { describe, expect, it, vi } from 'vitest';
 
 // The store persists to localStorage, which the node test environment lacks.
@@ -200,5 +202,33 @@ describe('search filters', () => {
     expect(afterAge.include).toEqual(['hasPet']);
     expect(resetSection(busy, 'areas').includeAreas).toEqual([]);
     expect(activeFilterCount(resetSection(resetSection(busy, 'include'), 'exclude'))).toBe(4);
+  });
+});
+
+describe('neighborhoods and typed areas', () => {
+  const inAreas = (...areas: string[]) => makeProfile({ filters: { ...makeProfile().filters, areas } }).filters;
+
+  it('matches a whole city with its neighborhoods, not two different neighborhoods', () => {
+    expect(passesHardFilters(inAreas('tlv'), inAreas('tlv:פלורנטין')).ok).toBe(true);
+    expect(passesHardFilters(inAreas('tlv:יפו'), inAreas('tlv:פלורנטין')).ok).toBe(false);
+    expect(passesHardFilters(inAreas('tlv:יפו'), inAreas('haifa')).ok).toBe(false);
+  });
+
+  it('turns typed text into a listed id when the name is known', () => {
+    expect(toAreaId('  תל אביב ')).toBe('tlv');
+    expect(toAreaId('פלורנטין, תל אביב')).toBe('tlv:פלורנטין');
+    expect(toAreaId('זכרון   יעקב')).toBe('זכרון יעקב');
+  });
+
+  it('suggests neighborhoods while typing and skips selected ones', () => {
+    expect(searchAreas('פלור', []).map((a) => a.id)).toEqual(['tlv:פלורנטין']);
+    expect(searchAreas('פלור', ['tlv:פלורנטין'])).toEqual([]);
+    expect(searchAreas('', [])).toEqual([]);
+    expect(searchAreas('תל אביב-יפו', []).map((a) => a.id)).toEqual(['tlv:יפו']);
+    expect(toAreaId("שכונה ב', באר שבע")).toBe('beersheva:שכונה ב׳');
+  });
+
+  it('knows every city of the filter sheet by the same id and name', () => {
+    for (const a of AREAS) expect(areaLabel(a.id)).toBe(a.label);
   });
 });
