@@ -1,7 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Section } from '../components/ui';
 import PhotoPicker from '../photo/PhotoPicker';
-import { AREAS, HABIT_QUESTIONS, HOBBIES, SOCIAL_QUESTION, labelOf, weekendLabels } from '../data/questions';
+import { areaLabel } from '../data/areas';
+import { HABIT_QUESTIONS, HOBBIES, SOCIAL_QUESTION, labelOf, weekendLabels } from '../data/questions';
 import { petSummary } from '../data/petSummary';
 import { useApp } from '../store/useApp';
 import { cloudConfigured } from '../lib/neon';
@@ -47,7 +48,7 @@ export default function MyProfile() {
 
       <Section title="תנאי סף">
         <div className="space-y-1 text-sm">
-          <div><span aria-hidden="true">💰 </span>עד ₪{f.maxBudget.toLocaleString('he-IL')} · <span aria-hidden="true">📍 </span>{f.areas.map((a) => labelOf(AREAS, a)).join(', ')}</div>
+          <div><span aria-hidden="true">💰 </span>עד ₪{f.maxBudget.toLocaleString('he-IL')} · <span aria-hidden="true">📍 </span>{f.areas.map(areaLabel).join(', ')}</div>
           {f.hasPet && <div><span aria-hidden="true">🐾 </span>{petSummary(f)}</div>}
           {f.okWithPet && f.petAttitude === 'preferNot' && <div>מעדיף/ה בלי חיות מחמד</div>}
           <div>{dealBreakers.length ? `🚫 ${dealBreakers.join(' · ')}` : 'אין תנאי סף נוספים'}</div>
@@ -65,7 +66,7 @@ export default function MyProfile() {
             <b className="font-medium">{SOCIAL_QUESTION.topic}:</b> {SOCIAL_QUESTION.levels[me.personality.socialBattery - 1]}
           </li>
           <li>
-            <b className="font-medium">סופ״ש:</b> {weekendLabels(me.personality.weekend)}
+            <b className="font-medium">סופ״ש:</b> {weekendLabels(me.personality.weekend) || 'לא צוין'}
           </li>
           <li>
             <b className="font-medium">תחביבים:</b> {me.personality.hobbies.map((h) => labelOf(HOBBIES, h)).join(', ')}

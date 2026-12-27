@@ -33,6 +33,8 @@ The product spec's "3-layer questionnaire" drives the whole data model and match
 
 `src/data/questions.ts` is the single source for every option list and Hebrew label. Each scale question has two label arrays: `options` (the long behavioral scenario answers shown in onboarding) and `levels` (short labels used on cards and in gap text). The option at index *i* is value *i + 1*. Adding a habit means updating the `Habits` type, `HABIT_QUESTIONS`, `HABIT_WEIGHTS` (keep the sum at 1), and the seed profiles.
 
+Areas (`src/data/areas.ts`) are stored as a city id, a `city:neighborhood` id, or free text typed by the user (`src/components/AreaPicker.tsx`, a free-text box with suggestions in onboarding). Matching treats a whole city as overlapping each of its neighborhoods (`areasOverlap`); free text matches only the identical text.
+
 `src/data/seedProfiles.ts` builds demo users with the compact helper `p(...)`. Habits are a 5-digit string, and deal-breakers are a flags string (`S/s` smoking, `P/p` pets, `k/K` kosher, `b/B` Shabbat, where the uppercase letter of kosher/Shabbat means deal-breaker). See the comment at the top of that file.
 
 `src/store/useApp.ts` is the one Zustand store, persisted under the localStorage key `shutafit-v1` (change the key if the state shape changes incompatibly). It also exports `buildDeck` (hard filter → remove already-swiped → sort by score) and the demo behavior: seed users "like back" with a probability tied to the match score, and the chat sends a canned reply after a delay. Zustand v5 is in use: selectors must not return a new object or array on every call, or rendering loops. Select primitives separately.
@@ -43,7 +45,7 @@ A mutual match opens `src/components/MatchModal.tsx`: a full-screen pastel mint 
 `src/components/HomeButton.tsx` is a global 🏠 button rendered once in `App.tsx`. It is pinned (`fixed`, `z-[60]`, above `MatchModal`) to the top-right of the 430px app column on every route except `/onboarding` and `/login`, and navigates to `/discover`. Screen headers reserve right padding (`ps-12`/`ps-16`) so they don't sit under it; keep that in mind when adding new screens or headers. `Discover.tsx` clears the match overlay when the location key changes, so tapping Home while on `/discover` dismisses it.
 Routing uses `HashRouter` (`src/App.tsx`). Routes other than `/onboarding` and `/accessibility` are wrapped in `RequireProfile`, which redirects to onboarding when there is no `me`. Onboarding also serves as "edit profile" (it starts from the existing `me`).
 
-When a questionnaire option is removed, the `to*` filters in `questions.ts` drop it from saved profiles (used in `cloud.ts` and the `useApp` persist `migrate`), and a migration must update the database rows. In the TV question, `none` and `any` are exclusive (`pickShows`), and `any` scores as neutral.
+When a questionnaire option is removed, the `to*` filters in `questions.ts` drop it from saved profiles (used in `cloud.ts` and the `useApp` persist `migrate`), and a migration must update the database rows. In the TV question, `none` and `any` are exclusive (`pickShows`), and `any` scores as neutral and is not shown on other people's profiles. Onboarding steps keep their hint: it is the only explanation of a disabled button.
 
 ## Database and login
 

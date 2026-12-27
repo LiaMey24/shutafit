@@ -12,7 +12,13 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await page.getByLabel('שם פרטי (חובה)').fill('פטי');
   await page.getByLabel('גיל (חובה, 16–99)').fill('25');
   await next.click();
-  await page.getByRole('button', { name: 'תל אביב' }).click();
+  const area = page.getByRole('combobox', { name: 'חיפוש עיר או שכונה' });
+  for (const typed of ['פלור', 'זכרון יעקב', 'חיפה']) {
+    await area.fill(typed);
+    await area.press('Enter');
+  }
+  await page.getByRole('button', { name: 'הסרת חיפה' }).click();
+  await expect(area).toBeFocused();
   await page.getByRole('radiogroup', { name: 'יש לי חיית מחמד' }).getByRole('radio', { name: 'כן' }).click();
   await page.getByRole('button', { name: 'חתול' }).click();
   await page.getByLabel('פירוט (לא חובה)').fill('רגוע מאוד');
@@ -31,5 +37,6 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await page.goto('/#/me');
   await page.reload();
   await expect(page.getByText('יש חיית מחמד: חתול · רגוע מאוד')).toBeVisible();
+  await expect(page.getByText('פלורנטין, תל אביב, זכרון יעקב')).toBeVisible();
   await expect(page.getByText('מעדיף/ה בלי חיות מחמד')).toBeVisible();
 });

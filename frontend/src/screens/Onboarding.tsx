@@ -1,9 +1,10 @@
 import { monthKey, monthLabel } from '../data/moveIn';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, PET_ATTITUDES, PET_TYPES, SHOWS, SOCIAL_QUESTION, WEEKENDS, pickShows } from '../data/questions';
+import { HABIT_QUESTIONS, HOBBIES, MUSIC, PET_ATTITUDES, PET_TYPES, SHOWS, SOCIAL_QUESTION, WEEKENDS, pickShows } from '../data/questions';
 import { useApp } from '../store/useApp';
 import type { Profile, Weekend } from '../types';
+import AreaPicker from '../components/AreaPicker';
 import PhotoPicker from '../photo/PhotoPicker';
 import { ChipSelect, PillRadio, PrimaryButton, ScalePicker, Section, YesNo } from '../components/ui';
 
@@ -11,7 +12,7 @@ const STEPS = [
   { title: 'נעים להכיר', sub: 'הפרופיל שלך מציג את האדם, לא את הדירה.', hint: 'כדי להמשיך יש למלא שם פרטי וגיל (16–99).' },
   { title: 'תנאי סף', sub: 'נראה לך רק התאמות שעומדות בתנאים אלה.', hint: 'כדי להמשיך יש לבחור לפחות אזור אחד.' },
   { title: 'הרגלי מגורים', sub: 'תרחישים מהיומיום. אין תשובה נכונה, רק כנה.', hint: 'כדי להמשיך יש לענות על כל השאלות.' },
-  { title: 'עוד קצת עליך, כדי שנמצא התאמה בול' },
+  { title: 'עוד קצת עליך, כדי שנמצא התאמה בול', sub: '', hint: 'כדי לסיים יש לבחור לפחות תשובה אחת על סופ״ש ולפחות תחביב אחד.' },
 ];
 
 function emptyProfile(): Profile {
@@ -185,7 +186,7 @@ export default function Onboarding() {
                 <input type="range" min={1500} max={6000} step={100} value={d.filters.maxBudget} aria-valuetext={`₪${d.filters.maxBudget.toLocaleString('he-IL')}`} onChange={(e) => setF({ maxBudget: Number(e.target.value) })} className="mt-2 w-full accent-brand-500" />
               </label>
               <div className="mt-3 mb-2 text-sm font-medium">אזורים מבוקשים (לפחות אחד)</div>
-              <ChipSelect label="אזורים מבוקשים (לפחות אחד)" options={AREAS} value={d.filters.areas} onChange={(areas) => setF({ areas })} />
+              <AreaPicker label="אזורים מבוקשים (לפחות אחד)" value={d.filters.areas} onChange={(areas) => setF({ areas })} />
             </Section>
             <Section title="עישון">
               <YesNo label="אני מעשן/ת" value={d.filters.smokes} onChange={(smokes) => setF({ smokes })} />
@@ -242,7 +243,8 @@ export default function Onboarding() {
               <ChipSelect label="איך נראה סופ״ש טיפוסי?" options={WEEKENDS} value={d.personality.weekend} onChange={(weekend) => setP({ weekend: weekend as Weekend[] })} />
             </Section>
             <Section title="מה התחביבים שלך?">
-              <ChipSelect label="מה התחביבים שלך?" options={HOBBIES} value={d.personality.hobbies} max={5} onChange={(hobbies) => setP({ hobbies })} />
+              <p className="mb-2 text-xs text-slate-600">אפשר לבחור עד 5</p>
+              <ChipSelect label="מה התחביבים שלך? אפשר לבחור עד 5" options={HOBBIES} value={d.personality.hobbies} max={5} onChange={(hobbies) => setP({ hobbies })} />
             </Section>
             <Section title="מה רואים בטלוויזיה?">
               <ChipSelect label="מה רואים בטלוויזיה?" options={SHOWS} value={d.personality.shows} onChange={(shows) => setP({ shows: pickShows(d.personality.shows, shows) })} />
@@ -258,7 +260,7 @@ export default function Onboarding() {
         <div role="alert" className="w-full empty:hidden">
           {photoError && <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{photoError}</p>}
         </div>
-        {!valid && STEPS[step].hint && (
+        {!valid && (
           <p id="step-hint" className="w-full text-xs text-slate-600">
             {STEPS[step].hint}
           </p>
@@ -268,7 +270,7 @@ export default function Onboarding() {
             חזרה
           </button>
         )}
-        <PrimaryButton className="flex-1" disabled={!valid} aria-describedby={!valid && STEPS[step].hint ? 'step-hint' : undefined} onClick={next}>
+        <PrimaryButton className="flex-1" disabled={!valid} aria-describedby={valid ? undefined : 'step-hint'} onClick={next}>
           {step === STEPS.length - 1 ? (existing ? 'שמירה' : 'בואו נמצא שותפים') : 'המשך'}
         </PrimaryButton>
       </footer>
