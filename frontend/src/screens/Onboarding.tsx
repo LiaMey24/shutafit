@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { isValidAge, MAX_AGE, MIN_AGE } from '../data/age';
 import { normalizeLanguages } from '../data/languages';
 import { StorageFullError, useApp } from '../store/useApp';
 import { cloudConfigured } from '../lib/neon';
@@ -43,6 +44,9 @@ export default function Onboarding() {
   const [d, setD] = useState<Profile>(existing ?? emptyProfile());
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle');
   const [photoError, setPhotoError] = useState('');
+  // Shown once the field was left, or at once for a saved profile whose age is no longer accepted (see RequireProfile).
+  const [ageChecked, setAgeChecked] = useState(!!existing);
+  const ageError = ageChecked && d.age !== 0 && !isValidAge(d.age);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstStep = useRef(true);
 
@@ -58,10 +62,10 @@ export default function Onboarding() {
   const key = STEP_KEYS[step];
   const title = t(`onboarding.steps.${key}Title`);
   const sub = t(`onboarding.steps.${key}Sub`);
-  const hint = t(`onboarding.steps.${key}Hint`);
+  const hint = t(`onboarding.steps.${key}Hint`, { min: MIN_AGE, max: MAX_AGE });
 
   const valid = [
-    d.name.trim().length > 0 && d.age >= 16 && d.age <= 99,
+    d.name.trim().length > 0 && isValidAge(d.age),
     d.filters.areas.length > 0,
     true,
     Object.values(d.habits).every((v) => v > 0) && personalityComplete(d),
@@ -165,10 +169,15 @@ export default function Onboarding() {
               <span className="text-sm font-medium">{t('onboarding.fields.firstName')}</span>
               <input className={input} required aria-required="true" autoComplete="given-name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
             </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium">{t('onboarding.fields.age')}</span>
-              <input className={input} type="number" inputMode="numeric" required aria-required="true" min={16} max={99} value={d.age || ''} onChange={(e) => setD({ ...d, age: Number(e.target.value) })} />
-            </label>
+            <div className="space-y-1">
+              <label className="block space-y-1">
+                <span className="text-sm font-medium">{t('onboarding.fields.age', { min: MIN_AGE, max: MAX_AGE })}</span>
+                <input className={input} type="number" inputMode="numeric" required aria-required="true" aria-invalid={ageError} aria-describedby={ageError ? 'age-error' : undefined} min={MIN_AGE} max={MAX_AGE} value={d.age || ''} onChange={(e) => setD({ ...d, age: Number(e.target.value) })} onBlur={() => setAgeChecked(true)} />
+              </label>
+              <p id="age-error" role="alert" className="text-sm font-medium text-coral-700 empty:hidden">
+                {ageError ? t('onboarding.fields.ageError', { min: MIN_AGE, max: MAX_AGE }) : ''}
+              </p>
+            </div>
             <div className="space-y-1" role="group" aria-label={t('onboarding.fields.gender')}>
               <span aria-hidden="true" className="text-sm font-medium">{t('onboarding.fields.gender')}</span>
               <div className="flex gap-2">
@@ -238,7 +247,8 @@ export default function Onboarding() {
           </p>
         )}
         <div className="flex gap-3">
-          {step === 0 && existing && (
+          {/* No way out while the saved age is not accepted: RequireProfile would come straight back here. */}
+          {step === 0 && existing && isValidAge(existing.age) && (
             <button type="button" onClick={() => navigate('/me')} className="min-h-[48px] rounded-2xl border border-slate-300 bg-white px-5 font-medium text-slate-700">
               {t('onboarding.cancelEdit')}
             </button>

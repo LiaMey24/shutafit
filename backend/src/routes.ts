@@ -18,6 +18,12 @@ export function languageIds(value: unknown): string[] {
   return [...new Set(value as string[])];
 }
 
+/** Ages are whole numbers from 18 to 99, as in the questionnaire (frontend/src/data/age.ts). */
+export function validAge(value: unknown): number {
+  if (!Number.isInteger(value) || (value as number) < 18 || (value as number) > 99) throw new BadRequest('invalid age');
+  return value as number;
+}
+
 export const api = Router();
 api.use('/groups', groups);
 
@@ -54,6 +60,7 @@ api.get('/messages/:fromId', handle(async (q, user, req) =>
 
 api.put('/profile', handle(async (q, user, req) => {
   const body = (req.body ?? {}) as Record<string, unknown>;
+  if (body.age !== undefined) validAge(body.age);
   if (body.languages !== undefined) body.languages = languageIds(body.languages);
   const cols = PROFILE_COLUMNS.filter((c) => body[c] !== undefined);
   if (!cols.length) throw new BadRequest('empty profile');
