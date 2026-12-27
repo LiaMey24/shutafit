@@ -124,6 +124,12 @@ export function outboxOfOther(user: string): boolean {
   return [owner, load()?.owner].some((o) => !!o && o !== user);
 }
 
+/** True when `user` has changes that are not in the database, also before the outbox is opened for them. */
+export function hasUnsavedOf(user: string): boolean {
+  const saved = load();
+  return (saved?.owner === user && saved.entries.some(isChange)) || (owner === user && entries.some(isChange));
+}
+
 /** Stops the current run: its request may still finish, but can no longer change anything here. */
 function resetRun() {
   epoch++;

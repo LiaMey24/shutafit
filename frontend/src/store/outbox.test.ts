@@ -19,7 +19,7 @@ const { api, session } = vi.hoisted(() => ({ api: vi.fn(), session: { user: null
 vi.mock('../lib/api', () => ({ api }));
 vi.mock('../lib/neon', () => ({
   cloudConfigured: true,
-  auth: { getSession: async () => ({ data: session.user && { session: {}, user: session.user } }), signOut: async () => void (session.user = null) },
+  auth: { getSession: async () => ({ data: session.user && { session: {}, user: session.user } }), signOut: async () => void (session.user = null), signIn: { email: async () => {} } },
 }));
 
 type Body = Record<string, unknown> | undefined;
@@ -396,5 +396,46 @@ describe('login and logout', () => {
     answer = serverUp;
     await t.useAuth.getState().init();
     expect(sent).toEqual(['/me', '/swipes/mine']);
+  });
+
+  /** The session ended without a logout; the person then types their password on the login screen. */
+  async function passwordLogin(id: string) {
+    const t = await load();
+    session.user = user(id);
+    answer = (path) => (path === '/state' ? emptyState : serverSocial(path));
+    await t.useAuth.getState().signIn('x@example.test', 'x');
+    return t;
+  }
+
+  // `owner` null: the data was saved before owners were recorded.
+  it.each(['u1', null])('an expired session with unsaved changes, data owner %s: a password login keeps and sends them', async (owner) => {
+    await withUnsavedSwipe();
+    const before = await load();
+    before.useApp.setState({ owner, me });
+    sent = [];
+    const t = await passwordLogin('u1');
+    expect(sent).toEqual(['/me', '/swipes/mine', '/profile']);
+    expect(t.useApp.getState()).toMatchObject({ owner: 'u1', me: { name: me.name } });
+  });
+
+  it("clearing another account's data never deletes this account's unsaved writes", async () => {
+    await withUnsavedSwipe();
+    const before = await load();
+    before.useApp.setState({ owner: 'u0', me }); // e.g. written back by a tab that was still open
+    sent = [];
+    const t = await passwordLogin('u1');
+    expect(sent).toEqual(['/me', '/swipes/mine']);
+    expect(t.useApp.getState()).toMatchObject({ owner: 'u1', me: null });
+  });
+
+  it('a different user after an expired session with unsaved changes gets and sends none of it', async () => {
+    await withUnsavedSwipe();
+    const before = await load();
+    before.useApp.setState({ me });
+    sent = [];
+    const t = await passwordLogin('u2');
+    expect(sent).toEqual(['/me']);
+    expect(t.useApp.getState()).toMatchObject({ owner: 'u2', me: null, swipes: {} });
+    expect(stored()).toEqual({ owner: 'u2', entries: [] });
   });
 });
