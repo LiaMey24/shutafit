@@ -70,7 +70,7 @@ test("a new account in the same browser gets nothing of the previous person's da
   await page.evaluate((s) => localStorage.setItem('e2e-user', s), session('first'));
   await page.goto('/#/onboarding');
   await page.reload();
-  await expect(page.getByLabel('שם פרטי (חובה)')).toBeVisible();
+  await expect(page.getByLabel('שם פרטי', { exact: true })).toBeVisible();
 
   // The first person's profile and chat are on the device; then the session ends without a logout.
   // Done from a page without the app, whose polling would write its own copy over this.
@@ -91,7 +91,7 @@ test("a new account in the same browser gets nothing of the previous person's da
   await page.getByLabel('סיסמה').fill('local-e2e-only');
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
   await expect(page).toHaveURL(/onboarding/);
-  await expect(page.getByLabel('שם פרטי (חובה)')).toHaveValue('');
+  await expect(page.getByLabel('שם פרטי', { exact: true })).toHaveValue('');
   expect(await stored()).not.toMatch(/FirstPerson|FirstSecret/);
   const second = await user(request, 'second');
   expect((await (await second('GET', '/state')).json()).profile).toBeNull();

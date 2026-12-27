@@ -15,8 +15,8 @@ test('a saved profile picture can be adjusted again, and stays a single picture'
   await page.getByLabel('סיסמה').fill('local-e2e-only');
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
   await expect(page).toHaveURL(/onboarding/);
-  await page.getByLabel('שם פרטי (חובה)').fill('Adina');
-  await page.getByLabel('גיל (חובה, 18–99)').fill('25');
+  await page.getByLabel('שם פרטי', { exact: true }).fill('Adina');
+  await page.getByLabel('גיל (18+)').fill('25');
   const next = page.getByRole('button', { name: 'המשך' });
   await page.getByRole('button', { name: /גיימינג/ }).click(); // hobbies are on step 1
   await next.click();
