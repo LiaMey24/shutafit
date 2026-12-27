@@ -6,7 +6,7 @@ import { ConditionSubsections, hasConditions, LifestyleTags } from '../component
 import { Hero, ScoreRing, Section } from '../components/ui';
 import { AREAS, HABIT_QUESTIONS } from '../data/questions';
 import { useT, type MessageKey } from '../i18n';
-import { optionLabel } from '../i18n/labels';
+import { languageLabel, optionLabel } from '../i18n/labels';
 import { passesHardFilters } from '../matching/hardFilters';
 import { cardConditions, cardLifestyle, categoryScores, type CategoryKey } from '../matching/cardData';
 import { monthLabel } from '../data/moveIn';
@@ -59,6 +59,7 @@ export default function CandidateDetail() {
   const categories = categoryScores(me, other);
   const conditions = cardConditions(other);
   const traits = cardLifestyle(other);
+  const spoken = other.languages ?? [];
   const filter = passesHardFilters(me.filters, other.filters);
 
   function act(dir: SwipeDir) {
@@ -113,6 +114,16 @@ export default function CandidateDetail() {
               <div className="flex items-center gap-2"><MapPinIcon size={18} className="shrink-0 text-brand-600" />{other.filters.areas.map((a) => optionLabel(lang, AREAS, a)).join(', ')}</div>
               {other.moveIn && <div className="flex items-center gap-2"><CalendarIcon size={18} className="shrink-0 text-brand-600" />{monthLabel(other.moveIn, locale)}</div>}
             </div>
+            {spoken.length > 0 && (
+              <div>
+                <h3 className="mb-1.5 text-xs font-medium text-slate-600">{t('card.spokenLanguages')}</h3>
+                <ul className="flex flex-wrap gap-2">
+                  {spoken.map((id) => (
+                    <li key={id} className="rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs">{languageLabel(id, lang)}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {hasConditions(conditions) && (
               <div>
                 <h3 className="mb-2 text-xs font-medium text-slate-600">{t('card.conditionsTitle')}</h3>

@@ -21,13 +21,13 @@ g.window = Object.assign(globalThis, { matchMedia: () => ({ matches: false, addE
 
 describe('My Profile structure', () => {
   it('has the sections in the requested order', () => {
-    const order = ["t('profile.housing')", "t('profile.conditions')", "t('profile.lifestyle')", "t('profile.habitsPersonality')", "t('settings.title')", "t('profile.subscription')", "t('profile.account')"];
+    const order = ["t('languages.title')", "t('profile.housing')", "t('profile.conditions')", "t('profile.lifestyle')", "t('profile.habitsPersonality')", "t('settings.title')", "t('profile.subscription')", "t('profile.account')"];
     const at = order.map((s) => source.indexOf(`title={${s}}`));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
   it('every editable section uses the shared pencil + Save/Cancel pattern', () => {
-    expect(source.match(/\{\.\.\.common\('/g)?.length).toBe(4); // housing, conditions, lifestyle, habits
+    expect(source.match(/\{\.\.\.common\('/g)?.length).toBe(5); // languages, housing, conditions, lifestyle, habits
     expect(source).toContain("t('profile.save')");
     expect(source).toContain("t('profile.confirmNo')");
   });
