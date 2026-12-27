@@ -7,6 +7,9 @@ import { monthLabel } from '../data/moveIn';
 import { languageLabel, optionLabel } from './labels';
 import { translate, translatePlural } from './index';
 import { matchScore } from '../matching/score';
+import swipeCard from '../components/SwipeCard.tsx?raw';
+import discover from '../screens/Discover.tsx?raw';
+import login from '../screens/Login.tsx?raw';
 
 describe('currency, dates and plurals follow the interface language', () => {
   it('formats shekels per language and never doubles the symbol', () => {
@@ -54,6 +57,15 @@ describe('stored identifiers are translated for display only', () => {
   });
 });
 
+describe('swipe semantics do not depend on the language', () => {
+  it('like is always physical right and skip physical left', () => {
+    expect(swipeCard).toMatch(/dir === 'like' \? 600 : -600/);
+    expect(swipeCard).toMatch(/info\.offset\.x > THRESHOLD\) fly\('like'\)/);
+    expect(swipeCard).toMatch(/info\.offset\.x < -THRESHOLD\) fly\('pass'\)/);
+    expect(discover).toContain('dir="ltr" className="flex items-center justify-center gap-8"'); // skip left, like right, in both languages
+  });
+});
+
 describe('switching the language changes no data', () => {
   it('compatibility scores are the same whatever the language', async () => {
     const mem: Record<string, string> = {};
@@ -66,5 +78,12 @@ describe('switching the language changes no data', () => {
     for (const l of ['en', 'he', 'en', 'he'] as const) useLang.getState().setLang(l);
     expect(SEED_PROFILES.map((p) => matchScore(me, p).total)).toEqual(before);
     expect(JSON.stringify([me, SEED_PROFILES])).toBe(snapshot);
+  });
+});
+
+describe('mixed-direction fields', () => {
+  it('email and password inputs are left-to-right in both languages and aligned to the start', () => {
+    expect(login).toMatch(/type="email" dir="ltr"[^>]*text-start/);
+    expect(login).toMatch(/dir="ltr"/);
   });
 });

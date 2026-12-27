@@ -82,7 +82,7 @@ export function ScoreRing({ score, size = 64 }: { score: number; size?: number }
 }
 
 /** Arrow-key navigation for a custom radiogroup (Down, or Left in RTL = next; Up, or Right in RTL = previous). */
-function radioKeys(e: KeyboardEvent<HTMLElement>, index: number, count: number, select: (i: number) => void) {
+export function radioKeys(e: KeyboardEvent<HTMLElement>, index: number, count: number, select: (i: number) => void) {
   const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
   let next: number;
   switch (e.key) {
