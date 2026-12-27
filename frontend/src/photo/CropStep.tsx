@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { PrimaryButton } from '../components/ui';
+import { useT } from '../i18n';
 import { CircleGuide } from './CircleGuide';
 import { MAX_ZOOM, MIN_ZOOM, initialCrop, panCrop, previewBox, zoomCrop, type Crop } from './cropMath';
 import type { PhotoSource } from './image';
@@ -12,11 +13,11 @@ const STEP = 0.05;
 const ZOOM_STEP = 0.1;
 
 const MOVES = [
-  { key: 'ArrowLeft', label: 'הזזת התמונה שמאלה', icon: '←', dx: -STEP, dy: 0 },
-  { key: 'ArrowUp', label: 'הזזת התמונה למעלה', icon: '↑', dx: 0, dy: -STEP },
-  { key: 'ArrowDown', label: 'הזזת התמונה למטה', icon: '↓', dx: 0, dy: STEP },
-  { key: 'ArrowRight', label: 'הזזת התמונה ימינה', icon: '→', dx: STEP, dy: 0 },
-];
+  { key: 'ArrowLeft', label: 'photo.moveLeft', icon: '←', dx: -STEP, dy: 0 },
+  { key: 'ArrowUp', label: 'photo.moveUp', icon: '↑', dx: 0, dy: -STEP },
+  { key: 'ArrowDown', label: 'photo.moveDown', icon: '↓', dx: 0, dy: STEP },
+  { key: 'ArrowRight', label: 'photo.moveRight', icon: '→', dx: STEP, dy: 0 },
+] as const;
 
 type Point = { x: number; y: number };
 
@@ -34,6 +35,7 @@ export default function CropStep({ source, onConfirm, onRetake, onChooseOther, o
   onChooseOther: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useT();
   const [crop, setCrop] = useState(() => initialCrop(source));
   const [status, setStatus] = useState('');
   const frame = useRef<HTMLDivElement>(null);
@@ -82,7 +84,7 @@ export default function CropStep({ source, onConfirm, onRetake, onChooseOther, o
 
   function move(dx: number, dy: number) {
     const next = panCrop(crop, dx, dy, source);
-    setStatus(next.cx === crop.cx && next.cy === crop.cy ? 'הגעת לקצה התמונה. כדי להזיז עוד אפשר להגדיל.' : '');
+    setStatus(next.cx === crop.cx && next.cy === crop.cy ? t('photo.edge') : '');
     setCrop(next);
   }
 
@@ -100,13 +102,13 @@ export default function CropStep({ source, onConfirm, onRetake, onChooseOther, o
   return (
     <div className="space-y-4">
       <p id="crop-help" className="text-sm text-slate-600">
-        גוררים את התמונה כדי למקם אותה, ומגדילים בשתי אצבעות או במחוון. במקלדת: חצים להזזה, פלוס ומינוס להגדלה ולהקטנה.
+        {t('photo.cropHelp')}
       </p>
       <div
         ref={frame}
         role="group"
         tabIndex={0}
-        aria-label="אזור החיתוך"
+        aria-label={t('photo.cropArea')}
         aria-describedby="crop-help"
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
@@ -118,17 +120,17 @@ export default function CropStep({ source, onConfirm, onRetake, onChooseOther, o
       >
         <img
           src={source.url}
-          alt="התמונה שבחרת"
+          alt={t('photo.chosen')}
           draggable={false}
           className="absolute max-w-none"
           style={{ left: `${box.left}%`, top: `${box.top}%`, width: `${box.width}%`, height: `${box.height}%` }}
         />
         <CircleGuide />
       </div>
-      <p className="text-center text-xs text-slate-600">העיגול מראה את התמונה הקטנה. הריבוע המלא יופיע בכרטיס שלך.</p>
+      <p className="text-center text-xs text-slate-600">{t('photo.cropNote')}</p>
 
       <label className="block text-sm font-medium">
-        הגדלה
+        {t('photo.zoom')}
         <input
           type="range"
           min={MIN_ZOOM}
@@ -141,12 +143,12 @@ export default function CropStep({ source, onConfirm, onRetake, onChooseOther, o
         />
       </label>
       {/* Physical left-to-right order, so each arrow sits on the side it moves toward. */}
-      <div role="group" aria-label="הזזת התמונה" dir="ltr" className="flex justify-center gap-2">
+      <div role="group" aria-label={t('photo.move')} dir="ltr" className="flex justify-center gap-2">
         {MOVES.map((m) => (
           <button
             key={m.key}
             type="button"
-            aria-label={m.label}
+            aria-label={t(m.label)}
             onClick={() => move(m.dx, m.dy)}
             className="h-11 w-11 rounded-full border border-slate-300 bg-white text-lg text-slate-700"
           >
@@ -156,18 +158,18 @@ export default function CropStep({ source, onConfirm, onRetake, onChooseOther, o
       </div>
       <p role="status" className="min-h-5 text-center text-xs text-slate-600">{status}</p>
 
-      <PrimaryButton type="button" className="w-full" onClick={() => onConfirm(crop)}>שמירת התמונה</PrimaryButton>
+      <PrimaryButton type="button" className="w-full" onClick={() => onConfirm(crop)}>{t('photo.save')}</PrimaryButton>
       <div className="flex flex-wrap gap-3">
         {onRetake && (
           <button type="button" onClick={onRetake} className={secondary}>
-            צילום מחדש
+            {t('photo.retake')}
           </button>
         )}
         <button type="button" onClick={onChooseOther} className={secondary}>
-          בחירת תמונה אחרת
+          {t('photo.other')}
         </button>
         <button type="button" onClick={onCancel} className={`${secondary} ${onRetake ? 'w-full' : ''}`}>
-          ביטול
+          {t('profile.confirmNo')}
         </button>
       </div>
     </div>

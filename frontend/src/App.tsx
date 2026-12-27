@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, type ReactNode } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useApp } from './store/useApp';
@@ -17,17 +17,27 @@ import Groups from './screens/Groups';
 import GroupDetail from './screens/GroupDetail';
 import { cloudUser } from './store/cloud';
 import { useGroups, useGroupsSync } from './store/useGroups';
+import Chats from './screens/Chats';
+import ProfileCardPreview from './screens/ProfileCardPreview';
 import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
-import SplashIcon from './components/SplashIcon';
+import BrandSplash from './components/brand/BrandSplash';
+import { ChatIcon, CompassIcon, GroupIcon, HeartIcon, PersonIcon } from './components/icons';
+import { useT } from './i18n';
+import type { ReactElement } from 'react';
+
+/** Development-only brand preview (/dev/brand); not part of the production bundle. */
+const ShortQuestionnairePreview = import.meta.env.DEV ? lazy(() => import('./screens/dev/ShortQuestionnairePreview')) : null;
+const BrandPreview = import.meta.env.DEV ? lazy(() => import('./components/brand/BrandPreview')) : null;
 
 /** Everything except /login and /accessibility needs a logged-in user (no check when the database is not configured). */
 function RequireAuth({ children }: { children: ReactNode }) {
   const status = useAuth((s) => s.status);
+  const { t } = useT();
   if (status === 'loading' || status === 'syncing') {
-    return <p role="status" className="p-8 text-center text-slate-700">טוען...</p>;
+    return <p role="status" className="p-8 text-center text-slate-700">{t('common.loading')}</p>;
   }
   return status === 'in' ? <>{children}</> : <Navigate to="/login" replace />;
 }
@@ -37,32 +47,43 @@ function RequireProfile({ children }: { children: ReactNode }) {
   return me ? <>{children}</> : <Navigate to="/onboarding" replace />;
 }
 
+/**
+ * Bottom navigation (Stitch style: icon + label, the active tab is a soft purple pill).
+ * The four tabs of the Stitch design (Discover, Matches, Chats, My profile) plus Groups.
+ */
 function BottomNav() {
-  const unread = useApp((s) => s.matches.filter((m) => !(s.messages[m.profileId]?.length)).length);
   const invites = useGroups((s) => s.groups.filter((g) => g.members.some((m) => m.profileId === cloudUser() && m.status === 'invited')).length);
-  const item = (to: string, icon: string, label: string, badge = 0) => (
+  const { t } = useT();
+  // Unseen matches: matches not yet seen by opening the Matches screen. Not the total, not unread messages, not the 48 h "New" label.
+  const unseen = useApp((s) => s.matches.filter((m) => !s.seenMatches.includes(m.profileId)).length);
+  const item = (to: string, icon: ReactElement, label: string, badge = 0) => (
     <NavLink
       to={to}
       className={({ isActive }) =>
-        `relative flex flex-1 flex-col items-center gap-0.5 py-2 text-xs ${isActive ? 'font-bold text-brand-600' : 'text-slate-600'}`
+        `flex min-h-[48px] min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 text-center text-[0.6875rem] leading-tight transition ${isActive ? 'bg-brand-100 font-bold text-brand-600' : 'text-slate-600'}`
       }
     >
-      <span aria-hidden="true" className="text-xl leading-none">{icon}</span>
+      <span className="relative">
+        {icon}
+        {badge > 0 && (
+          <span className="absolute -top-1.5 -end-3 rounded-full bg-coral-700 px-1.5 text-[0.625rem] font-bold leading-4 text-white">
+            {badge}
+            <span className="sr-only">{t('nav.newBadge')}</span>
+          </span>
+        )}
+      </span>
       {label}
-      {badge > 0 && (
-        <span className="absolute top-1 left-1/2 -translate-x-4 rounded-full bg-coral-700 px-1.5 text-[0.625rem] font-bold text-white">
-          {badge}
-          <span className="sr-only"> חדשות</span>
-        </span>
-      )}
     </NavLink>
   );
   return (
-    <nav aria-label="ניווט ראשי" className="sticky bottom-0 z-20 flex border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      {item('/discover', '🏠', 'גילוי')}
-      {item('/matches', '💬', 'התאמות', unread)}
-      {item('/groups', '👥', 'קבוצות', invites)}
-      {item('/me', '👤', 'הפרופיל שלי')}
+    <nav aria-label={t('nav.main')} className="sticky bottom-0 z-20 flex gap-1 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur">
+      {/* Order: Profile, Matches, Chats, Groups, Discover. In Hebrew (RTL) that reads right to left, in English (LTR) left to right,
+          so Profile sits at the start edge in both. The DOM order is the visual order: no row-reverse. */}
+      {item('/me', <PersonIcon />, t('nav.profile'))}
+      {item('/matches', <HeartIcon />, t('nav.matches'), unseen)}
+      {item('/chats', <ChatIcon />, t('nav.chats'))}
+      {item('/groups', <GroupIcon size={24} />, t('nav.groups'), invites)}
+      {item('/discover', <CompassIcon />, t('nav.discover'))}
     </nav>
   );
 }
@@ -70,7 +91,7 @@ function BottomNav() {
 function WithNav({ children }: { children: ReactNode }) {
   return (
     <RequireProfile>
-      <div className="flex min-h-full flex-col">
+      <div className="flex min-h-dvh flex-col">
         <div className="flex-1">{children}</div>
         <BottomNav />
       </div>
@@ -92,7 +113,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={stopAnimations ? 'always' : 'user'}>
       <div className="mx-auto min-h-full max-w-[430px] bg-slate-50 sm:my-0 sm:shadow-2xl">
-        <SplashIcon />
+        <BrandSplash />
         <SkipLink />
         <A11yToolbar />
         <main id="main" tabIndex={-1} className="min-h-full">
@@ -101,12 +122,16 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
             <Route path="/accessibility" element={<AccessibilityStatement />} />
+            {ShortQuestionnairePreview && <Route path="/dev/short-questionnaire" element={<Suspense fallback={null}><ShortQuestionnairePreview /></Suspense>} />}
+            {BrandPreview && <Route path="/dev/brand" element={<Suspense fallback={null}><BrandPreview /></Suspense>} />}
             <Route path="/discover" element={<RequireAuth><WithNav><Discover /></WithNav></RequireAuth>} />
             <Route path="/profile/:id" element={<RequireAuth><RequireProfile><CandidateDetail /></RequireProfile></RequireAuth>} />
             <Route path="/matches" element={<RequireAuth><WithNav><Matches /></WithNav></RequireAuth>} />
+            <Route path="/chats" element={<RequireAuth><WithNav><Chats /></WithNav></RequireAuth>} />
             <Route path="/chat/:id" element={<RequireAuth><RequireProfile><Chat /></RequireProfile></RequireAuth>} />
             <Route path="/groups" element={<RequireAuth><WithNav><Groups /></WithNav></RequireAuth>} />
             <Route path="/groups/:id" element={<RequireAuth><WithNav><GroupDetail /></WithNav></RequireAuth>} />
+            <Route path="/me/card" element={<RequireAuth><WithNav><ProfileCardPreview /></WithNav></RequireAuth>} />
             <Route path="/me" element={<RequireAuth><WithNav><MyProfile /></WithNav></RequireAuth>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

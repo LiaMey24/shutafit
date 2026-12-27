@@ -1,6 +1,8 @@
 import { useId, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import type { Option } from '../data/questions';
 import type { Gap, Insights } from '../matching/insights';
+import { useT, type MessageKey } from '../i18n';
+import { GapIcon } from './icons';
 
 const GRADIENTS = [
   'from-brand-400 to-brand-700',
@@ -40,9 +42,10 @@ export function Avatar({ photo, id, className = 'h-12 w-12' }: { photo?: string;
   );
 }
 
-/** Large hero image for cards: photo, or a silhouette on the person's gradient. */
-export function Hero({ name, photo, id, className = '' }: { name: string; photo?: string; id: string; className?: string }) {
-  if (photo) return <img src={photo} alt={`תמונת הפרופיל של ${name}`} className={`${className} object-cover`} draggable={false} />;
+/** Large hero image for cards: photo or a gradient with the initial. */
+export function Hero({ name, photo, id, className = '', alt }: { name: string; photo?: string; id: string; className?: string; alt?: string }) {
+  const { t } = useT();
+  if (photo) return <img src={photo} alt={alt ?? t('card.photoAlt', { name })} className={`${className} object-cover`} draggable={false} />;
   return (
     <div aria-hidden="true" className={`${className} ${placeholder(id)}`}>
       <Silhouette />
@@ -52,22 +55,23 @@ export function Hero({ name, photo, id, className = '' }: { name: string; photo?
 
 export function scoreColor(score: number) {
   if (score >= 75) return '#16a34a';
-  if (score >= 55) return '#7357f6';
+  if (score >= 55) return '#6b3fa0';
   return '#f59e0b';
 }
 
-/** Text level for a score, so the tier is never conveyed by the ring color alone. */
-export function scoreLevel(score: number) {
-  if (score >= 75) return 'התאמה גבוהה';
-  if (score >= 55) return 'התאמה בינונית';
-  return 'התאמה נמוכה';
+/** Dictionary key for the text level of a score, so the tier is never conveyed by the ring color alone. */
+export function scoreLevelKey(score: number): MessageKey {
+  if (score >= 75) return 'score.high';
+  if (score >= 55) return 'score.mid';
+  return 'score.low';
 }
 
 export function ScoreRing({ score, size = 64 }: { score: number; size?: number }) {
+  const { t } = useT();
   const r = size / 2 - 5;
   const c = 2 * Math.PI * r;
   return (
-    <div role="img" aria-label={`${score}% ${scoreLevel(score)}`} className="relative shrink-0" style={{ width: size, height: size }}>
+    <div role="img" aria-label={`${score}% ${t(scoreLevelKey(score))}`} className="relative shrink-0" style={{ width: size, height: size }}>
       <svg aria-hidden="true" width={size} height={size} className="score-ring -rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} strokeWidth={5} className="fill-white stroke-[#ece9f8] dark:fill-[#1c1f30] dark:stroke-[#3a3f5c]" />
         <circle
@@ -83,15 +87,15 @@ export function ScoreRing({ score, size = 64 }: { score: number; size?: number }
         />
       </svg>
       <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-        <span className="font-extrabold text-slate-800" style={{ fontSize: size * 0.28 }}>{score}%</span>
-        {size >= 64 && <span className="mt-0.5 text-[0.625rem] text-slate-600">התאמה</span>}
+        <span dir="ltr" className="font-extrabold text-slate-800" style={{ fontSize: size * 0.28 }}>{score}%</span>
+        {size >= 64 && <span className="mt-0.5 text-[0.625rem] text-slate-600">{t('score.caption')}</span>}
       </div>
     </div>
   );
 }
 
 /** Arrow-key navigation for a custom radiogroup (Down, or Left in RTL = next; Up, or Right in RTL = previous). */
-function radioKeys(e: KeyboardEvent<HTMLElement>, index: number, count: number, select: (i: number) => void) {
+export function radioKeys(e: KeyboardEvent<HTMLElement>, index: number, count: number, select: (i: number) => void) {
   const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
   let next: number;
   switch (e.key) {
@@ -235,6 +239,7 @@ export function PillRadio<T extends string>({ label, options, value, onChange }:
 
 export function YesNo({ label, value, onChange, hint }: { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string }) {
   const id = useId();
+  const { t } = useT();
   return (
     <div className="flex items-center justify-between gap-3 py-2.5">
       <div>
@@ -258,7 +263,7 @@ export function YesNo({ label, value, onChange, hint }: { label: string; value: 
             onClick={() => onChange(v)}
             className={`px-4 py-1.5 ${value === v ? 'bg-brand-500 text-white' : 'bg-white text-slate-600'}`}
           >
-            {v ? 'כן' : 'לא'}
+            {v ? t('common.yes') : t('common.no')}
           </button>
         ))}
       </div>
@@ -266,28 +271,33 @@ export function YesNo({ label, value, onChange, hint }: { label: string; value: 
   );
 }
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm">
-      <h2 className="mb-2 text-sm font-bold text-slate-600">{title}</h2>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-bold text-slate-600">{title}</h2>
+        {action}
+      </div>
       {children}
     </section>
   );
 }
 
 export function GapItem({ gap, otherName }: { gap: Gap; otherName: string }) {
+  const { t } = useT();
   return (
     <li className="flex items-start gap-2 text-sm">
-      <span aria-hidden="true" className="mt-0.5">⚡</span>
+      <GapIcon size={16} className="mt-0.5 shrink-0" />
       <span>
-        <span className="sr-only">פער: </span>
-        <b className="font-semibold">{gap.topic}:</b> את/ה „{gap.mine}” · {otherName} „{gap.theirs}”
+        <span className="sr-only">{t('insightsView.gapSr')}</span>
+        <b className="font-semibold">{gap.topic}:</b> {t('insightsView.gapLine', { mine: gap.mine, name: otherName, theirs: gap.theirs })}
       </span>
     </li>
   );
 }
 
 export function InsightsView({ insights, otherName, limit }: { insights: Insights; otherName: string; limit?: { shared: number; gaps: number } }) {
+  const { t } = useT();
   const shared = limit ? insights.shared.slice(0, limit.shared) : insights.shared;
   const gaps = limit ? insights.gaps.slice(0, limit.gaps) : insights.gaps;
   return (
@@ -295,7 +305,7 @@ export function InsightsView({ insights, otherName, limit }: { insights: Insight
       {shared.length > 0 && (
         <div>
           <div className="mb-1 text-xs font-bold text-emerald-700">
-            <span aria-hidden="true">✓ </span>מה משותף לכם
+            <span aria-hidden="true">✓ </span>{t('insightsView.shared')}
           </div>
           <ul className="space-y-1">
             {shared.map((s) => (
@@ -310,7 +320,7 @@ export function InsightsView({ insights, otherName, limit }: { insights: Insight
       {gaps.length > 0 && (
         <div>
           <div className="mb-1 text-xs font-bold text-amber-700">
-            <span aria-hidden="true">⚡ </span>נקודות לתיאום ציפיות
+            <span className="inline-flex items-center gap-1"><GapIcon size={14} />{t('insightsView.gaps')}</span>
           </div>
           <ul className="space-y-1">
             {gaps.map((g) => (
@@ -319,7 +329,7 @@ export function InsightsView({ insights, otherName, limit }: { insights: Insight
           </ul>
         </div>
       )}
-      {shared.length === 0 && gaps.length === 0 && <p className="text-sm text-slate-500">אין פערים משמעותיים ביניכם.</p>}
+      {shared.length === 0 && gaps.length === 0 && <p className="text-sm text-slate-500">{t('insightsView.none')}</p>}
     </div>
   );
 }
@@ -331,5 +341,18 @@ export function PrimaryButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
       {...rest}
       className={`rounded-2xl bg-brand-500 px-5 py-3 font-bold text-white shadow-lg shadow-brand-500/25 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
     />
+  );
+}
+
+/**
+ * Page title for the main tabs (My Profile, Matches, Chats): same type, same logical-start alignment, and a solid sticky bar so
+ * scrolling content never slides under the floating Home button (start corner) or accessibility button (end corner).
+ * The 64 px start padding clears the Home button in both directions.
+ */
+export function PageTitle({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky top-0 z-30 flex h-16 items-center bg-slate-50 ps-16 pe-16">
+      <h1 className="text-2xl font-extrabold">{children}</h1>
+    </div>
   );
 }
