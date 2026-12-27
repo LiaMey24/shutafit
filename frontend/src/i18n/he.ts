@@ -289,6 +289,8 @@ export const he = {
     loading: 'התמונה נטענת...',
     replace: 'החלפת תמונה',
     remove: 'הסרת התמונה',
+    keep: 'ביטול',
+    removeYes: 'הסרה',
     removeConfirm: 'להסיר את תמונת הפרופיל?',
     saved: 'התמונה נשמרה',
     removed: 'התמונה הוסרה',

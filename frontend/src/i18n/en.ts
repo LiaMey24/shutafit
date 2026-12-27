@@ -287,6 +287,8 @@ export const en: Messages = {
     loading: 'Loading the picture...',
     replace: 'Change picture',
     remove: 'Remove picture',
+    keep: 'Cancel',
+    removeYes: 'Remove',
     removeConfirm: 'Remove your profile picture?',
     saved: 'Picture saved',
     removed: 'Picture removed',
