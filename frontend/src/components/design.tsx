@@ -38,6 +38,21 @@ export function Chip({
   );
 }
 
+/**
+ * Read-only tag in a semantic colour (e.g. on a profile card). Same look as a selected Chip.
+ * `srLabel` is spoken before the text so the meaning never depends on colour or glyph alone.
+ */
+export function Tag({ variant, srLabel, children, className = '' }: { variant: ChipVariant; srLabel?: string; children: ReactNode; className?: string }) {
+  const mark = CHIP_MARK[variant][0];
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm ${CHIP_SELECTED[variant]} ${className}`}>
+      {srLabel && <span className="sr-only">{srLabel}: </span>}
+      {children}
+      {mark && <span aria-hidden="true">{mark === '●' ? '○' : mark}</span>}
+    </span>
+  );
+}
+
 export interface SegmentOption<V extends string> {
   value: V;
   label: string;
