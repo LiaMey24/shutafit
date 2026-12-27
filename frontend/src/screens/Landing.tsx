@@ -40,7 +40,7 @@ export default function Landing() {
         </span>
       </header>
 
-      <div className="flex flex-1 flex-col justify-center py-4">
+      <div className="flex min-w-0 flex-1 flex-col justify-center py-4">
         <motion.figure initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="rounded-[1.75rem] border border-[#e7dff5] bg-[#ffffff] p-2">
           <div className="relative">
             <LivingRoom label={t('landing.illustration')} className="w-full rounded-[1.35rem]" />
@@ -53,8 +53,8 @@ export default function Landing() {
           </div>
         </motion.figure>
 
-        <h1 className="mx-auto mt-6 max-w-[300px] text-balance text-center text-[1.75rem] font-extrabold leading-tight">{t('landing.title')}</h1>
-        <p className="mx-auto mt-2.5 max-w-[330px] text-center text-sm leading-relaxed text-[#5b4d73]">{t('landing.lead')}</p>
+        <h1 className="mx-auto mt-6 w-full max-w-[300px] break-words text-balance text-center text-[1.75rem] font-extrabold leading-tight">{t('landing.title')}</h1>
+        <p className="mx-auto mt-2.5 max-w-[330px] break-words text-center text-sm leading-relaxed text-[#5b4d73]">{t('landing.lead')}</p>
       </div>
 
       <div className="space-y-2.5">
@@ -87,7 +87,7 @@ export default function Landing() {
         )}
       </div>
 
-      <footer className="mt-3 flex items-center justify-center gap-4 text-xs text-[#5b4d73]">
+      <footer className="mt-3 flex flex-wrap items-center justify-center gap-x-4 text-xs text-[#5b4d73]">
         <button type="button" lang={lang === 'he' ? 'en' : 'he'} onClick={() => setLang(lang === 'he' ? 'en' : 'he')} className="flex min-h-[44px] items-center gap-1">
           <GlobeIcon width={14} height={14} aria-hidden="true" />
           {lang === 'he' ? 'English' : 'עברית'}
