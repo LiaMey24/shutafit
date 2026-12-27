@@ -77,3 +77,18 @@ test('a message whose answer is lost is sent again, and stored once', async ({ p
   expect(messages.map((m: { body: string }) => m.body)).toEqual(['נשלח פעם אחת']);
   await expect(page.getByRole('log').getByText('נשלח פעם אחת')).toHaveCount(1);
 });
+
+test('a tab left open reloads when the account signs out in another tab', async ({ page, context, request }) => {
+  await user(request, 'fs4');
+  await open(page, 'fs4', '/me');
+  await expect(page.getByRole('heading', { name: 'fs4, 25' })).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto('/#/me');
+  const reloaded = page.waitForEvent('load', { timeout: 10_000 });
+  await other.getByRole('button', { name: 'התנתקות' }).click();
+  await expect(other).toHaveURL(/login/);
+
+  await reloaded;
+  await expect(page).toHaveURL(/login/);
+});

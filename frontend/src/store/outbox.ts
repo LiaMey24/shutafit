@@ -267,6 +267,9 @@ if (typeof window !== 'undefined') {
   // Another tab changed the list. If it saved the profile, take that profile, so this tab never sends an older one.
   window.addEventListener('storage', (e) => {
     if (e.key !== OUTBOX_KEY || !owner) return;
+    // Signed out or another account in another tab: what this tab holds is no longer the current user's, and must
+    // not be written back over theirs. Start again from the current login.
+    if (load()?.owner !== owner) return window.location.reload();
     const known = new Set(entries.map((x) => x.id));
     sync();
     if (entries.some((x) => x.kind === 'profile' && !known.has(x.id))) reloadProfile();
