@@ -259,7 +259,18 @@ export const en: Messages = {
     kosherYes: 'Keeps kosher',
     shabbatYes: 'Keeps Shabbat',
   },
+  prompt: {
+    title: 'Want better introductions?',
+    body: 'You can add hobbies and personality answers. They are optional, and you can add or edit them any time.',
+    add: 'Add in My Profile',
+    skip: 'Not now',
+    bar: 'Add hobbies and personality (optional)',
+    hereBelow: 'Hobbies and personality are further down this page.',
+  },
   vibe: {
+    addHobbies: 'Add hobbies',
+    addPersonality: 'Add personality answers',
+    hobbiesTitle: 'Hobbies',
     title: 'Personality and interests',
     weekend: 'Weekend',
     hobbies: 'Hobbies',
@@ -608,7 +619,7 @@ export const en: Messages = {
       s3Hint: 'You can continue without choosing any conditions.',
       s4Title: 'Life at home',
       s4Sub: 'Everyday scenarios. There is no right answer, only an honest one.',
-      s4Hint: 'To finish, answer all the questions and choose at least one weekend answer and at least one hobby.',
+      s4Hint: 'To finish, answer the five living-habit questions. Hobbies and personality are optional and can be added later in My Profile.',
     },
     fields: {
       firstName: 'First name (required)',

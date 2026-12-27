@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PhotoPicker from '../photo/PhotoPicker';
-import { PersonalityFields, PersonalityView, personalityComplete } from '../components/Personality';
+import { HobbyFields, HobbyTags, PersonalityFields, PersonalityView, hasPersonalityAnswers } from '../components/Personality';
+import PersonalityPrompt from '../components/PersonalityPrompt';
 import { PageTitle } from '../components/ui';
 import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
 import LanguageMultiSelect from '../components/LanguageMultiSelect';
@@ -34,7 +35,7 @@ import {
 import type { Profile } from '../types';
 import { formatShekel } from '../data/format';
 
-type SectionId = 'languages' | 'housing' | 'conditions' | 'lifestyle' | 'habits' | 'personality';
+type SectionId = 'hobbies' | 'languages' | 'housing' | 'conditions' | 'lifestyle' | 'habits' | 'personality';
 
 /**
  * A My Profile section: read-only by default, with a small pencil action. While editing, the section shows its editor
@@ -176,6 +177,19 @@ export default function MyProfile() {
           </button>
         </div>
 
+        <PersonalityPrompt inProfile />
+
+        {/* Hobbies (optional, up to five), under the bio. */}
+        <ProfileSection title={t('vibe.hobbiesTitle')} {...common('hobbies')} editor={<HobbyFields value={draft} update={(fn) => setDraft(fn)} />}>
+          {me.personality.hobbies.length > 0 ? (
+            <HobbyTags profile={me} />
+          ) : (
+            <button type="button" onClick={() => edit('hobbies')} className="min-h-[44px] rounded-xl border border-dashed border-brand-300 px-4 text-sm font-bold text-brand-700">
+              {t('vibe.addHobbies')}
+            </button>
+          )}
+        </ProfileSection>
+
         {/* 1. Spoken languages: only the selected ones by default; the existing multi-select picker when editing. */}
         <ProfileSection
           title={t('languages.title')}
@@ -264,8 +278,14 @@ export default function MyProfile() {
         </ProfileSection>
 
         {/* 6. Personality and interests (the other half of the questionnaire) */}
-        <ProfileSection title={t('vibe.title')} {...common('personality')} saveDisabled={!personalityComplete(draft)} editor={<PersonalityFields value={draft} update={(fn) => setDraft(fn)} />}>
-          <PersonalityView profile={me} />
+        <ProfileSection title={t('vibe.title')} {...common('personality')} editor={<PersonalityFields value={draft} update={(fn) => setDraft(fn)} />}>
+          {hasPersonalityAnswers(me) ? (
+            <PersonalityView profile={me} />
+          ) : (
+            <button type="button" onClick={() => edit('personality')} className="min-h-[44px] rounded-xl border border-dashed border-brand-300 px-4 text-sm font-bold text-brand-700">
+              {t('vibe.addPersonality')}
+            </button>
+          )}
         </ProfileSection>
 
         {/* 7. Settings */}

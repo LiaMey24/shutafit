@@ -7,7 +7,6 @@ import { cloudConfigured } from '../lib/neon';
 import { useT } from '../i18n';
 import type { Profile } from '../types';
 import PhotoPicker from '../photo/PhotoPicker';
-import { PersonalityFields, personalityComplete } from '../components/Personality';
 import { PrimaryButton, Section } from '../components/ui';
 import { Chip } from '../components/design';
 import { ConditionGroup, LifestyleChips } from '../components/ConditionUI';
@@ -68,7 +67,7 @@ export default function Onboarding() {
     d.name.trim().length > 0 && isValidAge(d.age),
     d.filters.areas.length > 0,
     true,
-    Object.values(d.habits).every((v) => v > 0) && personalityComplete(d),
+    Object.values(d.habits).every((v) => v > 0),
   ][step];
 
   async function finish() {
@@ -225,7 +224,6 @@ export default function Onboarding() {
         {step === 3 && (
           <>
             <HabitFields card value={d} update={setD} />
-            <PersonalityFields card value={d} update={setD} />
           </>
         )}
       </fieldset>

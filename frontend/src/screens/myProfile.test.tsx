@@ -27,7 +27,7 @@ describe('My Profile structure', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
   it('every editable section uses the shared pencil + Save/Cancel pattern', () => {
-    expect(source.match(/\{\.\.\.common\('/g)?.length).toBe(6); // languages, housing, conditions, lifestyle, habits, personality
+    expect(source.match(/\{\.\.\.common\('/g)?.length).toBe(7); // hobbies, languages, housing, conditions, lifestyle, habits, personality
     expect(source).toContain("t('profile.save')");
     expect(source).toContain("t('profile.confirmNo')");
   });
