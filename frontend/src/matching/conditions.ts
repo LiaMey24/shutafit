@@ -24,7 +24,9 @@ export function conditionState(p: Profile, id: ConditionId): ConditionState {
   if (id === 'shabbat' && f.keepsShabbat && f.shabbatIsDealBreaker) return 'required';
   // "Not for me" on the step 3 scale. Smoking and pets are carried by the filter fields above.
   if (id !== 'smoking' && id !== 'pets' && p.roommatePrefs?.[id] === 1) return 'excluded';
-  return p.conditionPrefs?.[id] ?? 'neutral';
+  // Older builds could also store "required" smoking / pets (and they are still in people's browsers). Nothing asks for
+  // that or enforces it any more, so it is ignored: only kosher and Shabbat can be a must, through the fields above.
+  return p.conditionPrefs?.[id] === 'excluded' ? 'excluded' : 'neutral';
 }
 
 /** True when the matching engine (hardFilters.ts) enforces this state today. */
@@ -59,7 +61,7 @@ export function withConditionState(p: Profile, id: ConditionId, state: Condition
     if (state === 'required') f.keepsShabbat = true;
   }
   const legacy = (id === 'smoking' || id === 'pets') ? state === 'excluded' : (id === 'kosher' || id === 'shabbat') && state === 'required';
-  if (state !== 'neutral' && !legacy) prefs[id] = state;
+  if (state === 'excluded' && !legacy) prefs[id] = state;
   const next: Profile = { ...p, filters: f };
   if (Object.keys(prefs).length) next.conditionPrefs = prefs;
   else delete next.conditionPrefs;
@@ -73,8 +75,7 @@ export function toggleCondition(p: Profile, id: ConditionId, side: 'required' | 
 
 /** Sets the three-state "willing to live with a pet" answer and keeps the pets condition in step with it. */
 export function withPetAttitude(p: Profile, attitude: PetAttitude): Profile {
-  const required = attitude === 'yes' && conditionState(p, 'pets') === 'required';
-  const next = withConditionState(p, 'pets', attitude === 'no' ? 'excluded' : required ? 'required' : 'neutral');
+  const next = withConditionState(p, 'pets', attitude === 'no' ? 'excluded' : 'neutral');
   return { ...next, filters: { ...next.filters, petAttitude: attitude } };
 }
 

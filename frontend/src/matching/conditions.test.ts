@@ -15,8 +15,8 @@ describe('condition states', () => {
     expect(CONDITION_IDS).toEqual(['smoking', 'pets', 'shabbat', 'kosher']);
   });
 
-  it('every condition can be required, excluded or neutral, and the other side is cleared', () => {
-    for (const id of CONDITION_IDS) {
+  it('kosher and Shabbat can be required, excluded or neutral, and the other side is cleared', () => {
+    for (const id of ['kosher', 'shabbat'] as const) {
       let p = toggleCondition(base(), id, 'required');
       expect(conditionState(p, id)).toBe('required');
       p = toggleCondition(p, id, 'excluded');
@@ -45,10 +45,23 @@ describe('condition states', () => {
     expect(back.filters.okWithSmoker).toBe(true);
   });
 
+  it('smoking and pets can only be excluded or neutral: "required" is neither stored nor shown', () => {
+    for (const id of ['smoking', 'pets'] as const) {
+      const asked = withConditionState(base(), id, 'required');
+      expect(conditionState(asked, id)).toBe('neutral');
+      expect(asked.conditionPrefs).toBeUndefined();
+      // still in the browser of someone who answered an older build
+      const old: Profile = { ...base(), conditionPrefs: { [id]: 'required' } };
+      expect(conditionState(old, id)).toBe('neutral');
+      expect(cardConditions(old).required).toEqual([]);
+      expect(conditionState(toggleCondition(old, id, 'excluded'), id)).toBe('excluded');
+    }
+  });
+
   it('stores states the legacy fields cannot express in conditionPrefs, without touching the personal answers', () => {
     const start = base();
-    const p = withConditionState(withConditionState(start, 'smoking', 'required'), 'shabbat', 'excluded');
-    expect(p.conditionPrefs).toEqual({ smoking: 'required', shabbat: 'excluded' });
+    const p = withConditionState(start, 'shabbat', 'excluded');
+    expect(p.conditionPrefs).toEqual({ shabbat: 'excluded' });
     expect(p.filters).toEqual(start.filters);
     expect(p.habits).toEqual(start.habits);
     expect(p.personality).toEqual(start.personality);
@@ -60,7 +73,7 @@ describe('condition states', () => {
     const a = base();
     const b = SEED_PROFILES[1];
     const before = passesHardFilters(a.filters, b.filters);
-    const a2 = withConditionState(withConditionState(a, 'pets', 'required'), 'shabbat', 'excluded');
+    const a2 = withConditionState(a, 'shabbat', 'excluded');
     expect(passesHardFilters(a2.filters, b.filters)).toEqual(before);
   });
 
