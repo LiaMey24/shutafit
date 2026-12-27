@@ -18,8 +18,9 @@ async function user(request: APIRequestContext, name: string) {
 async function open(page: Page, name: string, path: string) {
   await page.goto('/#/login');
   await page.evaluate((n) => localStorage.setItem('e2e-user', JSON.stringify({ id: `u-${n}`, email: `${n}@example.test`, name: n })), name);
+  // Load the page from scratch: a reload here can race the redirect to /login and end up on Discover.
+  await page.goto('about:blank');
   await page.goto(`/#${path}`);
-  await page.reload();
 }
 
 const banner = (page: Page) => page.getByText('השינויים עוד לא נשמרו. ננסה שוב אוטומטית.');
