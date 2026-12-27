@@ -13,9 +13,10 @@ import { areaLabel } from '../data/areas';
 import { HABIT_QUESTIONS } from '../data/questions';
 import { monthLabel } from '../data/moveIn';
 import { normalizeLanguages } from '../data/languages';
-import { cardConditions, cardLifestyle } from '../matching/cardData';
-import { ConditionSections, ConditionSubsections, hasConditions, LifestyleChips, LifestyleTags, PracticeTags } from '../components/ConditionUI';
-import { conditionState, lifestyleOf, tidyPets, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
+import { cardLifestyle } from '../matching/cardData';
+import { LifestyleChips, LifestyleTags, PracticeTags } from '../components/ConditionUI';
+import { lifestyleOf, tidyPets, toggleLifestyleOf } from '../matching/conditions';
+import { PreferenceScales, PreferenceSummary } from '../components/PreferenceScales';
 import { useT } from '../i18n';
 import { languageLabel } from '../i18n/labels';
 import { useApp } from '../store/useApp';
@@ -130,7 +131,6 @@ export default function MyProfile() {
   const signOut = useAuth((s) => s.signOut);
 
   const f = me.filters;
-  const conditions = cardConditions(me);
   const traits = cardLifestyle(me);
   const spoken = me.languages ?? [];
   const areas = f.areas.map((a) => areaLabel(a, lang)).join(', ');
@@ -239,12 +239,7 @@ export default function MyProfile() {
           editor={
             <div className="space-y-5">
               <PracticeFields value={draft} update={(fn) => setDraft(fn)} />
-              <ConditionSections
-                requiredLabel={t('onboarding.step3.required')}
-                excludedLabel={t('onboarding.step3.excluded')}
-                stateOf={(id) => conditionState(draft, id)}
-                onToggle={(id, side) => setDraft((cur) => toggleCondition(cur, id, side))}
-              />
+              <PreferenceScales value={draft} update={(fn) => setDraft(fn)} />
             </div>
           }
         >
@@ -252,11 +247,7 @@ export default function MyProfile() {
             <h3 className="mb-1.5 text-xs font-medium text-slate-600">{t('practice.title')}</h3>
             <PracticeTags profile={me} />
           </div>
-          {hasConditions(conditions) ? (
-            <ConditionSubsections required={conditions.required} excluded={conditions.excluded} />
-          ) : (
-            <p className="text-sm text-slate-600">{t('profile.noConditionsSelected')}</p>
-          )}
+          <PreferenceSummary profile={me} />
         </ProfileSection>
 
         {/* 4. Lifestyle */}

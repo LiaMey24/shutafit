@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
-import { HABIT_QUESTIONS, PET_ATTITUDES, PET_TYPES } from '../data/questions';
+import { HABIT_QUESTIONS, PET_TYPES } from '../data/questions';
 import { monthKey, monthLabel } from '../data/moveIn';
 import { useT, type MessageKey } from '../i18n';
 import { localized } from '../i18n/labels';
-import { withPetAttitude, withPractice } from '../matching/conditions';
+import { lifestyleOf, toggleLifestyleOf, withPractice } from '../matching/conditions';
 import type { Profile } from '../types';
 import AreaPicker from './AreaPicker';
 import { HabitScaleInput } from './HabitScale';
-import { ChipSelect, PillRadio, Section, YesNo } from './ui';
+import { ChipSelect, Section, YesNo } from './ui';
 import { formatShekel } from '../data/format';
 
 /**
@@ -90,12 +90,10 @@ export function PracticeFields({ value, update, card = false }: { value: Profile
             </div>
           )}
         </div>
-        <PillRadio
-          label={t('practice.petAttitude')}
-          options={localized(lang, PET_ATTITUDES)}
-          value={f.petAttitude ?? (f.okWithPet ? 'yes' : 'no')}
-          onChange={(attitude) => update((cur) => withPetAttitude(cur, attitude))}
-        />
+        <YesNo label={t('practice.hostsPartners')} value={!!value.hostsPartners} onChange={(v) => update((cur) => ({ ...cur, hostsPartners: v }))} />
+        {(['vegetarian', 'vegan'] as const).map((id) => (
+          <YesNo key={id} label={t(`practice.${id}`)} value={lifestyleOf(value).includes(id)} onChange={(v) => update((cur) => (lifestyleOf(cur).includes(id) === v ? cur : toggleLifestyleOf(cur, id)))} />
+        ))}
       </div>
     </Group>
   );

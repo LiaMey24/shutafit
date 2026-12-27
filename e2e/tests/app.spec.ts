@@ -23,7 +23,7 @@ async function join(browser: Browser, name: string): Promise<Page> {
   await page.getByRole('combobox', { name: 'חיפוש עיר או שכונה' }).fill('תל אביב');
   await page.keyboard.press('Enter');
   await next.click();
-  await next.click(); // step 3: own practices and conditions keep their defaults
+  await next.click(); // step 3: the preference scales keep their defaults
   const groups = page.getByRole('radiogroup');
   await expect(groups).toHaveCount(6); // the six living habits
   for (let i = 0; i < 6; i++) await groups.nth(i).getByRole('radio').nth(2).click();
@@ -106,4 +106,13 @@ test('signup, mutual match, chat, and a consent-based group', async ({ browser }
     await noa.getByRole('dialog').getByRole('button', { name: 'כן, לעזוב' }).click();
     await expect(noa.getByText('עוד אין קבוצה')).toBeVisible();
   });
+});
+
+test('"Get started" opens sign-up, "I already have an account" opens sign-in', async ({ page }) => {
+  await page.goto('/#/welcome');
+  await page.getByRole('link', { name: 'בואו נתחיל' }).click();
+  await expect(page.getByRole('heading', { name: 'יצירת חשבון' })).toBeVisible();
+  await page.goto('/#/welcome');
+  await page.getByRole('link', { name: 'כבר יש לי משתמש' }).click();
+  await expect(page.getByRole('heading', { name: 'התחברות' })).toBeVisible();
 });
