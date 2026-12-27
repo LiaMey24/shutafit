@@ -105,26 +105,25 @@ const COMPATIBLE_SEEDS: Profile[] = [
 
 /**
  * Explicit roommate conditions and lifestyle for the demo users (the compact helper above only expresses
- * the legacy flags). `conditionPrefs` holds what the legacy fields cannot (pets / smoking REQUIRED, kosher /
- * Shabbat NOT SUITABLE, hosting either way); smoking / pets not suitable and kosher / Shabbat required still
+ * the legacy flags). `conditionPrefs` holds what the legacy fields cannot (kosher / Shabbat
+ * NOT SUITABLE); smoking / pets not suitable and kosher / Shabbat required still
  * come from the legacy flags (e.g. d12 אליה). Lifestyle is always an explicit selection here.
  *
  * Review scenarios:
- *  - required only:     d4 עומר, d8 אורי
  *  - not suitable only: d3 מאיה, d6 יונתן, d11 תמר, d16 אביב (and most others: smoking)
- *  - both:              d1 נועה, d12 אליה (kosher + Shabbat via the legacy flags), d15 ליה
+ *  - both:              d12 אליה (kosher + Shabbat via the legacy flags)
  *  - neither:         d2 איתי, d20 שחר (d2 also has no lifestyle chips)
  * Demo-only: these are not in the database (see docs/conditions-persistence-plan.md).
  */
 const EXPLICIT: Record<string, Pick<Profile, 'conditionPrefs' | 'lifestyle'>> = {
-  d1: { conditionPrefs: { pets: 'required' }, lifestyle: ['quiet', 'earlyBird', 'vegetarian'] },
+  d1: { lifestyle: ['quiet', 'earlyBird', 'vegetarian'] },
   d2: { lifestyle: [] },
   d3: { lifestyle: ['quiet', 'workFromHome'] },
-  d4: { conditionPrefs: { pets: 'required' }, lifestyle: ['nightOwl', 'hostsFriends', 'lgbtq'] },
+  d4: { lifestyle: ['nightOwl', 'hostsFriends', 'lgbtq'] },
   d5: { lifestyle: ['quiet', 'earlyBird'] },
   d6: { conditionPrefs: { shabbat: 'excluded' }, lifestyle: ['earlyBird', 'vegetarian'] },
   d7: { lifestyle: ['quiet', 'earlyBird'] },
-  d8: { conditionPrefs: { pets: 'required' }, lifestyle: ['workFromHome', 'vegetarian'] },
+  d8: { lifestyle: ['workFromHome', 'vegetarian'] },
   d9: { lifestyle: ['quiet', 'earlyBird', 'vegetarian', 'vegan'] },
   d10: { lifestyle: ['workFromHome', 'nightOwl', 'hostsFriends'] },
   d11: { conditionPrefs: { shabbat: 'excluded', kosher: 'excluded' }, lifestyle: ['workFromHome', 'nightOwl', 'lgbtq'] },
@@ -137,7 +136,7 @@ const EXPLICIT: Record<string, Pick<Profile, 'conditionPrefs' | 'lifestyle'>> = 
   d18: { lifestyle: ['nightOwl', 'hostsFriends'] },
   d19: { lifestyle: ['quiet', 'earlyBird', 'vegetarian'] },
   d20: { lifestyle: ['workFromHome', 'vegan'] },
-  d21: { conditionPrefs: { pets: 'required' }, lifestyle: ['quiet', 'earlyBird', 'vegetarian'] },
+  d21: { lifestyle: ['quiet', 'earlyBird', 'vegetarian'] },
   d22: { lifestyle: ['quiet', 'earlyBird'] },
   d23: { conditionPrefs: { shabbat: 'excluded' }, lifestyle: ['workFromHome', 'quiet', 'vegetarian'] },
   d24: { lifestyle: ['earlyBird', 'workFromHome'] },

@@ -20,7 +20,6 @@ describe('offline demo profile', () => {
     const p = demoProfile();
     expect(p.languages?.length).toBeGreaterThan(0);
     expect(p.lifestyle?.length).toBeGreaterThan(0);
-    expect(Object.keys(p.conditionPrefs ?? {}).length).toBeGreaterThan(0);
     expect(p.filters.areas.length).toBeGreaterThan(0);
     expect(demoProfile()).not.toBe(demoProfile()); // a fresh copy each time
   });
