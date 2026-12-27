@@ -41,7 +41,7 @@ A mutual match opens `src/components/MatchModal.tsx`: the "It's a FIT!" screen (
 
 
 `src/components/HomeButton.tsx` is a global 🏠 button rendered once in `App.tsx`. It is pinned (`fixed`, `z-[60]`, above `MatchModal`) to the top-right of the 430px app column on every route except `/onboarding` and `/login`, and navigates to `/discover`. Screen headers reserve right padding (`ps-12`/`ps-16`) so they don't sit under it; keep that in mind when adding new screens or headers. `Discover.tsx` clears the match overlay when the location key changes, so tapping Home while on `/discover` dismisses it.
-Routing uses `HashRouter` (`src/App.tsx`). Routes other than `/onboarding` and `/accessibility` are wrapped in `RequireProfile`, which redirects to onboarding when there is no `me`. Onboarding also serves as "edit profile" (it starts from the existing `me`).
+Routing uses `HashRouter` (`src/App.tsx`). `src/screens/Landing.tsx` is the landing page: shown at `/` when there is no `me`, and always at `/welcome`; the illustration (`src/components/LivingRoom.tsx`) and its score are decorative, not real data. The page is always light (literal colour values). Routes other than `/onboarding` and `/accessibility` are wrapped in `RequireProfile`, which redirects to onboarding when there is no `me`. Onboarding also serves as "edit profile" (it starts from the existing `me`).
 
 ## Database and login
 

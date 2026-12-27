@@ -22,6 +22,7 @@ import ThemeToggle from './components/ThemeToggle';
 import BrandSplash from './components/brand/BrandSplash';
 import { ChatIcon, CompassIcon, HeartIcon, PersonIcon } from './components/icons';
 import { useT } from './i18n';
+import Landing from './screens/Landing';
 import type { ReactElement } from 'react';
 
 /** Development-only brand preview (/dev/brand); not part of the production bundle. */
@@ -111,7 +112,8 @@ export default function App() {
         <A11yToolbar />
         <main id="main" tabIndex={-1} className="min-h-full">
           <Routes>
-            <Route path="/" element={<Navigate to={me ? '/discover' : '/onboarding'} replace />} />
+            <Route path="/" element={me ? <Navigate to="/discover" replace /> : <Landing />} />
+            <Route path="/welcome" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
             <Route path="/accessibility" element={<AccessibilityStatement />} />

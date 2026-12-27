@@ -43,6 +43,17 @@ export const en: Messages = {
     hint: 'You can change this any time in Settings.',
     switchedTo: 'Language changed to English',
   },
+  landing: {
+    badge: 'Smart matching',
+    illustration: 'Illustration: two roommates having coffee in the living room',
+    matchBadge: '92% lifestyle match',
+    title: 'Roommates who match your rhythm',
+    lead: 'Meet roommates by living habits, interests and deal-breakers, and form a group before you look for a place.',
+    start: 'Get started',
+    continue: 'Keep discovering',
+    signIn: 'I already have an account, sign in',
+    noLogin: 'The local demo has no accounts, so signing in is not available here.',
+  },
   nav: {
     main: 'Main navigation',
     discover: 'Discover',
@@ -60,6 +71,7 @@ export const en: Messages = {
     dark: 'Dark mode',
   },
   titles: {
+    welcome: 'Welcome',
     onboardingEdit: 'Edit profile and questionnaire',
     onboardingNew: 'Sign up and questionnaire',
     login: 'Log in and sign up',
