@@ -4,7 +4,7 @@ async function join(browser: Browser, name: string): Promise<Page> {
   const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
   await page.goto('/');
   await expect(page).toHaveTitle(/ברוכים הבאים/);
-  await page.getByRole('link', { name: 'כבר יש לי משתמש - התחברות' }).click();
+  await page.getByRole('link', { name: 'כבר יש לי משתמש' }).click();
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
   await page.getByLabel('שם').fill(name);
   await page.getByLabel('אימייל').fill(`${name}@example.test`);
@@ -25,9 +25,8 @@ async function join(browser: Browser, name: string): Promise<Page> {
   await next.click();
   await next.click(); // step 3: own practices and conditions keep their defaults
   const groups = page.getByRole('radiogroup');
-  await expect(groups).toHaveCount(6); // five habits and the social battery
+  await expect(groups).toHaveCount(6); // the six living habits
   for (let i = 0; i < 6; i++) await groups.nth(i).getByRole('radio').nth(2).click();
-  await page.getByRole('button', { name: 'נוסע/ת לטייל' }).click();
   await page.getByRole('button', { name: /גיימינג/ }).click();
   await page.getByRole('button', { name: 'סיום והתחלת הגילוי' }).click();
   await expect(page).toHaveURL(/discover/);
@@ -76,19 +75,26 @@ test('signup, mutual match, chat, and a consent-based group', async ({ browser }
 
     await dan.goto('/#/groups');
     await dan.reload();
-    await expect(dan.getByRole('link', { name: /קבוצות/ })).toContainText('1');
+    await expect(dan.getByRole('link', { name: /צ.אטים/ })).toContainText('1'); // invitations are a badge on Chats
     await expect(dan.getByText('ברוכים הבאים')).toHaveCount(0);
   });
 
   await test.step('accept, see group compatibility, chat both ways', async () => {
     await dan.getByRole('button', { name: 'הצטרפות לקבוצה הדירה בפלורנטין' }).click();
     await dan.getByRole('link', { name: /הדירה בפלורנטין/ }).click();
-    await expect(dan.getByText('noa + את/ה: 94%')).toBeVisible();
+    await expect(dan.getByText('noa + את/ה: 100%')).toBeVisible(); // identical living habits
     await expect(dan.getByText('פרופיל הבית (ממוצע החברים)')).toBeVisible();
     await expect(dan.getByRole('log').getByText('ברוכים הבאים')).toBeVisible();
     await dan.getByLabel('הודעה לקבוצה').fill('תודה!');
     await dan.getByRole('button', { name: 'שליחה' }).click();
     await expect(noa.getByRole('log').getByText('תודה!')).toBeVisible();
+  });
+
+  await test.step('the group is listed under the group tab in Chats', async () => {
+    await dan.goto('/#/chats');
+    await dan.getByRole('button', { name: 'שיחות קבוצתיות' }).click();
+    await expect(dan.getByRole('link', { name: /הדירה בפלורנטין/ })).toContainText('תודה!');
+    await dan.getByRole('link', { name: /הדירה בפלורנטין/ }).click();
   });
 
   await test.step('leaving removes access; an empty group disappears', async () => {

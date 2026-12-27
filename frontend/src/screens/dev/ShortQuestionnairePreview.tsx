@@ -10,7 +10,7 @@ import type { Profile } from '../../types';
 
 /**
  * DEVELOPMENT-ONLY preview (route /dev/short-questionnaire, not in the production bundle): the questionnaire the team is
- * considering, with ONLY the five living-habit questions. It uses the real habit controls and the real "all five must be
+ * considering, with ONLY the living-habit questions. It uses the real habit controls and the real "all of them must be
  * answered" rule, keeps its answers in this page's own state, and saves nothing: no profile, no store, no database. The
  * personality questions, the onboarding validation and the matching formula are unchanged (see docs/short-questionnaire-proposal.md).
  */
@@ -18,7 +18,7 @@ export default function ShortQuestionnairePreview() {
   const { t } = useT();
   const [draft, setDraft] = useState<Profile>(emptyProfile()); // every habit starts unanswered (0): nothing is assumed
   const [done, setDone] = useState(false);
-  const complete = HABIT_QUESTIONS.every((q) => draft.habits[q.key] >= 1);
+  const complete = HABIT_QUESTIONS.every((q) => (draft.habits[q.key] ?? 0) >= 1);
 
   return (
     <div className="space-y-4 px-5 pb-16 pt-16">

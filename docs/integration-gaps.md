@@ -15,7 +15,7 @@ Each item below was **left out of the UI on purpose** instead of being faked. "O
 | Housing type (shared apartment / room in an apartment / shared studio, onboarding step 2). | No field. | `Profile.housingType` + DB column. |
 | Budget range (the design has min and max). | Only `filters.maxBudget`. | `filters.minBudget` if a minimum matters. |
 | Spoken languages (multi-select in onboarding and My Profile). | **Built on this branch** (see "Spoken languages" below). Needs migration `008` applied before the new backend is deployed. | Apply `backend/db/migrations/008_profile_languages.sql` on the team's database (NOT applied by this branch). |
-| `gender`, `moveIn` | **Saved to the database** (`011_profile_gender_move_in.sql`; see CLAUDE.md). A gender filter hides people who did not say; a move-in filter keeps Flexible people. | Apply migration `010` before deploying the new backend. |
+| `gender`, `moveIn` | **Saved to the database** (`012_profile_gender_move_in.sql`; see CLAUDE.md). A gender filter hides people who did not say; a move-in filter keeps Flexible people. | Apply migration `012` before deploying the new backend. |
 
 ## Conditions and lifestyle
 

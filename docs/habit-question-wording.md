@@ -1,7 +1,5 @@
 # Living-habit questions: wording note for Michelle's review
 
-> Note (27 Dec 2026): written on `feat/mary-ui-languages`. When the branch was merged into `Dev`, some of it changed: the languages migration is `008_profile_languages.sql`, and the questionnaire wording, the own-practice questions, the personality display, the 0% default minimum and the filters on Matches stayed as in `Dev`. Groups are built. `CLAUDE.md` describes the current state.
-
 **Copy change only.** The numeric values (1 to 5), the scale directions, the required-answer validation, the stored fields,
 the scoring weights and the matching formula are untouched. Only the question text, the endpoint/selected labels and the five
 answer descriptions per scale changed (Hebrew in `frontend/src/data/questions.ts`, English in `frontend/src/i18n/labels.ts`).
@@ -37,3 +35,8 @@ the gap texts keep their previous names.
    the meaning drifts from "behaviour" to "preference". No migration of stored answers is proposed.
 2. The Hebrew wording has not been reviewed by a native speaker.
 3. "Cleanliness" position 1 is worded as "Relaxed about it" (a preference), not "messy".
+
+## Hosting is two questions
+
+Friends (`guests`) and a partner (`partner`) are asked separately, in the same preference style and with the same five
+steps. The partner question has a line under it telling people without a partner to choose the first answer.

@@ -17,24 +17,37 @@ export const AREAS: Option[] = [
 ];
 
 export const HOBBIES: Option[] = [
-  { id: 'gaming', label: '🎮 גיימינג' },
-  { id: 'cooking', label: '🍳 בישול' },
-  { id: 'sports', label: '🏃 ספורט' },
-  { id: 'reading', label: '📚 קריאה' },
-  { id: 'instrument', label: '🎸 נגינה' },
-  { id: 'writing', label: '✍️ כתיבה' },
-  { id: 'hiking', label: '🥾 טיולים' },
-  { id: 'yoga', label: '🧘 יוגה' },
-  { id: 'art', label: '🎨 אמנות' },
-  { id: 'boardgames', label: '🎲 משחקי קופסה' },
-  { id: 'photography', label: '📷 צילום' },
-  { id: 'dancing', label: '💃 ריקוד' },
+  { id: 'pilates', label: 'פילאטיס' },
+  { id: 'yoga', label: 'יוגה' },
+  { id: 'sports', label: 'ספורט וכושר' },
+  { id: 'hiking', label: 'טיולים בטבע' },
+  { id: 'dancing', label: 'ריקוד' },
+  { id: 'photography', label: 'צילום' },
+  { id: 'cooking', label: 'בישול' },
+  { id: 'baking', label: 'אפייה' },
+  { id: 'mixology', label: 'מיקסולוגיה' },
+  { id: 'reading', label: 'קריאה' },
+  { id: 'gaming', label: 'גיימינג' },
+  { id: 'boardgames', label: 'משחקי קופסה' },
+  { id: 'music', label: 'מוזיקה' },
+  { id: 'instrument', label: 'נגינה' },
+  { id: 'movies', label: 'סרטים וסדרות' },
+  { id: 'art', label: 'אמנות ויצירה' },
+  { id: 'travel', label: 'טיולים בעולם' },
+  { id: 'gardening', label: 'גינון' },
 ];
 
-/** Drops saved answers that are no longer offered. */
+/** Offered earlier and no longer in the picker: still kept and shown for people who chose it (they can remove it when editing). */
+export const LEGACY_HOBBIES: Option[] = [{ id: 'writing', label: 'כתיבה' }];
+export const ALL_HOBBIES: Option[] = [...HOBBIES, ...LEGACY_HOBBIES];
+
+/** Max hobbies a person can pick (also checked by the server). */
+export const MAX_HOBBIES = 5;
+
+/** Drops ids that never existed; earlier choices (LEGACY_HOBBIES) stay. */
 export function toHobbies(value: unknown): string[] {
   const list: unknown[] = Array.isArray(value) ? value : [];
-  return HOBBIES.map((o) => o.id).filter((id) => list.includes(id));
+  return ALL_HOBBIES.map((o) => o.id).filter((id) => list.includes(id));
 }
 
 export const SHOWS: Option[] = [
@@ -58,7 +71,7 @@ export function pickShows(before: string[], after: string[]): string[] {
   return EXCLUSIVE_SHOWS.includes(added) ? [added] : after.filter((id) => !EXCLUSIVE_SHOWS.includes(id));
 }
 
-/** Drops saved answers that are no longer offered. */
+/** Drops ids that never existed; earlier choices (LEGACY_HOBBIES) stay. */
 export function toShows(value: unknown): string[] {
   const list: unknown[] = Array.isArray(value) ? value : [];
   return SHOWS.map((o) => o.id).filter((id) => list.includes(id));
@@ -74,7 +87,7 @@ export const MUSIC: Option[] = [
   { id: 'mainstream', label: 'כל מה שמיינסטרים' },
 ];
 
-/** Drops saved answers that are no longer offered. */
+/** Drops ids that never existed; earlier choices (LEGACY_HOBBIES) stay. */
 export function toMusic(value: unknown): string[] {
   const list: unknown[] = Array.isArray(value) ? value : [];
   return MUSIC.map((o) => o.id).filter((id) => list.includes(id));
@@ -103,6 +116,8 @@ export interface ScaleQuestion<K extends string> {
   key: K;
   topic: string;
   question: string;
+  /** Short help shown under the question, before an answer is chosen. */
+  hint?: string;
   options: string[];
   levels: string[];
 }
@@ -111,43 +126,45 @@ export const HABIT_QUESTIONS: ScaleQuestion<HabitKey>[] = [
   {
     key: 'cleanliness',
     topic: 'ניקיון וסדר',
-    question: 'בישלת ואכלת בבית. מתי את/ה שוטף/ת את הכלים שלך?',
-    options: [
-      'כשאשים לב שהם בכיור',
-      'כשהם מצטברים',
-      'עוד באותו היום',
-      'מיד אחרי האוכל',
-      'כבר תוך כדי הבישול, הכיור אצלי תמיד ריק',
-    ],
-    levels: ['זורם', 'רגוע', 'ממוצע', 'מסודר', 'סטרילי'],
+    question: 'כמה חשוב לך בית נקי ומסודר?',
+    options: ['נוח לי בבית רגוע ולא מושלם', 'קצת בלגן לא מפריע לי', 'אני אוהב/ת בית מסודר פחות או יותר', 'אני מעדיף/ה בית מסודר וניקיון קבוע', 'בית מסודר ונקי מאוד חשוב לי'],
+    levels: ['רגוע בנושא', 'די רגוע', 'חשוב במידה בינונית', 'חשוב', 'חשוב מאוד'],
   },
   {
     key: 'sleep',
     topic: 'שעות שינה',
-    question: 'השעה 00:30 בלילה. מה הכי סביר שאת/ה עושה?',
-    options: ['ישן/ה כבר שעתיים', 'נכנס/ת למיטה', 'תלוי ביום', 'באמצע עוד פרק', 'היום רק מתחיל'],
+    question: 'מה סדר השינה המועדף עליך?',
+    options: ['אני מעדיף/ה לישון עד 22:00 ולקום מוקדם', 'אני מעדיף/ה ללכת לישון בסביבות 23:00', 'לוח הזמנים שלי גמיש ומשתנה מיום ליום', 'אני מעדיף/ה ללכת לישון בסביבות 01:00', 'אני מעדיף/ה להישאר ער/ה עד שעות הקטנות'],
     levels: ['ציפור בוקר', 'די מוקדם', 'באמצע', 'די מאוחר', 'ציפור לילה'],
   },
   {
     key: 'presence',
     topic: 'נוכחות בבית',
-    question: 'יום שלישי רגיל. כמה מהיום את/ה בבית, בלי לספור שינה?',
-    options: ['כמעט בכלל לא', 'רק בערב', 'חצי יום', 'רוב היום', 'כל היום, למשל בעבודה מהבית'],
-    levels: ['כמעט לא בבית', 'בעיקר בערבים', 'חצי-חצי', 'הרבה בבית', 'עבודה מהבית'],
+    question: 'כמה זמן את/ה מעדיף/ה לבלות בבית?',
+    options: ['אני מעדיף/ה להיות בחוץ רוב היום ולחזור בעיקר לישון', 'אני מעדיף/ה להיות בבית בעיקר בערבים', 'אני אוהב/ת להיות בבית בערך חצי מהיום', 'אני אוהב/ת להיות בבית רוב היום', 'אני אוהב/ת להיות בבית כמעט כל היום, גם לעבודה'],
+    levels: ['בעיקר בחוץ', 'בעיקר בערבים', 'חצי מהיום', 'רוב היום', 'בעיקר בבית'],
   },
   {
     key: 'guests',
-    topic: 'אירוח',
-    question: 'באיזו תדירות מגיעים אליך הביתה חברים או בן/בת זוג?',
-    options: ['כמעט אף פעם', 'פעם בשבועיים', 'פעם בשבוע', '2–3 פעמים בשבוע', 'הבית תמיד מלא'],
-    levels: ['מקלט שקט', 'אירוח נדיר', 'אירוח מדי פעם', 'אירוח תכוף', 'תחנת רכבת'],
+    topic: 'אירוח חברים',
+    question: 'באיזו תדירות נוח לך לארח חברים בבית?',
+    options: ['אני מעדיף/ה לא לארח חברים בבית', 'כמה פעמים בחודש מספיק לי', 'בערך פעם בשבוע נוח לי', 'שתיים-שלוש פעמים בשבוע זה בסדר', 'נוח לי לארח חברים כמעט כל יום'],
+    levels: ['מעדיף/ה שלא', 'לעיתים רחוקות', 'מדי פעם', 'לעיתים קרובות', 'לעיתים קרובות מאוד'],
+  },
+  {
+    key: 'partner',
+    topic: 'ביקורי בן/בת זוג',
+    question: 'באיזו תדירות נוח לך לארח בבית את בן/בת הזוג שלך?',
+    hint: 'אין לך בן/בת זוג? בחר/י „מעדיף/ה שלא”.',
+    options: ['אני מעדיף/ה שלא, או שאין לי בן/בת זוג', 'כמה פעמים בחודש מספיק לי', 'בערך פעם בשבוע נוח לי', 'שתיים-שלוש פעמים בשבוע זה בסדר', 'נוח לי כמעט כל יום'],
+    levels: ['מעדיף/ה שלא', 'לעיתים רחוקות', 'מדי פעם', 'לעיתים קרובות', 'לעיתים קרובות מאוד'],
   },
   {
     key: 'noise',
     topic: 'רעש בבית',
-    question: 'איך נשמע החדר שלך בערב רגיל?',
-    options: ['שקט מוחלט', 'שקט, עם אוזניות', 'טלוויזיה ברקע', 'מוזיקה ברמקול', 'רועש ושמח'],
-    levels: ['שקט מוחלט', 'שקט', 'מתון', 'מוזיקה ברקע', 'רועש ושמח'],
+    question: 'איזו אווירה נוחה לך בבית?',
+    options: ['נוח לי בשקט כמעט מוחלט', 'אני מעדיף/ה בית רגוע ושקט', 'טלוויזיה או מוזיקה ברקע זה בסדר', 'אני נהנה/ית ממוזיקה או קולות לעיתים קרובות', 'אני נהנה/ית מבית רועש ותוסס'],
+    levels: ['שקט מאוד', 'שקט', 'בינוני', 'תוסס', 'תוסס מאוד'],
   },
 ];
 

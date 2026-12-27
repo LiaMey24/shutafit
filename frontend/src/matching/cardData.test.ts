@@ -103,6 +103,6 @@ describe('buildInsights language', () => {
     const b = makeProfile({ id: 'y', habits: { cleanliness: 5, sleep: 3, presence: 3, guests: 3, noise: 3 } });
     const gaps = buildInsights(a, b, 'en').gaps;
     expect(gaps).toHaveLength(1);
-    expect(gaps[0]).toMatchObject({ topic: 'Cleanliness and order', mine: 'Average', theirs: 'Spotless', size: 2 });
+    expect(gaps[0]).toMatchObject({ topic: 'Cleanliness and order', mine: 'Moderately important', theirs: 'Very important', size: 2 });
   });
 });

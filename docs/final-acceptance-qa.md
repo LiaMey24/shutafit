@@ -89,7 +89,7 @@ Legend: **N** = newly tested in this run, **P** = previously verified earlier in
 - Migration 008 (spoken languages) is not applied on the shared databases; until then languages are saved only on the device.
 - Conditions (non-legacy states), lifestyle tags, the own hosting answer, matches "seen" status are
   local-only; other users do not see them (table below). Move-in month and gender are saved to the database since
-  migration `011` (added after this audit), which must be applied before the new backend is deployed.
+  migration `012` (added after this audit), which must be applied before the new backend is deployed.
 
 **Important**
 - Kosher/Shabbat "required" silently sets the person's own "I keep kosher / Shabbat" to true, and clearing the requirement
@@ -118,7 +118,7 @@ Legend: **N** = newly tested in this run, **P** = previously verified earlier in
 | Smoking/pets not suitable; kosher/Shabbat required | yes | existing legacy columns, works |
 | Smoking/pets required; kosher/Shabbat not suitable; hosting (any state); own hosting answer | yes (`conditionPrefs`, `hostsPartners`) | none (migration NNN is a proposal) |
 | Lifestyle tags (4 visible; 4 retired kept in stored data) | yes | none (migration NNN) |
-| Move-in month, gender | yes | columns `gender`, `move_in` from migration `011` (added after this audit; verified by unit and end-to-end tests on a local database, not on the shared ones). Flexible people are shown under a move-in filter |
+| Move-in month, gender | yes | columns `gender`, `move_in` from migration `012` (added after this audit; verified by unit and end-to-end tests on a local database, not on the shared ones). Flexible people are shown under a move-in filter |
 | Name, age, occupation, bio | yes | existing columns, works |
 | Matches "seen" marker | yes | none (see `docs/matches-seen-status.md`) |
 | Unread messages | none | none (see `docs/chats-unread-status.md`) |

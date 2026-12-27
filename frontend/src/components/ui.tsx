@@ -241,8 +241,8 @@ export function YesNo({ label, value, onChange, hint }: { label: string; value: 
   const id = useId();
   const { t } = useT();
   return (
-    <div className="flex items-center justify-between gap-3 py-2.5">
-      <div>
+    <div className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+      <div className="min-w-0 break-words">
         <div id={`${id}-l`} className="text-sm font-medium text-slate-800">{label}</div>
         {hint && <div id={`${id}-h`} className="text-xs text-slate-500">{hint}</div>}
       </div>
@@ -351,7 +351,7 @@ export function PrimaryButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
  */
 export function PageTitle({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky top-[var(--save-banner,0px)] z-30 flex h-16 items-center bg-slate-50 ps-16 pe-16">
+    <div className="sticky top-[var(--save-banner,0px)] z-30 flex h-16 items-center bg-slate-50 ps-16 pe-28">
       <h1 className="text-2xl font-extrabold">{children}</h1>
     </div>
   );

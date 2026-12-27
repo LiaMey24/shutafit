@@ -1,5 +1,5 @@
 import { passesHardFilters } from '../matching/hardFilters';
-import { matchScore } from '../matching/score';
+import { livingScore } from '../matching/score';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
 /** Pure helpers for the swipe deck, real-user matching and chat merging (no I/O). */
@@ -25,7 +25,7 @@ export function mergePool(demo: Profile[], real: Profile[], myUid: string | null
 export function buildDeckFrom(pool: Profile[], me: Profile, swipes: Record<string, SwipeDir>): Candidate[] {
   return pool
     .filter((p) => !swipes[p.id] && passesHardFilters(me.filters, p.filters).ok)
-    .map((profile) => ({ profile, score: matchScore(me, profile).total }))
+    .map((profile) => ({ profile, score: livingScore(me, profile) }))
     .sort((a, b) => b.score - a.score);
 }
 

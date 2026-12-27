@@ -27,7 +27,7 @@ describe('My Profile structure', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
   it('every editable section uses the shared pencil + Save/Cancel pattern', () => {
-    expect(source.match(/\{\.\.\.common\('/g)?.length).toBe(6); // languages, housing, conditions, lifestyle, habits, personality
+    expect(source.match(/\{\.\.\.common\('/g)?.length).toBe(7); // hobbies, languages, housing, conditions, lifestyle, habits, personality
     expect(source).toContain("t('profile.save')");
     expect(source).toContain("t('profile.confirmNo')");
   });
@@ -102,17 +102,34 @@ describe('Shared questionnaire fields used for editing', () => {
     const card = renderToStaticMarkup(<HousingFields card value={emptyProfile()} update={noUpdate} />);
     expect(card).toContain('rounded-2xl bg-white p-4');
   });
-  it('habits: exactly the five living habits, not the personality questions', () => {
+  it('habits: exactly the six living habits, not the personality questions', () => {
     const html = renderToStaticMarkup(<HabitFields value={emptyProfile()} update={noUpdate} />);
-    expect(html.match(/role="radiogroup"/g)?.length).toBe(5);
+    expect(html.match(/role="radiogroup"/g)?.length).toBe(6);
   });
 });
 
 describe('Theme button', () => {
-  it('floats only on login and onboarding; the setting lives in My Profile', async () => {
+  it('shows on the main screens (and login/onboarding) with the current mode icon; the setting is shared with My Profile', async () => {
     const { default: ThemeToggle } = await import('../components/ThemeToggle');
     const at = (p: string) => renderToStaticMarkup(<MemoryRouter initialEntries={[p]}><ThemeToggle /></MemoryRouter>);
-    for (const p of ['/discover', '/matches', '/chats', '/me', '/me/card', '/profile/d1', '/chat/d1']) expect(at(p)).toBe('');
-    for (const p of ['/login', '/onboarding']) expect(at(p)).toContain('<button');
+    for (const p of ['/login', '/onboarding', '/discover', '/matches', '/chats', '/me', '/me/card']) expect(at(p)).toContain('<button');
+    for (const p of ['/profile/d1', '/chat/d1', '/accessibility']) expect(at(p)).toBe('');
+    // the button and the My Profile Appearance control both use the one saved store
+    const raw = import.meta.glob('../**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const toggle = raw['../components/ThemeToggle.tsx'];
+    const mine = raw['./MyProfile.tsx'];
+    expect(toggle).toContain("useTheme((s) => s.toggle)");
+    expect(mine).toContain("useTheme((s) => s.toggle)");
+    expect(toggle).toContain('dark ? <MoonIcon /> : <SunIcon />'); // current mode: sun in light, moon in dark
+  });
+});
+
+describe('Log out', () => {
+  it('is available for real accounts and in the offline demo, and both go to the landing page', () => {
+    const logouts = source.match(/t\('profile\.signOut'\)/g) ?? [];
+    expect(logouts.length).toBe(2); // account section and demo section
+    expect(source).toContain("signOut(discardUnsaved).then((out) => (out ? navigate('/welcome')"); // stays signed in, and asks, while changes are unsaved
+    expect(source).toContain("onClick={() => navigate('/welcome')}");
+    expect(source).not.toContain("navigate('/login')");
   });
 });

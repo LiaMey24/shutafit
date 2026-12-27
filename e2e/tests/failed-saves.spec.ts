@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 
 // A write that fails must be shown, kept over a reload, and sent once the server answers again.
 const profile = (name: string) => ({
-  name, age: 25, occupation: '', bio: '', max_budget: 3000, areas: ['tlv'], cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3,
+  name, age: 25, occupation: '', bio: '', max_budget: 3000, areas: ['tlv'], cleanliness: 3, sleep: 3, presence: 3, guests: 3, partner: 3, noise: 3,
   social_battery: 3, weekend: ['couch'], hobbies: ['gaming'],
 });
 
@@ -91,7 +91,7 @@ test('a tab left open reloads when the account signs out in another tab', async 
   await other.goto('/#/me');
   const reloaded = page.waitForEvent('load', { timeout: 10_000 });
   await other.getByRole('button', { name: 'התנתקות' }).click();
-  await expect(other).toHaveURL(/login/);
+  await expect(other).toHaveURL(/welcome/);
 
   await reloaded;
   await expect(page).toHaveURL(/login/);
@@ -118,7 +118,7 @@ test('signing out with unsaved changes asks first, and the banner does not cover
   await expect(page).toHaveURL(/#\/me$/);
   await signOut.click();
   await dialog.getByRole('button', { name: 'להתנתק', exact: true }).click();
-  await expect(page).toHaveURL(/login/);
+  await expect(page).toHaveURL(/welcome/);
 });
 
 test('a tab on the login screen does not carry an expired account into the next one', async ({ page, context, request }) => {

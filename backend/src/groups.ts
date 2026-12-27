@@ -15,9 +15,15 @@ const invite = (q: Query, groupId: string, by: string, profileId: string) =>
 
 /** My groups and invitations. RLS limits every row to groups I belong to. */
 groups.get('/', handle(async (q) => ({
+  // last_* feed the Chats list (latest activity); they are null while the group has no message or I have not joined yet (RLS).
   groups: await q(
-    `select id, name, created_at from groups g
-     where exists (select 1 from group_members m where m.group_id = g.id) order by created_at desc`,
+    `select g.id, g.name, g.created_at,
+            (select m.sent_at from group_messages m where m.group_id = g.id order by m.sent_at desc limit 1) as last_at,
+            (select m.body from group_messages m where m.group_id = g.id order by m.sent_at desc limit 1) as last_body,
+            (select m.sender_id from group_messages m where m.group_id = g.id order by m.sent_at desc limit 1) as last_sender
+     from groups g
+     where exists (select 1 from group_members m where m.group_id = g.id)
+     order by coalesce((select max(m.sent_at) from group_messages m where m.group_id = g.id), g.created_at) desc`,
   ),
   members: await q('select group_id, profile_id, status, invited_by from group_members order by created_at'),
 })));

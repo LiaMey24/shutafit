@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PhotoPicker from '../photo/PhotoPicker';
-import { PersonalityFields, PersonalityView, personalityComplete } from '../components/Personality';
+import { HobbyFields, HobbyTags, PersonalityFields, PersonalityView, hasPersonalityAnswers } from '../components/Personality';
+import PersonalityPrompt from '../components/PersonalityPrompt';
 import { PageTitle } from '../components/ui';
 import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
 import LanguageMultiSelect from '../components/LanguageMultiSelect';
@@ -34,7 +35,7 @@ import {
 import type { Profile } from '../types';
 import { formatShekel } from '../data/format';
 
-type SectionId = 'languages' | 'housing' | 'conditions' | 'lifestyle' | 'habits' | 'personality';
+type SectionId = 'hobbies' | 'languages' | 'housing' | 'conditions' | 'lifestyle' | 'habits' | 'personality';
 
 /**
  * A My Profile section: read-only by default, with a small pencil action. While editing, the section shows its editor
@@ -147,7 +148,7 @@ export default function MyProfile() {
   };
   const cancel = () => setEditing(null);
   // Without `discardUnsaved`, unsaved changes keep the user signed in and open the question instead.
-  const leave = (discardUnsaved = false) => void signOut(discardUnsaved).then((out) => (out ? navigate('/login') : setConfirming('signOut')));
+  const leave = (discardUnsaved = false) => void signOut(discardUnsaved).then((out) => (out ? navigate('/welcome') : setConfirming('signOut')));
   const common = (id: SectionId) => ({ editing: editing === id, onEdit: () => edit(id), onSave: () => save(), onCancel: cancel });
 
   return (
@@ -176,6 +177,19 @@ export default function MyProfile() {
             {t('profile.previewCard')}
           </button>
         </div>
+
+        <PersonalityPrompt inProfile />
+
+        {/* Hobbies (optional, up to five), under the bio. */}
+        <ProfileSection title={t('vibe.hobbiesTitle')} {...common('hobbies')} editor={<HobbyFields value={draft} update={(fn) => setDraft(fn)} />}>
+          {me.personality.hobbies.length > 0 ? (
+            <HobbyTags profile={me} />
+          ) : (
+            <button type="button" onClick={() => edit('hobbies')} className="min-h-[44px] rounded-xl border border-dashed border-brand-300 px-4 text-sm font-bold text-brand-700">
+              {t('vibe.addHobbies')}
+            </button>
+          )}
+        </ProfileSection>
 
         {/* 1. Spoken languages: only the selected ones by default; the existing multi-select picker when editing. */}
         <ProfileSection
@@ -265,8 +279,14 @@ export default function MyProfile() {
         </ProfileSection>
 
         {/* 6. Personality and interests (the other half of the questionnaire) */}
-        <ProfileSection title={t('vibe.title')} {...common('personality')} saveDisabled={!personalityComplete(draft)} editor={<PersonalityFields value={draft} update={(fn) => setDraft(fn)} />}>
-          <PersonalityView profile={me} />
+        <ProfileSection title={t('vibe.title')} {...common('personality')} editor={<PersonalityFields value={draft} update={(fn) => setDraft(fn)} />}>
+          {hasPersonalityAnswers(me) ? (
+            <PersonalityView profile={me} />
+          ) : (
+            <button type="button" onClick={() => edit('personality')} className="min-h-[44px] rounded-xl border border-dashed border-brand-300 px-4 text-sm font-bold text-brand-700">
+              {t('vibe.addPersonality')}
+            </button>
+          )}
         </ProfileSection>
 
         {/* 7. Settings */}
@@ -325,6 +345,12 @@ export default function MyProfile() {
           <ProfileSection title={t('profile.demoSection')}>
             <p className="mb-3 text-xs text-slate-600">{t('profile.demoNote')}</p>
             <div className="flex flex-col gap-2">
+              {/* No account offline: logging out leaves for the landing page and keeps the demo data on this device. */}
+              <button type="button" onClick={() => navigate('/welcome')} className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold text-slate-800">
+                <LogOutIcon size={18} />
+                {t('profile.signOut')}
+              </button>
+              <p className="-mt-1 mb-1 text-xs text-slate-600">{t('profile.demoLogoutNote')}</p>
               <button type="button" onClick={() => setConfirming('restore')} className="min-h-[44px] rounded-xl border border-brand-200 bg-brand-50 px-3 text-sm font-bold text-brand-700">
                 {t('profile.restoreDemo')}
               </button>
