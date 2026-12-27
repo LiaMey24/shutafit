@@ -15,7 +15,9 @@ export async function refreshSocial() {
   if (!uid || inFlight) return;
   inFlight = true;
   try {
-    useApp.getState().applySocial(await loadSocial(uid));
+    const social = await loadSocial(uid);
+    if (cloudUser() !== uid) return;
+    useApp.getState().applySocial(social);
     // Pick up messages from matched real users (open chats poll faster on their own).
     await Promise.all(useApp.getState().matches.map((m) => refreshChat(m.profileId)));
   } catch (e) {
@@ -30,7 +32,8 @@ export async function refreshChat(profileId: string) {
   const uid = cloudUser();
   if (!uid || !isRealUser(profileId)) return;
   try {
-    useApp.getState().receiveMessages(profileId, await loadIncoming(profileId));
+    const incoming = await loadIncoming(profileId);
+    if (cloudUser() === uid) useApp.getState().receiveMessages(profileId, incoming);
   } catch (e) {
     console.warn('[cloud] chat refresh failed', e);
   }

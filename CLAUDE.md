@@ -27,7 +27,7 @@ The product spec's "3-layer questionnaire" drives the whole data model and match
 
 - **Layer 1, hard filters** (`Profile.filters`): budget, areas, smoking, pets, kosher, Shabbat. Pets have three answers (`petAttitude`: yes / preferNot / no); only `no` sets `okWithPet: false` and blocks, the other two do not affect matching or score. Pet owners can add `petTypes` (`PET_TYPES`, multi-select) and `petDetails` (up to 100 chars), shown on profiles; the DB columns are added by `005_pet_details.sql`. `src/matching/hardFilters.ts` applies them **symmetrically**: each side's deal-breakers are checked against the other. A clash means the profiles never see each other. Kosher/Shabbat only block when the user marks them as a deal-breaker.
 - **Layer 2, living habits** (`Profile.habits`): five 1–5 scales.
-- **Layer 3, personality** (`Profile.personality`): social battery (1–5), weekend style, and tag lists (hobbies, shows, music).
+- **Layer 3, personality** (`Profile.personality`): social battery (1–5, asked with the living habits on onboarding step 3), weekend style (multi-select, scored by overlap like the tags; `toWeekends` in `questions.ts` reads old single answers), and tag lists (hobbies, shows, music).
 
 `src/matching/score.ts` computes the 0–100 score: 60% weighted habit similarity (`1 - |a-b|/4`) and 40% personality (Jaccard overlap on tags, neutral 0.5 when a list is empty). The weights are exported constants. `src/matching/insights.ts` produces "shared" strings and "gap" items (a habit difference of ≥ 2 points). These appear on the swipe card, the profile detail page and the chat header.
 
@@ -45,6 +45,8 @@ A mutual match opens `src/components/MatchModal.tsx`: a full-screen pastel mint 
 `src/components/HomeButton.tsx` is a global 🏠 button rendered once in `App.tsx`. It is pinned (`fixed`, `z-[60]`, above `MatchModal`) to the top-right of the 430px app column on every route except `/onboarding` and `/login`, and navigates to `/discover`. Screen headers reserve right padding (`ps-12`/`ps-16`) so they don't sit under it; keep that in mind when adding new screens or headers. `Discover.tsx` clears the match overlay when the location key changes, so tapping Home while on `/discover` dismisses it.
 Routing uses `HashRouter` (`src/App.tsx`). Routes other than `/onboarding` and `/accessibility` are wrapped in `RequireProfile`, which redirects to onboarding when there is no `me`. Onboarding also serves as "edit profile" (it starts from the existing `me`).
 
+When a questionnaire option is removed, the `to*` filters in `questions.ts` drop it from saved profiles (used in `cloud.ts` and the `useApp` persist `migrate`), and a migration must update the database rows. In the TV question, `none` and `any` are exclusive (`pickShows`), and `any` scores as neutral and is not shown on other people's profiles. Onboarding steps keep their hint: it is the only explanation of a disabled button.
+
 ## Database and login
 
 - Neon project `round-king-23647417` (owned by Lia's account; the team's database). Branches `dev` (Railway `dev` environment and local work) and `production` (Railway `production` only). Auth = Neon Auth, email+password, enabled on both branches. Each new site origin must be added with `neonctl neon-auth domain add <url> --project-id round-king-23647417 --branch <branch>`. (PR #13 was first built against a separate project, `snowy-frost-45468642`; that one is not used by the team setup.)
@@ -52,7 +54,7 @@ Routing uses `HashRouter` (`src/App.tsx`). Routes other than `/onboarding` and `
 - The browser logs in with Neon Auth and sends the JWT to the backend (`backend/src/routes.ts`). The backend verifies it and runs every query as the `authenticated` role (`backend/src/db.ts`), so **Row Level Security** decides access. No DB password ever goes to the browser or git.
 - Schema changes: add a new file in `backend/db/migrations/` (never edit an applied one), with RLS, policies and GRANTs. Neon's default privileges give `authenticated` select/insert/update/delete on every new table, and the Data API exposes the tables directly, so a new table needs `revoke all ... from authenticated` before its GRANTs. It is applied before each backend deploy.
 - Demo profiles live in both `frontend/src/data/seedProfiles.ts` and the database; a new one also needs a migration.
-- Frontend code: `src/lib/neon.ts` (auth client), `src/lib/api.ts` (backend calls), `src/store/cloud.ts` (row mapping, ordered writes). With no `.env.local` the app runs offline without login.
+- Frontend code: `src/lib/neon.ts` (auth client), `src/lib/api.ts` (backend calls), `src/store/cloud.ts` (row mapping, reads and writes), `src/store/outbox.ts` (unsaved writes, see "Failed saves"). With no `.env.local` the app runs offline without login.
 
 ## Deployment
 
@@ -115,7 +117,7 @@ Ages are whole numbers from 18 to 99. `src/data/age.ts` (`MIN_AGE`, `MAX_AGE`, `
 - The deck (`buildDeck` in `src/store/useApp.ts`, pure logic in `src/store/deck.ts` with tests) merges the 20 demo profiles with real users (`profiles` rows with is_demo=false, not me), loaded into the store as `others`. Ids of real users are their auth user ids. `getProfile` looks in demo profiles first, then `others`.
 - `src/store/sync.ts`: `refreshSocial()` (other users, who liked me, matches) runs on login, when Discover opens, every 15 s and on tab focus; `refreshChat()` polls incoming messages every 3 s while a real-user chat is open (no Realtime). Messages from matched real users are also pulled in the 15 s refresh.
 - A like on a real user is a match when they already liked me (`likedMe`), or when the post-write DB check finds their like; the match is created in `matches` and the MATCH! screen shows (`pendingMatchId` also surfaces matches created from the other side). Demo users keep the simulated like-back and canned replies; real users never get canned replies.
-- DB changes live in `backend/db/migrations/` (`000_roles.sql` lets the backend act as `authenticated`, `001_initial_schema.sql` is the base schema, `002_real_user_deck.sql` tightens the matches INSERT policy: a match with a real user needs their like on record, `003_demo_profiles.sql` seeds the demo rows). The backend's pre-deploy step applies new files on each environment's branch.
+- DB changes live in `backend/db/migrations/` (`000_roles.sql` lets the backend act as `authenticated`, `001_initial_schema.sql` is the base schema, `002_real_user_deck.sql` tightens the matches INSERT policy: a match with a real user needs their like on record, `003_demo_profiles.sql` seeds the demo rows, `006_questionnaire_answers.sql` makes `weekend` a list and updates saved answers to the current options). The backend's pre-deploy step applies new files on each environment's branch.
 
 ## Subagents
 
@@ -139,6 +141,16 @@ Every new feature goes through these steps in order:
 Bug fixes go through one collecting branch: `fix/bug-fixes`, created from `origin/Dev`. Each bug gets its own sub-branch from it (e.g. `fix/age-range`), passes the same steps 2–3, and is merged into `fix/bug-fixes` by pull request. When all the bugs are done, merge the latest `Dev` into `fix/bug-fixes`, run every check again, and open one pull request from it into `Dev`.
 
 Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
+
+## Failed saves
+
+- Every write of the profile, a swipe, a match or a chat message goes through `src/store/outbox.ts` (the `push*` functions in `cloud.ts`). **New writes must too**: add a kind to `Write` and a case to `send` in `cloud.ts`, and make the backend route safe to repeat (a retry can arrive twice; `POST /messages` ignores a known id). Groups are the exception: they wait for the server and show their own errors.
+- The outbox is one ordered list, sent one at a time, and an entry is removed only after success. It lives in memory and in localStorage under `shutafit-outbox`, together with the user id it belongs to (kept even when the list is empty, so `enter()` can tell that the local data is another account's and clear it). Before every send the owner is compared with the logged-in user and with the token's `sub`. Tabs share the list; a tab reloads as soon as the list stops being its account's (sign-out or another login in another tab), so it never writes the old account's data back.
+- `profile` is only a marker: the current `me` is read when it is sent. Saving again replaces the marker, also while a request is on its way.
+- Network errors, timeouts (20 s, `api.ts`) and 5xx/408/429: retried after 3 s, growing to 60 s, and on `online`, tab focus and the banner's button. 400/403/413: a swipe, match or message is dropped and the user is told; a profile stays and blocks the rest until it is saved again. 401 or no token: everything is kept until the user logs in again (`loginAgain` keeps the local data).
+- `hydrate` never runs while changes are unsaved, or with a copy loaded before a newer change (`pull` in `useAuth.ts`); it runs once the outbox drains. Sign out asks first if changes remain. Sign out and the demo reset (`resetLocal`) clear the outbox.
+- `src/components/SaveStatus.tsx` is the banner, shown only after a failure. It sits in the page flow before `<main>` (sticky, `z-30`, under the Home and theme buttons), so it never covers a screen header; a full-height screen must subtract `var(--save-banner)` as `Chat.tsx` does. Its `role="status"` element is always mounted so each outage is announced once.
+- Tests: `src/store/outbox.test.ts` and `e2e/tests/failed-saves.spec.ts`.
 
 ## Profile picture
 

@@ -2,11 +2,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Section } from '../components/ui';
 import PhotoPicker from '../photo/PhotoPicker';
 import { areaLabel } from '../data/areas';
-import { HABIT_QUESTIONS, HOBBIES, SOCIAL_QUESTION, WEEKENDS, labelOf } from '../data/questions';
+import { HABIT_QUESTIONS, HOBBIES, SOCIAL_QUESTION, labelOf, weekendLabels } from '../data/questions';
 import { petSummary } from '../data/petSummary';
 import { useApp } from '../store/useApp';
 import { cloudConfigured } from '../lib/neon';
-import { useAuth } from '../auth/useAuth';
+import { resetLocal, useAuth } from '../auth/useAuth';
 
 export default function MyProfile() {
   const navigate = useNavigate();
@@ -16,7 +16,6 @@ export default function MyProfile() {
   const premium = useApp((s) => s.premium);
   const saveProfile = useApp((s) => s.saveProfile);
   const setPremium = useApp((s) => s.setPremium);
-  const reset = useApp((s) => s.reset);
   const email = useAuth((s) => s.user?.email);
   const signOut = useAuth((s) => s.signOut);
   const f = me.filters;
@@ -66,7 +65,7 @@ export default function MyProfile() {
             <b className="font-medium">{SOCIAL_QUESTION.topic}:</b> {SOCIAL_QUESTION.levels[me.personality.socialBattery - 1]}
           </li>
           <li>
-            <b className="font-medium">סופ״ש:</b> {WEEKENDS.find((w) => w.id === me.personality.weekend)?.label}
+            <b className="font-medium">סופ״ש:</b> {weekendLabels(me.personality.weekend) || 'לא צוין'}
           </li>
           <li>
             <b className="font-medium">תחביבים:</b> {me.personality.hobbies.map((h) => labelOf(HOBBIES, h)).join(', ')}
@@ -91,7 +90,7 @@ export default function MyProfile() {
         type="button"
         onClick={() => {
           if (confirm('לאפס את כל נתוני הדמו (פרופיל, החלקות, התאמות והודעות)?')) {
-            reset();
+            resetLocal();
             navigate('/onboarding');
           }
         }}
@@ -106,7 +105,7 @@ export default function MyProfile() {
           <button
             type="button"
             onClick={() => {
-              void signOut().then(() => navigate('/login'));
+              void signOut().then((out) => out && navigate('/login'));
             }}
             className="w-full rounded-2xl border border-slate-300 bg-white py-3 font-bold text-slate-800"
           >

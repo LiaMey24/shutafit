@@ -21,11 +21,10 @@ async function join(browser: Browser, name: string): Promise<Page> {
   await page.keyboard.press('Enter');
   await next.click();
   const groups = page.getByRole('radiogroup');
-  await expect(groups).toHaveCount(5);
-  for (let i = 0; i < 5; i++) await groups.nth(i).getByRole('radio').nth(2).click();
+  await expect(groups).toHaveCount(6); // five habits and the social battery
+  for (let i = 0; i < 6; i++) await groups.nth(i).getByRole('radio').nth(2).click();
   await next.click();
-  await groups.first().getByRole('radio').nth(2).click();
-  await groups.nth(1).getByRole('radio').first().click();
+  await page.getByRole('button', { name: 'נוסע/ת לטייל' }).click();
   await page.getByRole('button', { name: /גיימינג/ }).click();
   await page.getByRole('button', { name: 'בואו נמצא שותפים' }).click();
   await expect(page).toHaveURL(/discover/);

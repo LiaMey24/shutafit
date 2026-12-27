@@ -22,6 +22,7 @@ import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
+import SaveStatus from './components/SaveStatus';
 import SplashIcon from './components/SplashIcon';
 
 /** Everything except /login and /accessibility needs a logged-in user (no check when the database is not configured). */
@@ -97,6 +98,7 @@ export default function App() {
         <SplashIcon />
         <SkipLink />
         <A11yToolbar />
+        <SaveStatus />
         <main id="main" tabIndex={-1} className="min-h-full">
           <Routes>
             <Route path="/" element={<Navigate to={me ? '/discover' : '/onboarding'} replace />} />

@@ -4,7 +4,7 @@ import MatchModal from '../components/MatchModal';
 import { Hero, InsightsView, ScoreRing, Section } from '../components/ui';
 import { areaLabel } from '../data/areas';
 import { petSummary } from '../data/petSummary';
-import { HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS, labelOf } from '../data/questions';
+import { HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, labelOf, weekendLabels } from '../data/questions';
 import { passesHardFilters } from '../matching/hardFilters';
 import { buildInsights } from '../matching/insights';
 import { matchScore } from '../matching/score';
@@ -147,9 +147,10 @@ export default function CandidateDetail() {
 
         <Section title="אישיות ו-Vibe">
           <div className="space-y-3 text-sm">
-            <div>סופ״ש: {WEEKENDS.find((w) => w.id === other.personality.weekend)?.label}</div>
+            {other.personality.weekend.length > 0 && <div>סופ״ש: {weekendLabels(other.personality.weekend)}</div>}
             <Tags ids={other.personality.hobbies} list={HOBBIES} />
-            <Tags ids={other.personality.shows} list={SHOWS} />
+            {/* "Don't care" answers our question; on someone's profile it would have no context. */}
+            <Tags ids={other.personality.shows.filter((s) => s !== 'any')} list={SHOWS} />
             <Tags ids={other.personality.music} list={MUSIC} />
           </div>
         </Section>

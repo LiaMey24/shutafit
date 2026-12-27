@@ -88,11 +88,11 @@ api.put('/matches/:profileId', handle(async (q, user, req) => {
   await createMatch(q, user.id, text(req.params.profileId, 200));
 }));
 
-/** A message in my chat with `peerId`. `fromPeer` is only allowed by RLS for demo profiles (canned replies). */
+/** A message in my chat with `peerId`. `fromPeer` is only allowed by RLS for demo profiles (canned replies). Sending the same id again is harmless (a retry). */
 api.post('/messages', handle(async (q, user, req) => {
   const { id, peerId, fromPeer, body, sentAt } = req.body ?? {};
   const peer = text(peerId, 200);
-  await q('insert into messages (id, sender_id, recipient_id, body, sent_at) values ($1, $2, $3, $4, $5)', [
+  await q('insert into messages (id, sender_id, recipient_id, body, sent_at) values ($1, $2, $3, $4, $5) on conflict do nothing', [
     text(id, 36),
     fromPeer ? peer : user.id,
     fromPeer ? user.id : peer,

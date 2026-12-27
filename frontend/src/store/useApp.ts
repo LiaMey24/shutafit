@@ -1,14 +1,18 @@
+import { toHobbies, toMusic, toShows, toWeekends } from '../data/questions';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { DEMO_REPLIES, SEED_PROFILES } from '../data/seedProfiles';
 import { matchScore } from '../matching/score';
-import { cloudUser, pushMatch, pushMessage, pushProfile, pushSwipe, type CloudState } from './cloud';
+import { cloudUser, pushMatch, pushMessage, pushProfile, pushSwipe, setProfileSource, type CloudState } from './cloud';
 import { buildDeckFrom, isMutualLike, mergeMatches, mergeMessages, mergePool, missingMatches, type Candidate } from './deck';
+import { clearOutbox, configureOutbox } from './outbox';
 import { lastWriteOk, safeStorage } from './safeStorage';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
 /** Free tier: swipes per day (spec §9). */
 export const FREE_SWIPES_PER_DAY = 10;
+
+const STORAGE_KEY = 'shutafit-v1';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -51,6 +55,13 @@ function demoLikesBack(me: Profile, other: Profile): boolean {
   const score = matchScore(me, other).total;
   const chance = Math.min(0.9, Math.max(0.15, (score - 40) / 50));
   return Math.random() < chance;
+}
+
+/** Version 1: the weekend answer became a list, and the weekend, hobby, TV and music options changed. */
+function migrateAnswers(persisted: unknown): AppState {
+  const state = persisted as AppState;
+  const fix = (p: Profile): Profile => ({ ...p, personality: { ...p.personality, weekend: toWeekends(p.personality.weekend), shows: toShows(p.personality.shows), hobbies: toHobbies(p.personality.hobbies), music: toMusic(p.personality.music) } });
+  return { ...state, me: state.me && fix(state.me), others: (state.others ?? []).map(fix) };
 }
 
 export const useApp = create<AppState>()(
@@ -103,7 +114,7 @@ export const useApp = create<AppState>()(
       saveProfile: (p) => {
         set({ me: p });
         const stored = lastWriteOk() || cloudUser() !== null;
-        void pushProfile(p);
+        void pushProfile();
         return stored;
       },
 
@@ -155,12 +166,24 @@ export const useApp = create<AppState>()(
 
       setPremium: (v) => set({ premium: v }),
 
-      reset: () =>
-        set({ me: null, swipes: {}, matches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [] }),
+      reset: () => {
+        clearOutbox();
+        set({ me: null, swipes: {}, matches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [] });
+      },
     }),
-    { name: 'shutafit-v1', storage: createJSONStorage(() => safeStorage(localStorage)) },
+    { name: STORAGE_KEY, storage: createJSONStorage(() => safeStorage(localStorage)), version: 1, migrate: migrateAnswers },
   ),
 );
+
+/** The profile in the shared storage: another tab may have saved it after this one was loaded. */
+const storedMe = () => (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as { state?: Partial<AppState> } | null)?.state?.me ?? null;
+setProfileSource(() => useApp.getState().me ?? storedMe());
+configureOutbox({
+  reloadProfile: () => {
+    const me = storedMe();
+    if (me) useApp.setState({ me });
+  },
+});
 
 export type { Candidate };
 
