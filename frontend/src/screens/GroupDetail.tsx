@@ -1,0 +1,182 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { ArrowIcon } from '../components/icons';
+import { Avatar, ScoreRing, Section } from '../components/ui';
+import { useT } from '../i18n';
+import { cloudConfigured } from '../lib/neon';
+import { groupCompatibility, MAX_GROUP_SIZE } from '../matching/group';
+import { cloudUser } from '../store/cloud';
+import { getProfile, useApp } from '../store/useApp';
+import { inviteMember, leaveGroup, refreshGroupChat, sendGroupMessage, useGroups, type GroupMessage } from '../store/useGroups';
+import { CHAT_POLL_MS } from '../store/sync';
+import type { Profile } from '../types';
+
+const EMPTY: GroupMessage[] = [];
+
+export default function GroupDetail() {
+  const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const { t, lang } = useT();
+  const me = useApp((s) => s.me)!;
+  const matches = useApp((s) => s.matches);
+  const loaded = useGroups((s) => s.loaded);
+  const group = useGroups((s) => s.groups.find((g) => g.id === id));
+  const thread = useGroups((s) => s.messages[id] ?? EMPTY);
+  const [text, setText] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const logRef = useRef<HTMLDivElement>(null);
+  const uid = cloudUser();
+  const joined = group?.members.some((m) => m.profileId === uid && m.status === 'accepted') ?? false;
+
+  useEffect(() => {
+    if (!joined) return;
+    void refreshGroupChat(id);
+    const timer = window.setInterval(() => void refreshGroupChat(id), CHAT_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [id, joined]);
+
+  useEffect(() => {
+    // Scroll the chat box only: scrollIntoView would also move the page away from the members and scores.
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [thread.length]);
+
+  if (!cloudConfigured) return <Navigate to="/groups" replace />;
+  if (!loaded) return <p role="status" className="p-8 text-center text-slate-700">{t('common.loading')}</p>;
+  if (!group || !joined) return <Navigate to="/groups" replace />;
+
+  const profileOf = (pid: string): Profile | undefined => (pid === uid ? me : getProfile(pid));
+  const accepted = group.members.filter((m) => m.status === 'accepted').flatMap((m) => profileOf(m.profileId) ?? []);
+  const { score, pairs, house } = groupCompatibility(accepted, lang);
+  const nameOf = (p: Profile) => (p === me ? t('groups.you') : p.name);
+  const invitable = matches
+    .map((m) => m.profileId)
+    .filter((pid) => !group.members.some((m) => m.profileId === pid))
+    .flatMap((pid) => getProfile(pid) ?? []);
+
+  async function run(action: () => Promise<unknown>) {
+    // One action at a time: a double tap must not send a message or an invitation twice.
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await action();
+    } catch {
+      setError(t('groups.error'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    const body = text.trim();
+    if (!body) return;
+    void run(async () => {
+      await sendGroupMessage(id, body);
+      setText('');
+    });
+  }
+
+  return (
+    <div className="space-y-4 px-4 pt-16 pb-6">
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={() => navigate('/groups')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-600" aria-label={t('groups.back')}>
+          <ArrowIcon className="h-6 w-6 ltr:rotate-180" />
+        </button>
+        <h1 className="min-w-0 flex-1 break-words text-2xl font-extrabold"><bdi>{group.name}</bdi></h1>
+        {score !== null && <ScoreRing score={score} />}
+      </div>
+      <p role="alert" className="text-sm font-semibold text-coral-700 empty:hidden">{error}</p>
+
+      <Section title={t('groups.memberList')}>
+        <ul className="space-y-2">
+          {group.members.map((m) => {
+            const p = profileOf(m.profileId);
+            return (
+              <li key={m.profileId} className="flex items-center gap-2 text-sm">
+                <Avatar photo={p?.photo} id={m.profileId} className="h-9 w-9" />
+                <bdi className="font-medium">{p ? p.name : t('groups.someone')}</bdi>
+                {m.status === 'invited' && <span className="rounded-full bg-amber-50 px-2 text-xs text-amber-800">{t('groups.pending')}</span>}
+              </li>
+            );
+          })}
+        </ul>
+        {invitable.length > 0 && group.members.length < MAX_GROUP_SIZE && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {invitable.map((p) => (
+              <button key={p.id} type="button" disabled={busy} onClick={() => void run(() => inviteMember(id, p.id))} className="min-h-[44px] rounded-full border border-brand-500 px-4 py-1 text-xs font-semibold text-brand-600">
+                {t('groups.invite', { name: p.name })}
+              </button>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {pairs.length > 0 && (
+        <Section title={t('groups.pairs')}>
+          <ul className="space-y-2 text-sm">
+            {pairs.map((p) => (
+              <li key={`${p.a.id}-${p.b.id}`}>
+                <b className="font-medium"><bdi>{nameOf(p.a)}</bdi> + <bdi>{nameOf(p.b)}</bdi>: {p.score}%</b>
+                {p.clashes && <div className="text-coral-700">{t('groups.clashes', { list: p.clashes })}</div>}
+                {p.gapTopics.length > 0 && <div className="text-amber-800">{t('groups.gaps', { list: p.gapTopics.join(', ') })}</div>}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      <Section title={t('groups.house')}>
+        <ul className="space-y-1 text-sm">
+          {house.map((h) => (
+            <li key={h.key}>
+              <b className="font-medium">{h.topic}:</b> {h.level}
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title={t('groups.chat')}>
+        <div ref={logRef} tabIndex={0} role="log" aria-live="polite" aria-label={t('groups.log', { name: group.name })} className="max-h-72 space-y-2 overflow-y-auto">
+          {thread.length === 0 && <p className="text-sm text-slate-600">{t('groups.noMessages')}</p>}
+          {thread.map((m) => (
+            <div key={m.id} className={`rounded-2xl px-3 py-2 text-sm ${m.senderId === uid ? 'bg-brand-500 text-white' : 'bg-slate-100 text-slate-800'}`}>
+              <bdi className="block text-xs font-bold">{m.senderId === uid ? t('groups.you') : (getProfile(m.senderId)?.name ?? t('groups.someone'))}</bdi>
+              <span dir="auto" className="block whitespace-pre-wrap break-words">{m.text}</span>
+            </div>
+          ))}
+        </div>
+        <form onSubmit={onSubmit} className="mt-3 flex gap-2">
+          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} dir="auto" aria-label={t('groups.write')} placeholder={t('groups.write')} className="min-w-0 flex-1 rounded-full border border-slate-300 bg-slate-50 px-4 py-2" />
+          <button type="submit" disabled={busy || !text.trim()} className="min-h-[44px] rounded-full bg-brand-500 px-5 font-bold text-white disabled:opacity-40">
+            {t('chat.send')}
+          </button>
+        </form>
+      </Section>
+
+      <button type="button" onClick={() => setLeaving(true)} className="min-h-[44px] w-full rounded-xl bg-slate-100 py-2 text-sm font-semibold text-coral-700">
+        {t('groups.leave')}
+      </button>
+      <p className="text-center text-xs text-slate-500">
+        <Link to="/matches" className="underline">{t('groups.toMatches')}</Link>
+      </p>
+      {leaving && (
+        <ConfirmDialog
+          danger
+          title={t('groups.leaveConfirm', { name: group.name })}
+          confirmLabel={t('groups.leaveYes')}
+          cancelLabel={t('profile.confirmNo')}
+          onCancel={() => setLeaving(false)}
+          onConfirm={() => {
+            setLeaving(false);
+            void run(() => leaveGroup(id));
+          }}
+        />
+      )}
+    </div>
+  );
+}

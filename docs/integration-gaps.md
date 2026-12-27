@@ -1,5 +1,7 @@
 # Stitch UI: data and logic that do not exist yet
 
+> Note (27 Dec 2026): written on `feat/mary-ui-languages`. When the branch was merged into `Dev`, some of it changed: the languages migration is `008_profile_languages.sql`, and the questionnaire wording, the own-practice questions, the personality display, the 0% default minimum and the filters on Matches stayed as in `Dev`. Groups are built. `CLAUDE.md` describes the current state.
+
 Written on branch `feat/mary-ui-languages` for integration with the rest of the team's work.
 The approved Stitch screens ("Shutafit — Final UI") assume some data and behaviour that the app does not have.
 Each item below was **left out of the UI on purpose** instead of being faked. "Owner" is a suggestion.
@@ -12,7 +14,7 @@ Each item below was **left out of the UI on purpose** instead of being faked. "O
 | Room count (onboarding step 2). | No field. | `Profile.roomCount` + DB column (+ filter if wanted). |
 | Housing type (shared apartment / room in an apartment / shared studio, onboarding step 2). | No field. | `Profile.housingType` + DB column. |
 | Budget range (the design has min and max). | Only `filters.maxBudget`. | `filters.minBudget` if a minimum matters. |
-| Spoken languages (multi-select in onboarding and My Profile). | **Built on this branch** (see "Spoken languages" below). Needs migration `004` applied before the new backend is deployed. | Apply `backend/db/migrations/004_profile_languages.sql` on the team's database (NOT applied by this branch). |
+| Spoken languages (multi-select in onboarding and My Profile). | **Built on this branch** (see "Spoken languages" below). Needs migration `008` applied before the new backend is deployed. | Apply `backend/db/migrations/008_profile_languages.sql` on the team's database (NOT applied by this branch). |
 | `gender`, `moveIn` | Local-only (no DB column), already documented in CLAUDE.md. Real users without them are hidden by gender / move-in filters. | DB columns + cloud mapping. |
 
 ## Conditions and lifestyle
@@ -37,9 +39,9 @@ Each item below was **left out of the UI on purpose** instead of being faked. "O
 
 - **Identifiers**: lowercase ISO 639 codes (`he`, `en`, `ru`, `ar`, `fr`, `es`), never translated labels. Offered ids and the validation pattern are in `frontend/src/data/languages.ts`; labels are `languages.<id>` in `src/i18n`. Adding a language needs no migration.
 - **Frontend**: `Profile.languages?: string[]`. `LanguagePicker` is used in onboarding step 1 and in My Profile (saved immediately). Shown on the Discover card, on the card preview and in the data sent to the backend (`toRow` in `store/cloud.ts`). Stored in canonical order.
-- **Persistence**: local (`shutafit-v1`) always. In the database: new column `profiles.languages text[] not null default '{}'` with a max-12 check (`backend/db/migrations/004_profile_languages.sql`, **written but not applied**). `PUT /profile` now accepts `languages` and validates it (`languageIds` in `backend/src/routes.ts`: array of at most 12 codes matching `^[a-z]{2,3}$`, else 400). RLS and grants from 001 already cover a new column.
+- **Persistence**: local (`shutafit-v1`) always. In the database: new column `profiles.languages text[] not null default '{}'` with a max-12 check (`backend/db/migrations/008_profile_languages.sql`, **written but not applied**). `PUT /profile` now accepts `languages` and validates it (`languageIds` in `backend/src/routes.ts`: array of at most 12 codes matching `^[a-z]{2,3}$`, else 400). RLS and grants from 001 already cover a new column.
 - **Login sync** (`hydrate` in `useApp.ts`, state flags `languagesDirty` / `languagesAware`): once the column exists the database is the source of truth, **including an empty list** (so a selection cleared on one device is not restored by another). Two exceptions: (1) a local change the database never confirmed (e.g. cleared while offline) is kept and uploaded again, because `languagesDirty` stays set until the write succeeds; (2) the first time a device sees the column, selections that exist only locally (made before the migration) are kept and uploaded. A database without the column returns no `languages` field, which is treated as "unknown" (local selection kept), and an older backend ignores the field, so the frontend is safe to run before the migration. All of this is covered by `frontend/src/store/languages.test.ts` with a mocked database write (failure, retry, cleared selection).
-- **Deploy order**: migration 004 first (Railway pre-deploy runs `npm run migrate`), then the backend that lists `languages` in `PROFILE_COLUMNS`. A new backend against a database without the column fails every profile save with a 500.
+- **Deploy order**: migration 008 first (Railway pre-deploy runs `npm run migrate`), then the backend that lists `languages` in `PROFILE_COLUMNS`. A new backend against a database without the column fails every profile save with a 500.
 - **Not decided**: languages do not influence the match score (a shared language is not scored); that would be a product decision.
 
 ## Onboarding and My Profile: what maps to what
@@ -63,7 +65,7 @@ For **Michelle (matching, questionnaire, areas)**
 - `CandidateDetail` maps `hardFilters` reasons (Hebrew words) to dictionary keys by exact text. If you rename or add a reason in `hardFilters.ts`, add it to `REASON_KEYS` there, or it is shown in Hebrew. Returning keys instead of words from `hardFilters.ts` would be cleaner (not done: her logic).
 
 For **Lia (deploy, upload, swipes, wording)**
-- Run migration `004_profile_languages.sql` before deploying the backend (the pre-deploy `npm run migrate` does this); until then every `PUT /profile` fails (unknown column). The frontend works against an older backend/DB (it keeps the local selection).
+- Run migration `008_profile_languages.sql` before deploying the backend (the pre-deploy `npm run migrate` does this); until then every `PUT /profile` fails (unknown column). The frontend works against an older backend/DB (it keeps the local selection).
 - Photo upload / swipe behaviour untouched. Swipe directions stay physical (right = Like) in both languages.
 - Wording: Hebrew and English dictionaries are in `src/i18n/he.ts` / `en.ts` (same keys, enforced by a test).
 
@@ -83,7 +85,7 @@ Still Hebrew in the English UI (data, not UI chrome): demo profile names, occupa
 
 **Purely UI (done):** the three-section step 3, shared chip components, filter sections, dark-mode label contrast, translations (`conditionNames.*`, `lifestyleNames.*`, `filters.languages*`, `onboarding.step3.*`).
 
-**New profile fields, local-only for now:** `conditionPrefs`, `hostsPartners`, `lifestyle` are saved on the device and kept across the login sync (like `gender` / `moveIn`), but **not sent to the database**, because that needs a migration. A proposal is in `docs/proposed-migrations/005_profile_conditions_lifestyle.sql` (deliberately outside `backend/db/migrations`; syntax-checked on a throwaway database; not applied anywhere). To adopt it: move it, add the three columns to `PROFILE_COLUMNS` with validation in `backend/src/routes.ts`, and to `toRow`/`fromRow` in `cloud.ts`; deploy migration → backend → frontend.
+**New profile fields, local-only for now:** `conditionPrefs`, `hostsPartners`, `lifestyle` are saved on the device and kept across the login sync (like `gender` / `moveIn`), but **not sent to the database**, because that needs a migration. A proposal is in `docs/proposed-migrations/NNN_profile_conditions_lifestyle.sql` (deliberately outside `backend/db/migrations`; syntax-checked on a throwaway database; not applied anywhere). To adopt it: move it, add the three columns to `PROFILE_COLUMNS` with validation in `backend/src/routes.ts`, and to `toRow`/`fromRow` in `cloud.ts`; deploy migration → backend → frontend.
 
 **Needs Michelle (matching is untouched):**
 1. States the engine does **not** enforce yet: required smoking, required pets, excluded kosher, excluded Shabbat, and both hosting states. They show on profiles and work in the Discover filters, but a "required" there does not remove people from the deck. Decide whether `hardFilters.ts` should enforce them (that changes who sees whom) and how.

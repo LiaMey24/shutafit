@@ -1,5 +1,7 @@
 # Chats: unread messages are not supported yet (backend work needed)
 
+> Note (27 Dec 2026): written on `feat/mary-ui-languages`. When the branch was merged into `Dev`, some of it changed: the languages migration is `008_profile_languages.sql`, and the questionnaire wording, the own-practice questions, the personality display, the 0% default minimum and the filters on Matches stayed as in `Dev`. Groups are built. `CLAUDE.md` describes the current state.
+
 Reported separately. **Nothing here is applied.** The Chats list deliberately shows **no** bold previews and no
 unread counters, and nothing simulates them for real users.
 

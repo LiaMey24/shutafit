@@ -3,7 +3,7 @@ import { MotionConfig } from 'framer-motion';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useApp } from './store/useApp';
 import { useAuth } from './auth/useAuth';
-import { useSocialSync } from './store/sync';
+import { SOCIAL_POLL_MS, useSocialSync } from './store/sync';
 import A11yToolbar from './a11y/A11yToolbar';
 import { SkipLink, useRouteA11y } from './a11y/RouteA11y';
 import { useA11y, useApplyA11y } from './a11y/useA11y';
@@ -13,16 +13,21 @@ import CandidateDetail from './screens/CandidateDetail';
 import Matches from './screens/Matches';
 import Chat from './screens/Chat';
 import MyProfile from './screens/MyProfile';
+import Groups from './screens/Groups';
+import GroupDetail from './screens/GroupDetail';
+import { cloudConfigured } from './lib/neon';
+import { cloudUser } from './store/cloud';
+import { useGroups, useGroupsSync } from './store/useGroups';
 import Chats from './screens/Chats';
 import ProfileCardPreview from './screens/ProfileCardPreview';
+import Landing from './screens/Landing';
 import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
 import BrandSplash from './components/brand/BrandSplash';
-import { ChatIcon, CompassIcon, HeartIcon, PersonIcon } from './components/icons';
+import { ChatIcon, CompassIcon, GroupIcon, HeartIcon, PersonIcon } from './components/icons';
 import { useT } from './i18n';
-import Landing from './screens/Landing';
 import type { ReactElement } from 'react';
 
 /** Development-only brand preview (/dev/brand); not part of the production bundle. */
@@ -46,9 +51,10 @@ function RequireProfile({ children }: { children: ReactNode }) {
 
 /**
  * Bottom navigation (Stitch style: icon + label, the active tab is a soft purple pill).
- * Four tabs as in the Stitch design: Discover, Matches, Chats and My profile.
+ * The four tabs of the Stitch design (Discover, Matches, Chats, My profile) plus Groups.
  */
 function BottomNav() {
+  const invites = useGroups((s) => s.groups.filter((g) => g.members.some((m) => m.profileId === cloudUser() && m.status === 'invited')).length);
   const { t } = useT();
   // Unseen matches: matches not yet seen by opening the Matches screen. Not the total, not unread messages, not the 48 h "New" label.
   const unseen = useApp((s) => s.matches.filter((m) => !s.seenMatches.includes(m.profileId)).length);
@@ -56,7 +62,7 @@ function BottomNav() {
     <NavLink
       to={to}
       className={({ isActive }) =>
-        `flex min-h-[48px] flex-1 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-xs transition ${isActive ? 'bg-brand-100 font-bold text-brand-600' : 'text-slate-600'}`
+        `flex min-h-[48px] min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 text-center text-[0.6875rem] leading-tight transition ${isActive ? 'bg-brand-100 font-bold text-brand-600' : 'text-slate-600'}`
       }
     >
       <span className="relative">
@@ -73,11 +79,12 @@ function BottomNav() {
   );
   return (
     <nav aria-label={t('nav.main')} className="sticky bottom-0 z-20 flex gap-1 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur">
-      {/* Order: Profile, Matches, Chats, Discover. In Hebrew (RTL) that reads right to left, in English (LTR) left to right,
+      {/* Order: Profile, Matches, Chats, Groups, Discover. In Hebrew (RTL) that reads right to left, in English (LTR) left to right,
           so Profile sits at the start edge in both. The DOM order is the visual order: no row-reverse. */}
       {item('/me', <PersonIcon />, t('nav.profile'))}
       {item('/matches', <HeartIcon />, t('nav.matches'), unseen)}
       {item('/chats', <ChatIcon />, t('nav.chats'))}
+      {item('/groups', <GroupIcon size={24} />, t('nav.groups'), invites)}
       {item('/discover', <CompassIcon />, t('nav.discover'))}
     </nav>
   );
@@ -94,8 +101,17 @@ function WithNav({ children }: { children: ReactNode }) {
   );
 }
 
-export default function App() {
+/** "/": the landing page is for visitors; anyone who already signed in continues where they belong. */
+function Start() {
   const me = useApp((s) => s.me);
+  const status = useAuth((s) => s.status);
+  const { t } = useT();
+  if (status === 'loading' || status === 'syncing') return <p role="status" className="p-8 text-center text-slate-700">{t('common.loading')}</p>;
+  if (me) return <Navigate to="/discover" replace />;
+  return cloudConfigured && status === 'in' ? <Navigate to="/onboarding" replace /> : <Landing />;
+}
+
+export default function App() {
   const stopAnimations = useA11y((s) => s.stopAnimations);
   useApplyA11y();
   const initAuth = useAuth((s) => s.init);
@@ -104,6 +120,7 @@ export default function App() {
   }, [initAuth]);
   useRouteA11y();
   useSocialSync();
+  useGroupsSync(SOCIAL_POLL_MS);
   return (
     <MotionConfig reducedMotion={stopAnimations ? 'always' : 'user'}>
       <div className="mx-auto min-h-full max-w-[430px] bg-slate-50 sm:my-0 sm:shadow-2xl">
@@ -112,7 +129,7 @@ export default function App() {
         <A11yToolbar />
         <main id="main" tabIndex={-1} className="min-h-full">
           <Routes>
-            <Route path="/" element={me ? <Navigate to="/discover" replace /> : <Landing />} />
+            <Route path="/" element={<Start />} />
             <Route path="/welcome" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
@@ -124,6 +141,8 @@ export default function App() {
             <Route path="/matches" element={<RequireAuth><WithNav><Matches /></WithNav></RequireAuth>} />
             <Route path="/chats" element={<RequireAuth><WithNav><Chats /></WithNav></RequireAuth>} />
             <Route path="/chat/:id" element={<RequireAuth><RequireProfile><Chat /></RequireProfile></RequireAuth>} />
+            <Route path="/groups" element={<RequireAuth><WithNav><Groups /></WithNav></RequireAuth>} />
+            <Route path="/groups/:id" element={<RequireAuth><WithNav><GroupDetail /></WithNav></RequireAuth>} />
             <Route path="/me/card" element={<RequireAuth><WithNav><ProfileCardPreview /></WithNav></RequireAuth>} />
             <Route path="/me" element={<RequireAuth><WithNav><MyProfile /></WithNav></RequireAuth>} />
             <Route path="*" element={<Navigate to="/" replace />} />

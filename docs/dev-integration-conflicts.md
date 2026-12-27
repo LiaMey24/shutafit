@@ -1,5 +1,7 @@
 # Integration with `origin/Dev`: known conflicts (for the team session)
 
+> Note (27 Dec 2026): written on `feat/mary-ui-languages`. When the branch was merged into `Dev`, some of it changed: the languages migration is `008_profile_languages.sql`, and the questionnaire wording, the own-practice questions, the personality display, the 0% default minimum and the filters on Matches stayed as in `Dev`. Groups are built. `CLAUDE.md` describes the current state.
+
 Nothing was merged, rebased or resolved. This branch (`feat/mary-ui-languages`) was cut from `origin/Dev` at `f940115`.
 At handover time `origin/Dev` was at `97cf347` (5 commits ahead of that base):
 

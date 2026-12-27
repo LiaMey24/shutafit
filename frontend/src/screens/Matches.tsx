@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AREAS } from '../data/questions';
+import { areaLabel } from '../data/areas';
 import { Avatar, PageTitle, ScoreRing } from '../components/ui';
 import { ArrowIcon, ChatIcon, MatchesIcon, NoResultsIcon } from '../components/icons';
 import ConfirmUnmatch from '../components/ConfirmUnmatch';
 import OptionsMenu from '../components/OptionsMenu';
 import { useT } from '../i18n';
-import { optionLabel } from '../i18n/labels';
 import { filterMatches, isNewMatch, matchDateLabel, sortMatches, type MatchFilter, type MatchSort, type MatchRow } from '../matching/matchList';
 import { matchScore } from '../matching/score';
+import FilterSheet from '../components/FilterSheet';
 import SearchBar from '../components/SearchBar';
 import SortMenu, { type SortOption } from '../components/SortMenu';
-import { EMPTY_FILTERS, matchesSearch } from '../matching/searchFilters';
+import { EMPTY_FILTERS, isEmptyFilters, matchesSearch, type SearchFilters } from '../matching/searchFilters';
 import { getProfile, useApp } from '../store/useApp';
 import { formatShekel } from '../data/format';
 
@@ -20,9 +20,8 @@ const chip = (active: boolean) =>
 
 /**
  * Matches (Stitch "Final UI" matches screen, individual matches only): photo, name and age, match
- * percentage, area and budget, a chat button and an options menu per match. The existing search,
- *  "new / no chat yet" tabs, sorting and unmatch are kept. Groups, the Three-way FIT
- * suggestion and "create group" are not built (no group data yet, see docs/integration-gaps.md).
+ * percentage, area and budget, a chat button and an options menu per match, plus search, filters,
+ * "new / no chat yet" tabs, sorting and unmatch. Groups have their own tab (Groups.tsx).
  */
 export default function Matches() {
   const { t, lang, locale } = useT();
@@ -35,9 +34,9 @@ export default function Matches() {
   const [sort, setSort] = useState<MatchSort>('newest');
   const [filter, setFilter] = useState<MatchFilter>('all');
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  // Matches has its own search text. It never reads the Discover filters, so those cannot hide an existing match.
-  const [query, setQuery] = useState('');
-  const searchOnly = { ...EMPTY_FILTERS, text: query };
+  // Matches has its own search and filters. It never reads the Discover filters, so those cannot hide an existing match.
+  const [filters, setFilters] = useState<SearchFilters>(EMPTY_FILTERS);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const SORTS: SortOption<MatchSort>[] = [
     { id: 'newest', label: t('matches.sortNewest') },
@@ -56,7 +55,7 @@ export default function Matches() {
     return p ? [{ match, score: matchScore(me, p).total, messages: messages[p.id] ?? [], name: p.name }] : [];
   });
   const now = Date.now();
-  const visible = sortMatches(filterMatches(rows, filter, now), sort, locale).filter((r) => matchesSearch(getProfile(r.match.profileId)!, searchOnly));
+  const visible = sortMatches(filterMatches(rows, filter, now), sort, locale).filter((r) => matchesSearch(getProfile(r.match.profileId)!, filters));
   const confirming = confirmId ? getProfile(confirmId) : undefined;
 
   // Opening Matches marks the matches as seen (clears the bottom-nav counter). The 48 hour "New" label is unaffected.
@@ -64,9 +63,9 @@ export default function Matches() {
     markMatchesSeen();
   }, [matches, markMatchesSeen]);
 
-  const searching = query.trim() !== '';
+  const searching = !isEmptyFilters(filters, 'matches');
   const empty = searching
-    ? { icon: <NoResultsIcon size={40} className="mx-auto text-brand-500" />, title: t('matches.emptySearchTitle'), body: t('matches.emptySearchBody'), action: t('matches.clearSearch'), run: () => setQuery('') }
+    ? { icon: <NoResultsIcon size={40} className="mx-auto text-brand-500" />, title: t('matches.emptySearchTitle'), body: t('matches.emptySearchBody'), action: t('matches.clearSearch'), run: () => setFilters(EMPTY_FILTERS) }
     : filter === 'new'
       ? { icon: <MatchesIcon size={40} className="mx-auto text-brand-500" />, title: t('matches.emptyNewTitle'), body: t('matches.emptyNewBody'), action: t('matches.showAll'), run: () => setFilter('all') }
       : { icon: <ChatIcon width={40} height={40} className="mx-auto text-brand-500" />, title: t('matches.emptyNoChatTitle'), body: t('matches.emptyNoChatBody'), action: t('matches.showAll'), run: () => setFilter('all') };
@@ -88,7 +87,7 @@ export default function Matches() {
       ) : (
         <>
           <div className="mb-2">
-            <SearchBar scope="matches" value={query} onChange={setQuery} />
+            <SearchBar scope="matches" filters={filters} onChange={setFilters} onOpenFilters={() => setSheetOpen(true)} />
           </div>
           <div role="group" aria-label={t('matches.title')} className="mb-2 flex flex-wrap gap-2">
             {FILTERS.map((f) => (
@@ -114,7 +113,7 @@ export default function Matches() {
             {visible.map(({ match, score, messages: thread }) => {
               const p = getProfile(match.profileId)!;
               const last = thread[thread.length - 1];
-              const area = optionLabel(lang, AREAS, p.filters.areas[0] ?? '');
+              const area = areaLabel(p.filters.areas[0] ?? '', lang);
               return (
                 <li
                   key={p.id}
@@ -126,7 +125,7 @@ export default function Matches() {
                 >
                   <div className="flex items-center gap-3">
                     <Link to={`/profile/${p.id}`} aria-label={`${t('matches.fullProfile')}: ${p.name}`} className="relative shrink-0">
-                      <Avatar name={p.name} photo={p.photo} id={p.id} className="h-16 w-16 text-2xl" />
+                      <Avatar photo={p.photo} id={p.id} className="h-16 w-16" />
                       {/* Same ring and colour tiers as Discover (ScoreRing / scoreColor). */}
                       <span className="absolute -bottom-1.5 -end-1.5 rounded-full bg-white p-0.5 shadow dark:bg-[#1c1f30]">
                         <ScoreRing score={score} size={36} />
@@ -174,6 +173,8 @@ export default function Matches() {
       )}
 
       </div>
+
+      {sheetOpen && <FilterSheet scope="matches" filters={filters} onChange={setFilters} count={visible.length} onClose={() => setSheetOpen(false)} />}
 
       {confirming && (
         <ConfirmUnmatch name={confirming.name} onCancel={() => setConfirmId(null)} onConfirm={() => { unmatch(confirming.id); setConfirmId(null); }} />

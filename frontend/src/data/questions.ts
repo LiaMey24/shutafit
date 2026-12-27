@@ -1,4 +1,4 @@
-import type { HabitKey, Weekend } from '../types';
+import type { HabitKey, Weekend, PetAttitude } from '../types';
 
 export interface Option {
   id: string;
@@ -22,7 +22,7 @@ export const HOBBIES: Option[] = [
   { id: 'sports', label: '🏃 ספורט' },
   { id: 'reading', label: '📚 קריאה' },
   { id: 'instrument', label: '🎸 נגינה' },
-  { id: 'cocktails', label: '🍸 מיקסולוגיה' },
+  { id: 'writing', label: '✍️ כתיבה' },
   { id: 'hiking', label: '🥾 טיולים' },
   { id: 'yoga', label: '🧘 יוגה' },
   { id: 'art', label: '🎨 אמנות' },
@@ -31,35 +31,69 @@ export const HOBBIES: Option[] = [
   { id: 'dancing', label: '💃 ריקוד' },
 ];
 
+/** Drops saved answers that are no longer offered. */
+export function toHobbies(value: unknown): string[] {
+  const list: unknown[] = Array.isArray(value) ? value : [];
+  return HOBBIES.map((o) => o.id).filter((id) => list.includes(id));
+}
+
 export const SHOWS: Option[] = [
-  { id: 'drama', label: 'דרמה' },
-  { id: 'comedy', label: 'קומדיה' },
-  { id: 'reality', label: 'ריאליטי' },
-  { id: 'scifi', label: 'מדע בדיוני ופנטזיה' },
-  { id: 'crime', label: 'מתח ופשע' },
-  { id: 'anime', label: 'אנימה' },
+  { id: 'reality', label: 'ריאליטי וטראש' },
+  { id: 'news', label: 'חדשות' },
+  { id: 'sporttv', label: 'ספורט' },
   { id: 'docu', label: 'דוקו' },
-  { id: 'sporttv', label: 'ספורט בטלוויזיה' },
+  { id: 'scifi', label: 'מדע בדיוני/פנטזיה' },
+  { id: 'comedy', label: 'קומדיה' },
+  { id: 'drama', label: 'דרמה' },
+  { id: 'none', label: 'לא רואה טלוויזיה' },
+  { id: 'any', label: 'לא אכפת לי' },
 ];
 
+/** These two answers replace the genres rather than adding to them. */
+const EXCLUSIVE_SHOWS = ['none', 'any'];
+
+export function pickShows(before: string[], after: string[]): string[] {
+  const added = after.find((id) => !before.includes(id));
+  if (!added) return after;
+  return EXCLUSIVE_SHOWS.includes(added) ? [added] : after.filter((id) => !EXCLUSIVE_SHOWS.includes(id));
+}
+
+/** Drops saved answers that are no longer offered. */
+export function toShows(value: unknown): string[] {
+  const list: unknown[] = Array.isArray(value) ? value : [];
+  return SHOWS.map((o) => o.id).filter((id) => list.includes(id));
+}
+
 export const MUSIC: Option[] = [
-  { id: 'indie', label: 'אינדי' },
   { id: 'pop', label: 'פופ' },
   { id: 'rock', label: 'רוק' },
   { id: 'mizrahi', label: 'מזרחית' },
   { id: 'hiphop', label: 'היפ הופ' },
   { id: 'electronic', label: 'אלקטרוני' },
-  { id: 'classical', label: 'קלאסית' },
-  { id: 'silence', label: 'שקט מוחלט' },
+  { id: 'israeli', label: 'ישראלי' },
+  { id: 'mainstream', label: 'כל מה שמיינסטרים' },
 ];
 
+/** Drops saved answers that are no longer offered. */
+export function toMusic(value: unknown): string[] {
+  const list: unknown[] = Array.isArray(value) ? value : [];
+  return MUSIC.map((o) => o.id).filter((id) => list.includes(id));
+}
+
 export const WEEKENDS: { id: Weekend; label: string }[] = [
-  { id: 'trips', label: '🌄 טיול מוקדם בבוקר' },
-  { id: 'parties', label: '🎉 יציאות עד השעות הקטנות' },
-  { id: 'couch', label: '🛋️ פיג׳מה ונטפליקס' },
-  { id: 'family', label: '🍲 ארוחות משפחה' },
-  { id: 'mixed', label: '🔀 קצת מהכל' },
+  { id: 'trips', label: 'נוסע/ת לטייל' },
+  { id: 'couch', label: 'נטפליקס אנד צ׳יל' },
+  { id: 'family', label: 'נוסע/ת למשפחה' },
+  { id: 'hosting', label: 'מארח/ת אצלי בבית' },
+  { id: 'work', label: 'לימודים/עבודה מהבית' },
+  { id: 'sleep', label: 'משלים/ה שעות שינה' },
 ];
+
+/** Saved profiles may hold the old single answer; values that are no longer offered are dropped. */
+export function toWeekends(value: unknown): Weekend[] {
+  const list: unknown[] = Array.isArray(value) ? value : [value];
+  return WEEKENDS.map((w) => w.id).filter((id) => list.includes(id));
+}
 
 /**
  * Behavioral anchoring: each habit is asked as an everyday scenario.
@@ -77,37 +111,43 @@ export const HABIT_QUESTIONS: ScaleQuestion<HabitKey>[] = [
   {
     key: 'cleanliness',
     topic: 'ניקיון וסדר',
-    question: 'כמה חשוב לך בית נקי ומסודר?',
-    options: ['נוח לי בבית רגוע ולא מושלם', 'קצת בלגן לא מפריע לי', 'אני אוהב/ת בית מסודר פחות או יותר', 'אני מעדיף/ה בית מסודר וניקיון קבוע', 'בית מסודר ונקי מאוד חשוב לי'],
-    levels: ['רגוע בנושא', 'די רגוע', 'חשוב במידה בינונית', 'חשוב', 'חשוב מאוד'],
+    question: 'בישלת ואכלת בבית. מתי את/ה שוטף/ת את הכלים שלך?',
+    options: [
+      'כשאשים לב שהם בכיור',
+      'כשהם מצטברים',
+      'עוד באותו היום',
+      'מיד אחרי האוכל',
+      'כבר תוך כדי הבישול, הכיור אצלי תמיד ריק',
+    ],
+    levels: ['זורם', 'רגוע', 'ממוצע', 'מסודר', 'סטרילי'],
   },
   {
     key: 'sleep',
     topic: 'שעות שינה',
-    question: 'מה סדר השינה המועדף עליך?',
-    options: ['אני מעדיף/ה לישון עד 22:00 ולקום מוקדם', 'אני מעדיף/ה ללכת לישון בסביבות 23:00', 'לוח הזמנים שלי גמיש ומשתנה מיום ליום', 'אני מעדיף/ה ללכת לישון בסביבות 01:00', 'אני מעדיף/ה להישאר ער/ה עד שעות הקטנות'],
+    question: 'השעה 00:30 בלילה. מה הכי סביר שאת/ה עושה?',
+    options: ['ישן/ה כבר שעתיים', 'נכנס/ת למיטה', 'תלוי ביום', 'באמצע עוד פרק', 'היום רק מתחיל'],
     levels: ['ציפור בוקר', 'די מוקדם', 'באמצע', 'די מאוחר', 'ציפור לילה'],
   },
   {
     key: 'presence',
     topic: 'נוכחות בבית',
-    question: 'כמה זמן את/ה מעדיף/ה לבלות בבית?',
-    options: ['אני מעדיף/ה להיות בחוץ רוב היום ולחזור בעיקר לישון', 'אני מעדיף/ה להיות בבית בעיקר בערבים', 'אני אוהב/ת להיות בבית בערך חצי מהיום', 'אני אוהב/ת להיות בבית רוב היום', 'אני אוהב/ת להיות בבית כמעט כל היום, גם לעבודה'],
-    levels: ['בעיקר בחוץ', 'בעיקר בערבים', 'חצי מהיום', 'רוב היום', 'בעיקר בבית'],
+    question: 'יום שלישי רגיל. כמה מהיום את/ה בבית, בלי לספור שינה?',
+    options: ['כמעט בכלל לא', 'רק בערב', 'חצי יום', 'רוב היום', 'כל היום, למשל בעבודה מהבית'],
+    levels: ['כמעט לא בבית', 'בעיקר בערבים', 'חצי-חצי', 'הרבה בבית', 'עבודה מהבית'],
   },
   {
     key: 'guests',
     topic: 'אירוח',
-    question: 'באיזו תדירות נוח לך לארח אורחים בבית?',
-    options: ['אני מעדיף/ה בית בלי אורחים', 'כמה פעמים בחודש מספיק לי', 'בערך פעם בשבוע נוח לי', 'שתיים-שלוש פעמים בשבוע זה בסדר', 'נוח לי עם אורחים כמעט כל יום'],
-    levels: ['מעדיף/ה שלא', 'לעיתים רחוקות', 'מדי פעם', 'לעיתים קרובות', 'לעיתים קרובות מאוד'],
+    question: 'באיזו תדירות מגיעים אליך הביתה חברים או בן/בת זוג?',
+    options: ['כמעט אף פעם', 'פעם בשבועיים', 'פעם בשבוע', '2–3 פעמים בשבוע', 'הבית תמיד מלא'],
+    levels: ['מקלט שקט', 'אירוח נדיר', 'אירוח מדי פעם', 'אירוח תכוף', 'תחנת רכבת'],
   },
   {
     key: 'noise',
     topic: 'רעש בבית',
-    question: 'איזו אווירה נוחה לך בבית?',
-    options: ['נוח לי בשקט כמעט מוחלט', 'אני מעדיף/ה בית רגוע ושקט', 'טלוויזיה או מוזיקה ברקע זה בסדר', 'אני נהנה/ית ממוזיקה או קולות לעיתים קרובות', 'אני נהנה/ית מבית רועש ותוסס'],
-    levels: ['שקט מאוד', 'שקט', 'בינוני', 'תוסס', 'תוסס מאוד'],
+    question: 'איך נשמע החדר שלך בערב רגיל?',
+    options: ['שקט מוחלט', 'שקט, עם אוזניות', 'טלוויזיה ברקע', 'מוזיקה ברמקול', 'רועש ושמח'],
+    levels: ['שקט מוחלט', 'שקט', 'מתון', 'מוזיקה ברקע', 'רועש ושמח'],
   },
 ];
 
@@ -128,3 +168,15 @@ export const SOCIAL_QUESTION: ScaleQuestion<'socialBattery'> = {
 export function labelOf(list: Option[], id: string): string {
   return list.find((o) => o.id === id)?.label ?? id;
 }
+
+export const PET_TYPES: Option[] = [
+  { id: 'dog', label: 'כלב' },
+  { id: 'cat', label: 'חתול' },
+  { id: 'other', label: 'אחר' },
+];
+
+export const PET_ATTITUDES: { id: PetAttitude; label: string }[] = [
+  { id: 'yes', label: 'כן' },
+  { id: 'preferNot', label: 'מעדיף/ה שלא' },
+  { id: 'no', label: 'לא' },
+];

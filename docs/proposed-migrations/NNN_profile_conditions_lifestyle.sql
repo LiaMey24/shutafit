@@ -1,6 +1,6 @@
 -- PROPOSAL ONLY. Deliberately NOT in backend/db/migrations, so `npm run migrate` can never apply it by accident.
 -- Needs Michelle's decision on matching first (see docs/integration-gaps.md, "Conditions and lifestyle").
--- To adopt: copy to backend/db/migrations/005_..., then add the three columns to PROFILE_COLUMNS in
+-- To adopt: copy to backend/db/migrations/NNN_..., then add the three columns to PROFILE_COLUMNS in
 -- backend/src/routes.ts (with validation like languageIds) and to toRow/fromRow in frontend/src/store/cloud.ts.
 -- Deploy order: migration first, then the backend, then the frontend (same as 004).
 

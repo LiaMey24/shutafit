@@ -28,7 +28,7 @@ function makeProfile(over: Partial<Profile> = {}): Profile {
       shabbatIsDealBreaker: false,
     },
     habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3 },
-    personality: { socialBattery: 3, weekend: 'couch', hobbies: ['gaming'], shows: [], music: [] },
+    personality: { socialBattery: 3, weekend: ['couch'], hobbies: ['gaming'], shows: [], music: [] },
     ...over,
   };
 }
@@ -87,12 +87,14 @@ describe('categoryScores', () => {
 describe('buildInsights language', () => {
   it('defaults to Hebrew and can produce English', () => {
     const a = makeProfile();
-    const b = makeProfile({ id: 'y', personality: { socialBattery: 3, weekend: 'couch', hobbies: ['gaming'], shows: [], music: [] } });
+    const b = makeProfile({ id: 'y', personality: { socialBattery: 3, weekend: ['couch'], hobbies: ['gaming'], shows: [], music: [] } });
     const he = buildInsights(a, b).shared;
     const en = buildInsights(a, b, 'en').shared;
     expect(he.length).toBeGreaterThan(0);
-    // interests and the weekend style are never listed (presentation only; the questionnaire and score keep them)
-    expect([...he, ...en].some((s) => /Hobbies|Weekend|Music|תחביבים|סופ״ש|מוזיקה|בינג/.test(s))).toBe(false);
+    // shared interests are listed too, in the chosen language
+    expect(he.some((s) => s.startsWith('תחביבים: '))).toBe(true);
+    expect(en.some((s) => s.startsWith('Hobbies: '))).toBe(true);
+    expect(en.join()).not.toMatch(/[\u0590-\u05FF]/);
     expect(en.some((s) => s.includes('you both'))).toBe(true);
   });
 
@@ -101,6 +103,6 @@ describe('buildInsights language', () => {
     const b = makeProfile({ id: 'y', habits: { cleanliness: 5, sleep: 3, presence: 3, guests: 3, noise: 3 } });
     const gaps = buildInsights(a, b, 'en').gaps;
     expect(gaps).toHaveLength(1);
-    expect(gaps[0]).toMatchObject({ topic: 'Cleanliness and order', mine: 'Moderately important', theirs: 'Very important', size: 2 });
+    expect(gaps[0]).toMatchObject({ topic: 'Cleanliness and order', mine: 'Average', theirs: 'Spotless', size: 2 });
   });
 });

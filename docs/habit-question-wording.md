@@ -1,5 +1,7 @@
 # Living-habit questions: wording note for Michelle's review
 
+> Note (27 Dec 2026): written on `feat/mary-ui-languages`. When the branch was merged into `Dev`, some of it changed: the languages migration is `008_profile_languages.sql`, and the questionnaire wording, the own-practice questions, the personality display, the 0% default minimum and the filters on Matches stayed as in `Dev`. Groups are built. `CLAUDE.md` describes the current state.
+
 **Copy change only.** The numeric values (1 to 5), the scale directions, the required-answer validation, the stored fields,
 the scoring weights and the matching formula are untouched. Only the question text, the endpoint/selected labels and the five
 answer descriptions per scale changed (Hebrew in `frontend/src/data/questions.ts`, English in `frontend/src/i18n/labels.ts`).

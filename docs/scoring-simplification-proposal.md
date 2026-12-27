@@ -1,5 +1,7 @@
 # Proposal for team discussion: simplify the compatibility score to the five living habits
 
+> Note (27 Dec 2026): written on `feat/mary-ui-languages`. When the branch was merged into `Dev`, some of it changed: the languages migration is `008_profile_languages.sql`, and the questionnaire wording, the own-practice questions, the personality display, the 0% default minimum and the filters on Matches stayed as in `Dev`. Groups are built. `CLAUDE.md` describes the current state.
+
 **Status: discussion only. Nothing is implemented.** `matchScore` is unchanged: 60 % living habits and 40 % personality
 (`HABITS_SHARE` in `frontend/src/matching/score.ts`). Michelle owns the matching logic.
 

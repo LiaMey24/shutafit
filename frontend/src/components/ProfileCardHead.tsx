@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
-import { AREAS } from '../data/questions';
+import { areaLabel } from '../data/areas';
 import { monthLabel } from '../data/moveIn';
 import { useT } from '../i18n';
-import { optionLabel } from '../i18n/labels';
 import type { Profile } from '../types';
 import { Hero, ScoreRing } from './ui';
 import { formatShekel } from '../data/format';
@@ -16,7 +15,7 @@ export default function ProfileCardHead({ profile, score, overlay }: { profile: 
   const { t, lang, locale } = useT();
   // All areas stay readable: wrapped (never cut off with an ellipsis); beyond three, the rest is a "+N" and the
   // complete list is in the title tooltip and on the full profile.
-  const allAreas = profile.filters.areas.map((a) => optionLabel(lang, AREAS, a));
+  const allAreas = profile.filters.areas.map((a) => areaLabel(a, lang));
   const areas = allAreas.slice(0, 3).join(' · ') + (allAreas.length > 3 ? ` +${allAreas.length - 3}` : '');
   const areasFull = allAreas.join(', ');
   const budget = t('card.upToPerMonth', { amount: formatShekel(profile.filters.maxBudget, locale) });

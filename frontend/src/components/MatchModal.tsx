@@ -73,11 +73,11 @@ export default function MatchModal({ me, other, onClose }: { me: Profile; other:
 
         {/* Photos: me first, then the other person, in reading order (mirrors with the language). */}
         <div className="my-8 flex items-center justify-center">
-          <Avatar name={me.name} photo={me.photo} id="me" className="h-28 w-28 border-4 border-white text-4xl shadow-lg" />
+          <Avatar photo={me.photo} id="me" className="h-28 w-28 border-4 border-white shadow-lg" />
           <span aria-hidden="true" className="z-10 -mx-4 flex h-11 w-11 items-center justify-center rounded-full border-4 border-white bg-brand-500 text-white shadow">
             <LikeIcon size={20} fill="currentColor" />
           </span>
-          <Avatar name={other.name} photo={other.photo} id={other.id} className="h-28 w-28 border-4 border-white text-4xl shadow-lg" />
+          <Avatar photo={other.photo} id={other.id} className="h-28 w-28 border-4 border-white shadow-lg" />
         </div>
 
         <p className="rounded-full border border-brand-200 bg-brand-100 px-5 py-2 text-lg font-bold text-brand-700">

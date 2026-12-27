@@ -3,7 +3,7 @@ import { useDialog } from '../a11y/useDialog';
 import { AREAS } from '../data/questions';
 import { monthKey, monthLabel } from '../data/moveIn';
 import { useT } from '../i18n';
-import { optionLabel } from '../i18n/labels';
+import { areaLabel } from '../data/areas';
 import {
   AGE_RANGE,
   BUDGET_RANGE,
@@ -112,7 +112,7 @@ export default function FilterSheet({ filters, onChange, count, onClose, scope =
   ];
 
   const q = query.trim().toLowerCase();
-  const visibleAreas = AREAS.filter((a) => !q || optionLabel(lang, AREAS, a.id).toLowerCase().includes(q) || a.label.includes(q));
+  const visibleAreas = AREAS.filter((a) => !q || areaLabel(a.id, lang).toLowerCase().includes(q) || a.label.includes(q));
   const monthOffsets = Array.from({ length: MOVE_IN_RANGE.max + 1 }, (_, i) => i);
   const monthName = (offset: number) => `${offset === 0 ? t('filters.moveInNow') + ' · ' : ''}${monthLabel(monthKey(offset), locale)}${offset >= MOVE_IN_RANGE.max ? '+' : ''}`;
 
@@ -178,7 +178,7 @@ export default function FilterSheet({ filters, onChange, count, onClose, scope =
             {filters.includeAreas.length > 0 && (
               <ul className="mb-3 flex flex-wrap gap-2">
                 {filters.includeAreas.map((id) => {
-                  const name = optionLabel(lang, AREAS, id);
+                  const name = areaLabel(id, lang);
                   return (
                     <li key={id}>
                       <button
@@ -198,7 +198,7 @@ export default function FilterSheet({ filters, onChange, count, onClose, scope =
               {visibleAreas.map((a) => {
                 const inc = filters.includeAreas.includes(a.id);
                 const exc = filters.excludeAreas.includes(a.id);
-                const name = optionLabel(lang, AREAS, a.id);
+                const name = areaLabel(a.id, lang);
                 return (
                   <li key={a.id} className="flex items-center gap-1 ps-3">
                     <label className="flex min-h-[48px] flex-1 cursor-pointer items-center gap-3">

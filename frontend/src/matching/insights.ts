@@ -1,5 +1,5 @@
-import { HABIT_QUESTIONS } from '../data/questions';
-import { habitLevel, habitTopic } from '../i18n/labels';
+import { HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS } from '../data/questions';
+import { habitLevel, habitTopic, optionLabels } from '../i18n/labels';
 import { translate, type Lang } from '../i18n';
 import type { Profile } from '../types';
 
@@ -19,23 +19,35 @@ export interface Insights {
   gaps: Gap[];
 }
 
-// Housing habits only: social energy is a personality question (still asked, stored and scored), so it is not compared here.
-const scaleQuestions = HABIT_QUESTIONS;
+const scaleQuestions = [...HABIT_QUESTIONS, SOCIAL_QUESTION];
 
 function valueOf(p: Profile, key: string): number {
-  return p.habits[key as keyof Profile['habits']];
+  return key === 'socialBattery' ? p.personality.socialBattery : p.habits[key as keyof Profile['habits']];
 }
 
 /**
- * Transparent matching: lists habits the two share and potential friction
- * between `me` and `other`, biggest gaps first. Habits only (no interests / vibe).
+ * Transparent matching: lists what the two share and potential friction
+ * between `me` and `other`, biggest gaps first.
  */
 export function buildInsights(me: Profile, other: Profile, lang: Lang = 'he'): Insights {
   const shared: string[] = [];
   const gaps: Gap[] = [];
 
-  // Presentation only: interests (hobbies, shows, music) and the weekend style are not shown as shared items anywhere.
-  // They stay in the questionnaire and in the score; only living habits are compared here.
+  const common = (a: string[], b: string[]) => a.filter((x) => b.includes(x));
+
+  const hobbies = common(me.personality.hobbies, other.personality.hobbies);
+  if (hobbies.length) shared.push(translate(lang, 'insights.hobbies', { list: optionLabels(lang, HOBBIES, hobbies) }));
+
+  const shows = common(me.personality.shows, other.personality.shows);
+  if (shows.includes('none')) shared.push(translate(lang, 'insights.noTv'));
+  else if (shows.length && !shows.includes('any')) shared.push(translate(lang, 'insights.shows', { list: optionLabels(lang, SHOWS, shows) }));
+
+  const music = common(me.personality.music, other.personality.music);
+  if (music.length) shared.push(translate(lang, 'insights.music', { list: optionLabels(lang, MUSIC, music) }));
+
+  const weekend = me.personality.weekend.filter((w) => other.personality.weekend.includes(w));
+  if (weekend.length) shared.push(translate(lang, 'insights.weekend', { list: optionLabels(lang, WEEKENDS, weekend) }));
+
   for (const q of scaleQuestions) {
     const a = valueOf(me, q.key);
     const b = valueOf(other, q.key);

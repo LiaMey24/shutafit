@@ -1,3 +1,5 @@
+import { areaLabel, searchAreas, toAreaId } from '../data/areas';
+import { AREAS } from '../data/questions';
 import { describe, expect, it, vi } from 'vitest';
 
 // The store persists to localStorage, which the node test environment lacks.
@@ -7,7 +9,8 @@ vi.hoisted(() => {
 import type { Profile } from '../types';
 import { passesHardFilters } from './hardFilters';
 import { buildInsights } from './insights';
-import { jaccard, matchScore } from './score';
+import { pickShows, toShows } from '../data/questions';
+import { jaccard, matchScore, showsSimilarity } from './score';
 import { monthKey } from '../data/moveIn';
 import { EMPTY_FILTERS, activeFilterCount, cycleArea, matchesSearch, resetSection, toggleTrait, type SearchFilters } from './searchFilters';
 import { filterMatches, sortMatches, type MatchRow } from './matchList';
@@ -35,10 +38,10 @@ function makeProfile(over: Partial<Profile> = {}): Profile {
     habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3 },
     personality: {
       socialBattery: 3,
-      weekend: 'couch',
+      weekend: ['couch'],
       hobbies: ['gaming', 'cooking'],
       shows: ['comedy'],
-      music: ['indie'],
+      music: ['pop'],
     },
     ...over,
   };
@@ -101,12 +104,12 @@ describe('match score', () => {
 });
 
 describe('insights', () => {
-  it('reports big habit gaps and shared habits, but never shared interests', () => {
+  it('reports big habit gaps, shared habits and shared interests', () => {
     const me = makeProfile({ habits: { cleanliness: 3, sleep: 1, presence: 3, guests: 3, noise: 3 } });
     const other = makeProfile({ habits: { cleanliness: 3, sleep: 5, presence: 4, guests: 3, noise: 3 } });
     const { gaps, shared } = buildInsights(me, other);
     expect(gaps).toEqual([{ topic: 'שעות שינה', mine: 'ציפור בוקר', theirs: 'ציפור לילה', size: 4 }]);
-    expect(shared.some((s) => s.startsWith('תחביבים') || s.startsWith('סופ״ש') || s.startsWith('מוזיקה'))).toBe(false);
+    expect(shared.some((s) => s.startsWith('סופ״ש'))).toBe(true);
     expect(shared.length).toBeGreaterThan(0); // shared habits (e.g. cleanliness) are still listed
     expect(shared.some((s) => s.startsWith('נוכחות'))).toBe(false); // gap of 1 is neither shared nor friction
   });
@@ -202,5 +205,45 @@ describe('search filters', () => {
     expect(afterAge.include).toEqual(['pets']);
     expect(resetSection(busy, 'areas').includeAreas).toEqual([]);
     expect(activeFilterCount(resetSection(resetSection(busy, 'include'), 'exclude'))).toBe(4);
+  });
+});
+
+describe('tv answers', () => {
+  it('keeps "none" and "do not care" apart from genres', () => {
+    expect(pickShows(['drama', 'comedy'], ['drama', 'comedy', 'none'])).toEqual(['none']);
+    expect(pickShows(['any'], ['any', 'news'])).toEqual(['news']);
+    expect(showsSimilarity(['any'], ['drama'])).toBe(0.5);
+  });
+
+  it('drops answers that are no longer offered', () => {
+    expect(toShows(['crime', 'drama', 'anime'])).toEqual(['drama']);
+  });
+});
+
+describe('neighborhoods and typed areas', () => {
+  const inAreas = (...areas: string[]) => makeProfile({ filters: { ...makeProfile().filters, areas } }).filters;
+
+  it('matches a whole city with its neighborhoods, not two different neighborhoods', () => {
+    expect(passesHardFilters(inAreas('tlv'), inAreas('tlv:פלורנטין')).ok).toBe(true);
+    expect(passesHardFilters(inAreas('tlv:יפו'), inAreas('tlv:פלורנטין')).ok).toBe(false);
+    expect(passesHardFilters(inAreas('tlv:יפו'), inAreas('haifa')).ok).toBe(false);
+  });
+
+  it('turns typed text into a listed id when the name is known', () => {
+    expect(toAreaId('  תל אביב ')).toBe('tlv');
+    expect(toAreaId('פלורנטין, תל אביב')).toBe('tlv:פלורנטין');
+    expect(toAreaId('זכרון   יעקב')).toBe('זכרון יעקב');
+  });
+
+  it('suggests neighborhoods while typing and skips selected ones', () => {
+    expect(searchAreas('פלור', []).map((a) => a.id)).toEqual(['tlv:פלורנטין']);
+    expect(searchAreas('פלור', ['tlv:פלורנטין'])).toEqual([]);
+    expect(searchAreas('', [])).toEqual([]);
+    expect(searchAreas('תל אביב-יפו', []).map((a) => a.id)).toEqual(['tlv:יפו']);
+    expect(toAreaId("שכונה ב', באר שבע")).toBe('beersheva:שכונה ב׳');
+  });
+
+  it('knows every city of the filter sheet by the same id and name', () => {
+    for (const a of AREAS) expect(areaLabel(a.id)).toBe(a.label);
   });
 });

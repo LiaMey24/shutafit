@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { SEED_PROFILES } from '../data/seedProfiles';
+import { habitTopic } from '../i18n/labels';
 import { isNewMatch } from '../matching/matchList';
 import { buildInsights } from '../matching/insights';
 import { matchScore } from '../matching/score';
@@ -56,16 +57,16 @@ describe('unseen matches (bottom-nav counter)', () => {
   });
 });
 
-describe('social energy is not a visible housing-habit comparison', () => {
+describe('social energy', () => {
   const a: Profile = { ...SEED_PROFILES[0], id: 'a', personality: { ...SEED_PROFILES[0].personality, socialBattery: 1 } };
   const b: Profile = { ...a, id: 'b', personality: { ...a.personality, socialBattery: 5 } };
-  it('never appears in the gaps or shared lists, in either language', () => {
+  it('appears in the gaps in both languages when it differs a lot', () => {
     for (const lang of ['he', 'en'] as const) {
-      const { gaps, shared } = buildInsights(a, b, lang);
-      expect([...gaps.map((g) => g.topic), ...shared].some((x) => /social|חברת/i.test(x))).toBe(false);
+      const { gaps } = buildInsights(a, b, lang);
+      expect(gaps.map((g) => g.topic)).toContain(habitTopic(lang, 'socialBattery'));
     }
   });
-  it('still feeds the compatibility score (inputs unchanged)', () => {
+  it('feeds the compatibility score', () => {
     expect(matchScore(a, b).total).toBeLessThan(matchScore(a, { ...b, personality: a.personality }).total);
   });
 });

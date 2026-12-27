@@ -1,5 +1,7 @@
 # Proposal for team review: onboarding questionnaire with only the five living habits
 
+> Note (27 Dec 2026): written on `feat/mary-ui-languages`. When the branch was merged into `Dev`, some of it changed: the languages migration is `008_profile_languages.sql`, and the questionnaire wording, the own-practice questions, the personality display, the 0% default minimum and the filters on Matches stayed as in `Dev`. Groups are built. `CLAUDE.md` describes the current state.
+
 **Status: dev-only preview.** Open `http://127.0.0.1:5173/#/dev/short-questionnaire` (development server only, it is not in the
 production bundle). It shows just the five living-habit questions (the same interactive scales), requires all five before the
 final button, and ends with **"Find my fit"** (Hebrew: "למצוא את הפיט שלי"). It saves nothing: no profile, no store, no

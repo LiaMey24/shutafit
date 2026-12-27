@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS } from '../data/questions';
+import { ALL_AREAS, areaLabel, searchAreas, toAreaId } from '../data/areas';
+import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, PET_ATTITUDES, PET_TYPES, SHOWS, SOCIAL_QUESTION, WEEKENDS } from '../data/questions';
 import { LANGUAGE_IDS } from '../data/languages';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import { formatShekel } from '../data/format';
 import { monthLabel } from '../data/moveIn';
-import { languageLabel, optionLabel } from './labels';
+import { habitLevel, habitQuestion, habitTopic, languageLabel, optionLabel } from './labels';
 import { translate, translatePlural } from './index';
 import { matchScore } from '../matching/score';
 import swipeCard from '../components/SwipeCard.tsx?raw';
@@ -38,9 +39,33 @@ describe('currency, dates and plurals follow the interface language', () => {
 });
 
 describe('stored identifiers are translated for display only', () => {
+  it('every listed city and neighborhood has an English name, and typed areas stay as typed', () => {
+    for (const a of ALL_AREAS) expect(areaLabel(a.id, 'en'), a.id).toMatch(/^[A-Z][A-Za-z0-9 ,/'-]+$/);
+    expect(ALL_AREAS.map((a) => a.en).join()).not.toContain('undefined');
+    expect(areaLabel('קיבוץ גלויות', 'en')).toBe('קיבוץ גלויות');
+  });
+  it('areas can be searched and typed in both languages, and give the same stored id', () => {
+    expect(searchAreas('florentin', []).map((a) => a.id)).toEqual(['tlv:פלורנטין']);
+    expect(searchAreas('פלורנטין', []).map((a) => a.id)).toEqual(['tlv:פלורנטין']);
+    expect(toAreaId('tel aviv')).toBe('tlv');
+  });
+  it('every answer option has an English label', () => {
+    const lists = { HOBBIES, SHOWS, MUSIC, WEEKENDS, PET_TYPES, PET_ATTITUDES };
+    for (const [name, list] of Object.entries(lists)) for (const o of list) {
+      expect(optionLabel('en', list, o.id), `${name}.${o.id}`).not.toMatch(/[\u0590-\u05FF]/);
+    }
+  });
+  it('every habit question, answer and level has English text', () => {
+    for (const q of [...HABIT_QUESTIONS, SOCIAL_QUESTION]) {
+      const en = habitQuestion('en', q.key);
+      expect(en.options).toHaveLength(5);
+      const levels = [1, 2, 3, 4, 5].map((v) => habitLevel('en', q.key, v));
+      expect([en.question, habitTopic('en', q.key), ...en.options, ...levels].join()).not.toMatch(/[\u0590-\u05FF]/);
+    }
+  });
   it('every area has a natural English label and every spoken language a label in both languages', () => {
     for (const a of AREAS) {
-      const label = optionLabel('en', AREAS, a.id);
+      const label = areaLabel(a.id, 'en');
       expect(label, a.id).not.toMatch(/[\u0590-\u05FF]/);
       expect(label).not.toBe(a.id);
     }

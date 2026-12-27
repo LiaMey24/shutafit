@@ -1,5 +1,7 @@
 import { useT, type MessageKey } from '../i18n';
+import { petSummary } from '../i18n/labels';
 import { CONDITION_IDS, LIFESTYLE_IDS, type ConditionId, type ConditionState, type LifestyleId } from '../matching/conditions';
+import type { Profile } from '../types';
 import { Chip, Tag } from './design';
 import { HostingIcon, KosherIcon, PetsIcon, ShabbatIcon, SmokingIcon } from './icons';
 
@@ -139,6 +141,26 @@ export function ConditionSubsections({ required, excluded, withIcons = false }: 
         </section>
       )}
     </div>
+  );
+}
+
+/** What the person does, as neutral tags (smoking, pets, kosher, Shabbat). */
+export function PracticeTags({ profile }: { profile: Profile }) {
+  const { t, lang } = useT();
+  const f = profile.filters;
+  const items = [
+    t(f.smokes ? 'practice.smokesYes' : 'practice.smokesNo'),
+    petSummary(lang, f),
+    f.okWithPet && f.petAttitude === 'preferNot' ? t('practice.petPreferNot') : null,
+    f.keepsKosher ? t('practice.kosherYes') : null,
+    f.keepsShabbat ? t('practice.shabbatYes') : null,
+  ].filter((x): x is string => !!x);
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {items.map((x) => (
+        <li key={x} className="break-words rounded-2xl border border-slate-200 bg-slate-50 px-3 py-1 text-sm"><bdi>{x}</bdi></li>
+      ))}
+    </ul>
   );
 }
 

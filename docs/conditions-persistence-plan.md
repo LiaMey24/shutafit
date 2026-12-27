@@ -1,6 +1,8 @@
-# Plan: persisting explicit conditions and lifestyle across devices (migration 005)
+# Plan: persisting explicit conditions and lifestyle across devices (migration NNN)
 
-Status: **plan only**. Nothing here is applied. Migration 005 stays in `docs/proposed-migrations/`, the backend and
+> Note (27 Dec 2026): written on `feat/mary-ui-languages`. When the branch was merged into `Dev`, some of it changed: the languages migration is `008_profile_languages.sql`, and the questionnaire wording, the own-practice questions, the personality display, the 0% default minimum and the filters on Matches stayed as in `Dev`. Groups are built. `CLAUDE.md` describes the current state.
+
+Status: **plan only**. Nothing here is applied. Migration NNN stays in `docs/proposed-migrations/`, the backend and
 `frontend/src/store/cloud.ts` are unchanged, and matching is untouched.
 
 ## Why it is needed today
@@ -13,12 +15,12 @@ Status: **plan only**. Nothing here is applied. Migration 005 stays in `docs/pro
 | Kosher / Shabbat **not suitable** | `conditionPrefs` | no | no |
 | Hosting (any state), `hostsPartners` | yes | no | no |
 | Lifestyle chips | `lifestyle` | no | no (others see habit-derived chips for real users) |
-| Spoken languages | yes | `languages`, migration **004** (not applied) | after 004 |
+| Spoken languages | yes | `languages`, migration **008** (not applied) | after 008 |
 
 ## Steps (in this order; each is a separate, reviewable change)
 
 1. **Decisions from Michelle** (below). No code before these.
-2. **Migration 005** (copy `docs/proposed-migrations/005_profile_conditions_lifestyle.sql` to `backend/db/migrations/`):
+2. **Migration NNN** (copy `docs/proposed-migrations/NNN_profile_conditions_lifestyle.sql` to `backend/db/migrations/`):
    `condition_prefs jsonb not null default '{}'`, `hosts_partners boolean`, `lifestyle text[]` (null = never chosen).
    Additive and nullable/defaulted, so old clients and rows keep working. RLS needs no change: the columns live on
    `profiles`, whose policies already cover read of other users' rows and write of one's own row. Apply on the **dev** Neon
@@ -38,12 +40,12 @@ Status: **plan only**. Nothing here is applied. Migration 005 stays in `docs/pro
    seeding them, not an edit of 003) if demo users must look the same in the database as in `seedProfiles.ts`.
 6. **Tests**: migration against an isolated in-memory Postgres (not the shared Neon), API validation, round-trip
    `toRow`/`fromRow`, login-sync matrix (dirty / aware / cleared / old backend without the columns).
-7. **Deploy order**: migration, backend, frontend (as for 004). A frontend deployed before the backend must keep
+7. **Deploy order**: migration, backend, frontend (as for 008). A frontend deployed before the backend must keep
    working: columns absent from responses mean "not supported yet".
 
 ## Dependencies
 
-- Migration 004 (languages) is independent but should go first or together; the same sync pattern is reused.
+- Migration 008 (languages) is independent but should go first or together; the same sync pattern is reused.
 - Lia: applying migrations and deploying to the shared Neon branches (`dev`, then `production`).
 - Michelle: the decisions below, and review of anything touching `backend/src/routes.ts` profile validation.
 

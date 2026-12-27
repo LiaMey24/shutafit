@@ -38,7 +38,7 @@ function makeProfile(over: Partial<Profile> = {}): Profile {
       shabbatIsDealBreaker: false,
     },
     habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3 },
-    personality: { socialBattery: 3, weekend: 'couch', hobbies: [], shows: [], music: [] },
+    personality: { socialBattery: 3, weekend: ['couch'], hobbies: [], shows: [], music: [] },
     ...over,
   };
 }

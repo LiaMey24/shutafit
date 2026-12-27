@@ -1,5 +1,7 @@
 # Shutafit: final acceptance QA (branch `feat/mary-ui-languages`)
 
+> Note (27 Dec 2026): written on `feat/mary-ui-languages`. When the branch was merged into `Dev`, some of it changed: the languages migration is `008_profile_languages.sql`, and the questionnaire wording, the own-practice questions, the personality display, the 0% default minimum and the filters on Matches stayed as in `Dev`. Groups are built. `CLAUDE.md` describes the current state.
+
 Nothing was committed, pushed, merged, deployed, or migrated on a shared database.
 
 ## How this was tested
@@ -25,7 +27,7 @@ Nothing was committed, pushed, merged, deployed, or migrated on a shared databas
 |---|---|---|---|
 | 1 | UI/UX alignment, consistency, functionality | **PASS** (minor open items below) | Onboarding, My Profile (all sections), Discover, Matches, Chats, conversation, full profile and dev preview exercised end to end. 32 screen x mode combinations at desktop and at 360px: no horizontal overflow, no overlap with the floating accessibility button, navigation order correct. |
 | 2 | Hebrew/English, switching, RTL/LTR | **PASS** (login/signup unverified) | Physical positions measured in both languages; repeated switching keeps route, drafts, saved data and scores; spoken languages independent. Login/signup cannot be opened offline (redirect), so they were not viewed. |
-| 3 | Spoken-language multi-select, persistence | **PARTIAL** | Frontend verified end to end (onboarding, My Profile, Discover filter, persistence, reload). Database path verified only on an isolated database. Cross-device / other-user visibility works only after migration 004 is applied on the shared databases. |
+| 3 | Spoken-language multi-select, persistence | **PARTIAL** | Frontend verified end to end (onboarding, My Profile, Discover filter, persistence, reload). Database path verified only on an isolated database. Cross-device / other-user visibility works only after migration 008 is applied on the shared databases. |
 
 ## 2. QA matrix
 
@@ -84,7 +86,7 @@ Legend: **N** = newly tested in this run, **P** = previously verified earlier in
 ## 4. Remaining issues, prioritised
 
 **Critical (blocks real cross-user use)**
-- Migration 004 (spoken languages) is not applied on the shared databases; until then languages are saved only on the device.
+- Migration 008 (spoken languages) is not applied on the shared databases; until then languages are saved only on the device.
 - Conditions (non-legacy states), lifestyle tags, the own hosting answer, move-in month, gender, matches "seen" status are
   local-only; other users do not see them (table below).
 
@@ -109,12 +111,12 @@ Legend: **N** = newly tested in this run, **P** = previously verified earlier in
 
 | Field | This device | Database / other users |
 |---|---|---|
-| Spoken languages (expanded list, up to 12, ISO codes) | yes | column `languages` from migration 004; **not applied** on shared DBs. Verified on an isolated DB. |
+| Spoken languages (expanded list, up to 12, ISO codes) | yes | column `languages` from migration 008; **not applied** on shared DBs. Verified on an isolated DB. |
 | Living habits (5 values) | yes | existing columns, works |
 | Budget, areas | yes | existing columns, works |
 | Smoking/pets not suitable; kosher/Shabbat required | yes | existing legacy columns, works |
-| Smoking/pets required; kosher/Shabbat not suitable; hosting (any state); own hosting answer | yes (`conditionPrefs`, `hostsPartners`) | none (migration 005 is a proposal) |
-| Lifestyle tags (4 visible; 4 retired kept in stored data) | yes | none (migration 005) |
+| Smoking/pets required; kosher/Shabbat not suitable; hosting (any state); own hosting answer | yes (`conditionPrefs`, `hostsPartners`) | none (migration NNN is a proposal) |
+| Lifestyle tags (4 visible; 4 retired kept in stored data) | yes | none (migration NNN) |
 | Move-in month, gender | yes | no column |
 | Name, age, occupation, bio | yes | existing columns, works |
 | Matches "seen" marker | yes | none (see `docs/matches-seen-status.md`) |
@@ -126,10 +128,10 @@ Legend: **N** = newly tested in this run, **P** = previously verified earlier in
 
 ## 6. Migrations and deployment order
 
-1. `004_profile_languages.sql` on the dev Neon branch, then production after verification.
+1. `008_profile_languages.sql` on the dev Neon branch, then production after verification.
 2. Deploy the backend (already validates `languages`: `^[a-z]{2,3}$`, at most 12, de-duplicated; accepts the whole expanded list).
 3. Deploy the frontend.
-4. Later, after Michelle's decisions: `005_profile_conditions_lifestyle.sql` (proposal), then backend validation, then frontend
+4. Later, after Michelle's decisions: `NNN_profile_conditions_lifestyle.sql` (proposal), then backend validation, then frontend
    sync; matches-seen and unread markers need their own columns. Plan: `docs/conditions-persistence-plan.md`.
 5. Lia applies and deploys. `lucide-react` is the only new frontend dependency.
 
@@ -139,7 +141,7 @@ Legend: **N** = newly tested in this run, **P** = previously verified earlier in
 `scaleSimilarity`; 60% default minimum (user-adjustable as built); equal-weight habits-only score
 (`docs/scoring-simplification-proposal.md`); the shortened five-question onboarding and what replaces the personality
 inputs (`docs/short-questionnaire-proposal.md`: `social_battery` and `weekend` are NOT NULL in the database).
-**Lia:** apply 004 on dev then production; migrations for 005/seen/unread when approved; whether to seed d21-d24 in the shared
+**Lia:** apply 008 on dev then production; migrations for NNN/seen/unread when approved; whether to seed d21-d24 in the shared
 demo; dependency review for `lucide-react`.
 **Team:** whether to drop the floating Home button; whether the shortened questionnaire replaces the current one.
 

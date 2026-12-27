@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PROFILE_COLUMNS, BadRequest, languageIds } from './routes.js';
+import { BadRequest } from './http.js';
+import { PROFILE_COLUMNS, languageIds } from './routes.js';
 
 describe('profile languages', () => {
   it('is a writable profile column', () => {

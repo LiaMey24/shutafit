@@ -1,3 +1,4 @@
+import { areasOverlap } from '../data/areas';
 import type { Profile } from '../types';
 import { habitsScore } from './score';
 
@@ -59,9 +60,10 @@ export function categoryScores(me: Profile, other: Profile): CategoryScore[] {
   const hi = Math.max(a.maxBudget, b.maxBudget);
   out.push({ key: 'budget', percent: hi > 0 ? Math.round((100 * Math.min(a.maxBudget, b.maxBudget)) / hi) : 100 });
 
-  const shared = a.areas.filter((x) => b.areas.includes(x)).length;
-  const shorter = Math.min(a.areas.length, b.areas.length);
-  out.push({ key: 'area', percent: shorter > 0 ? Math.round((100 * shared) / shorter) : 0 });
+  // The same rule as the hard filter: a whole city overlaps each of its neighborhoods.
+  const [short, long] = a.areas.length <= b.areas.length ? [a.areas, b.areas] : [b.areas, a.areas];
+  const shared = short.filter((x) => long.some((y) => areasOverlap(x, y))).length;
+  out.push({ key: 'area', percent: short.length > 0 ? Math.round((100 * shared) / short.length) : 0 });
 
   const practices: [boolean, boolean][] = [
     [a.smokes, b.smokes],

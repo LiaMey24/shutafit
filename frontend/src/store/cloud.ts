@@ -1,3 +1,4 @@
+import { toHobbies, toMusic, toShows, toWeekends } from '../data/questions';
 import { api } from '../lib/api';
 import { normalizeLanguages } from '../data/languages';
 import type { Match, Message, Profile, SwipeDir } from '../types';
@@ -41,6 +42,9 @@ export function toRow(p: Profile): Row {
     ok_with_smoker: p.filters.okWithSmoker,
     has_pet: p.filters.hasPet,
     ok_with_pet: p.filters.okWithPet,
+    pet_attitude: p.filters.petAttitude ?? null,
+    pet_types: p.filters.petTypes ?? [],
+    pet_details: p.filters.petDetails ?? '',
     keeps_kosher: p.filters.keepsKosher,
     kosher_is_deal_breaker: p.filters.kosherIsDealBreaker,
     keeps_shabbat: p.filters.keepsShabbat,
@@ -55,7 +59,7 @@ export function toRow(p: Profile): Row {
     hobbies: p.personality.hobbies,
     shows: p.personality.shows,
     music: p.personality.music,
-    // Needs backend/db/migrations/004_profile_languages.sql; an older backend ignores this column.
+    // Column added by backend/db/migrations/008_profile_languages.sql.
     languages: normalizeLanguages(p.languages),
   };
 }
@@ -77,6 +81,9 @@ export function fromRow(r: Row, id = 'me'): Profile {
       okWithSmoker: r.ok_with_smoker as boolean,
       hasPet: r.has_pet as boolean,
       okWithPet: r.ok_with_pet as boolean,
+      petAttitude: (r.pet_attitude as Profile['filters']['petAttitude'] | null) ?? undefined,
+      petTypes: (r.pet_types as string[] | null) ?? [],
+      petDetails: (r.pet_details as string | null) ?? '',
       keepsKosher: r.keeps_kosher as boolean,
       kosherIsDealBreaker: r.kosher_is_deal_breaker as boolean,
       keepsShabbat: r.keeps_shabbat as boolean,
@@ -91,10 +98,10 @@ export function fromRow(r: Row, id = 'me'): Profile {
     },
     personality: {
       socialBattery: r.social_battery as number,
-      weekend: r.weekend as Profile['personality']['weekend'],
-      hobbies: r.hobbies as string[],
-      shows: r.shows as string[],
-      music: r.music as string[],
+      weekend: toWeekends(r.weekend),
+      hobbies: toHobbies(r.hobbies),
+      shows: toShows(r.shows),
+      music: toMusic(r.music),
     },
   };
 }

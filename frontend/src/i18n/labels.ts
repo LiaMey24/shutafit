@@ -1,5 +1,6 @@
 import type { Option } from '../data/questions';
-import { HABIT_QUESTIONS, SOCIAL_QUESTION, labelOf } from '../data/questions';
+import { HABIT_QUESTIONS, PET_TYPES, SOCIAL_QUESTION, labelOf } from '../data/questions';
+import type { HardFilters } from '../types';
 import { PINNED_LANGUAGE_IDS } from '../data/languages';
 import { translate, type Lang, type MessageKey } from './index';
 
@@ -8,22 +9,13 @@ import { translate, type Lang, type MessageKey } from './index';
  * (ids are unique across the lists). Hebrew stays in questions.ts as the source of truth.
  */
 const EN_OPTIONS: Record<string, string> = {
-  // areas
-  tlv: 'Tel Aviv',
-  ramatgan: 'Ramat Gan / Givatayim',
-  jlm: 'Jerusalem',
-  haifa: 'Haifa',
-  beersheva: 'Beer Sheva',
-  herzliya: 'Herzliya',
-  rishon: 'Rishon LeZion',
-  petahtikva: 'Petah Tikva',
   // hobbies
   gaming: '🎮 Gaming',
   cooking: '🍳 Cooking',
   sports: '🏃 Sports',
   reading: '📚 Reading',
   instrument: '🎸 Playing music',
-  cocktails: '🍸 Mixology',
+  writing: '✍️ Writing',
   hiking: '🥾 Hiking',
   yoga: '🧘 Yoga',
   art: '🎨 Art',
@@ -31,37 +23,45 @@ const EN_OPTIONS: Record<string, string> = {
   photography: '📷 Photography',
   dancing: '💃 Dancing',
   // shows
-  drama: 'Drama',
-  comedy: 'Comedy',
-  reality: 'Reality',
-  scifi: 'Sci-fi and fantasy',
-  crime: 'Thrillers and crime',
-  anime: 'Anime',
+  reality: 'Reality and trash TV',
+  news: 'News',
+  sporttv: 'Sports',
   docu: 'Documentaries',
-  sporttv: 'Sports on TV',
+  scifi: 'Sci-fi/fantasy',
+  comedy: 'Comedy',
+  drama: 'Drama',
+  none: "I don't watch TV",
+  any: "I don't mind",
   // music
-  indie: 'Indie',
   pop: 'Pop',
   rock: 'Rock',
   mizrahi: 'Mizrahi',
   hiphop: 'Hip hop',
   electronic: 'Electronic',
-  classical: 'Classical',
-  silence: 'Total silence',
+  israeli: 'Israeli',
+  mainstream: 'Anything mainstream',
   // weekends
-  trips: '🌄 Early-morning trip',
-  parties: '🎉 Out until the small hours',
-  couch: '🛋️ Pajamas and Netflix',
-  family: '🍲 Family meals',
-  mixed: '🔀 A bit of everything',
+  trips: 'Going on a trip',
+  couch: 'Netflix and chill',
+  family: 'Visiting family',
+  hosting: 'Hosting at my place',
+  work: 'Studying/working from home',
+  sleep: 'Catching up on sleep',
+  // pets
+  dog: 'Dog',
+  cat: 'Cat',
+  other: 'Other',
+  yes: 'Yes',
+  preferNot: 'Prefer not to',
+  no: 'No',
 };
 
 const EN_HABITS: Record<string, { topic: string; levels: string[] }> = {
-  cleanliness: { topic: 'Cleanliness and order', levels: ['Relaxed about it', 'Fairly relaxed', 'Moderately important', 'Important', 'Very important'] },
+  cleanliness: { topic: 'Cleanliness and order', levels: ['Goes with the flow', 'Relaxed', 'Average', 'Tidy', 'Spotless'] },
   sleep: { topic: 'Sleep hours', levels: ['Early bird', 'Fairly early', 'In between', 'Fairly late', 'Night owl'] },
-  presence: { topic: 'Time at home', levels: ['Mostly out', 'Mostly evenings', 'Half the day', 'Most of the day', 'Mostly at home'] },
-  guests: { topic: 'Hosting', levels: ['Prefer not to', 'Rarely', 'Sometimes', 'Often', 'Very often'] },
-  noise: { topic: 'Noise at home', levels: ['Very quiet', 'Quiet', 'Moderate', 'Lively', 'Very lively'] },
+  presence: { topic: 'Time at home', levels: ['Hardly home', 'Mostly evenings', 'Half and half', 'Home a lot', 'Works from home'] },
+  guests: { topic: 'Hosting', levels: ['Quiet refuge', 'Rare guests', 'Guests now and then', 'Frequent guests', 'Train station'] },
+  noise: { topic: 'Noise at home', levels: ['Total silence', 'Quiet', 'Moderate', 'Background music', 'Loud and cheerful'] },
   socialBattery: { topic: 'Social energy', levels: ['Recharging alone', 'Mostly alone', 'Balanced', 'Enjoys company', 'Living-room animal'] },
 };
 
@@ -69,6 +69,35 @@ const EN_HABITS: Record<string, { topic: string; levels: string[] }> = {
 export function optionLabel(lang: Lang, list: Option[], id: string): string {
   if (lang === 'en') return EN_OPTIONS[id] ?? labelOf(list, id);
   return labelOf(list, id);
+}
+
+/** Labels of the chosen options, in the order of the list. */
+export function optionLabels(lang: Lang, list: Option[], ids: string[]): string {
+  return list.filter((o) => ids.includes(o.id)).map((o) => optionLabel(lang, list, o.id)).join(', ');
+}
+
+/** The options themselves in the given language (ids stay the values that are stored). */
+export function localized<T extends Option>(lang: Lang, list: T[]): T[] {
+  return list.map((o) => ({ ...o, label: optionLabel(lang, list, o.id) }));
+}
+
+/** The matching engine reports deal-breaker reasons as Hebrew words; map them to dictionary keys. */
+const REASON_KEYS: Record<string, MessageKey> = {
+  'עישון': 'detail.reasonSmoking',
+  'חיית מחמד': 'detail.reasonPets',
+  'כשרות': 'detail.reasonKosher',
+  'שמירת שבת': 'detail.reasonShabbat',
+  'תקציב': 'detail.reasonBudget',
+  'אזור': 'detail.reasonArea',
+};
+
+export const reasonLabels = (lang: Lang, reasons: string[]) => reasons.map((r) => (REASON_KEYS[r] ? translate(lang, REASON_KEYS[r]) : r)).join(', ');
+
+/** "Has a pet: dog, cat · details", or null for someone without a pet. */
+export function petSummary(lang: Lang, f: HardFilters): string | null {
+  if (!f.hasPet) return null;
+  const kinds = optionLabels(lang, PET_TYPES, f.petTypes ?? []);
+  return [translate(lang, 'practice.petYes') + (kinds ? `: ${kinds}` : ''), f.petDetails].filter(Boolean).join(' · ');
 }
 
 const HEBREW_HABITS = [...HABIT_QUESTIONS, SOCIAL_QUESTION];
@@ -86,24 +115,24 @@ export function habitLevel(lang: Lang, key: string, value: number): string {
 
 const EN_QUESTIONS: Record<string, { question: string; options: string[] }> = {
   cleanliness: {
-    question: "How important is a clean and tidy home to you?",
-    options: ['I am comfortable with a lived-in home', 'A little clutter does not bother me', 'I like a reasonably tidy home', 'I prefer a tidy home with regular cleaning', 'A very tidy, clean home matters a lot to me'],
+    question: 'You cooked and ate at home. When do you wash your dishes?',
+    options: ['When I notice they are in the sink', 'When they pile up', 'Later the same day', 'Right after eating', 'While I am still cooking, my sink is always empty'],
   },
   sleep: {
-    question: "What is your preferred sleep schedule?",
-    options: ['I prefer to be asleep by 22:00 and up early', 'I prefer to go to bed around 23:00', 'My schedule is flexible and varies by day', 'I prefer to go to bed around 01:00', 'I prefer to stay up into the small hours'],
+    question: 'It is 00:30 at night. What are you most likely doing?',
+    options: ['Asleep for two hours already', 'Getting into bed', 'Depends on the day', 'Halfway through one more episode', 'The day is just starting'],
   },
   presence: {
-    question: "How much time do you prefer to spend at home?",
-    options: ['I prefer to be out most of the day and home mainly to sleep', 'I prefer to be home mostly in the evenings', 'I like to be home about half the day', 'I like to be home most of the day', 'I like to be home nearly all day, including for work'],
+    question: 'An ordinary Tuesday. How much of the day are you at home, not counting sleep?',
+    options: ['Hardly at all', 'Only in the evening', 'Half the day', 'Most of the day', 'All day, for example working from home'],
   },
   guests: {
-    question: "How often do you feel comfortable hosting guests at home?",
-    options: ['I prefer a home without guests', 'A few times a month is enough for me', 'About once a week is comfortable', 'Two or three times a week is fine', 'I am comfortable with guests most days'],
+    question: 'How often do friends or a partner come over to your place?',
+    options: ['Almost never', 'Every two weeks', 'Once a week', '2–3 times a week', 'The house is always full'],
   },
   noise: {
-    question: "What kind of atmosphere do you feel most comfortable with at home?",
-    options: ['I am most comfortable in near silence', 'I prefer a calm, quiet home', 'Some TV or music in the background is fine', 'I enjoy music or voices around fairly often', 'I enjoy a loud, lively home'],
+    question: 'What does your room sound like on an ordinary evening?',
+    options: ['Complete silence', 'Quiet, with headphones', 'TV in the background', 'Music on a speaker', 'Loud and cheerful'],
   },
   socialBattery: {
     question: 'You come back from a long day and your roommates are sitting in the living room. What do you do?',

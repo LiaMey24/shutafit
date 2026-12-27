@@ -1,21 +1,21 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS, type Option } from '../data/questions';
 import { normalizeLanguages } from '../data/languages';
-import { useApp } from '../store/useApp';
+import { StorageFullError, useApp } from '../store/useApp';
 import { cloudConfigured } from '../lib/neon';
-import { useT, type Lang } from '../i18n';
-import { habitQuestion, habitTopic, optionLabel } from '../i18n/labels';
+import { useT } from '../i18n';
 import type { Profile } from '../types';
-import { Avatar, ChipSelect, PrimaryButton, ScalePicker, Section } from '../components/ui';
+import PhotoPicker from '../photo/PhotoPicker';
+import { PersonalityFields, personalityComplete } from '../components/Personality';
+import { PrimaryButton, Section } from '../components/ui';
 import { Chip } from '../components/design';
 import { ConditionGroup, LifestyleChips } from '../components/ConditionUI';
-import { conditionState, lifestyleOf, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
+import { conditionState, lifestyleOf, tidyPets, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
 import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
 import { WarningIcon } from '../components/icons';
 import { emptyProfile } from '../data/newProfile';
-import { HabitFields, HousingFields } from '../components/ProfileFields';
+import { HabitFields, HousingFields, PracticeFields } from '../components/ProfileFields';
 
 const STEP_COUNT = 4;
 const STEP_KEYS = ['s1', 's2', 's3', 's4'] as const;
@@ -23,14 +23,11 @@ const LABEL_KEYS = ['l1', 'l2', 'l3', 'l4'] as const;
 
 const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 placeholder:text-slate-500 focus:border-brand-400';
 
-/** Option lists with labels in the current language (ids stay the stable values that are stored). */
-const localized = (lang: Lang, list: Option[]): Option[] => list.map((o) => ({ id: o.id, label: optionLabel(lang, list, o.id) }));
-
 /**
  * Onboarding and "edit profile" (Stitch "Final UI", four steps):
  *  1 details (photo, name, age, gender, occupation, bio, spoken languages)
  *  2 what I'm looking for (move-in month, budget, areas)
- *  3 what matters to me (deal-breaker chips: required / not for me, plus my own habits)
+ *  3 about me and what matters to me (own practices, required / not for me chips, lifestyle)
  *  4 life at home (the existing habit scenarios and personality questions)
  * Every question of the original questionnaire is kept. The answers live in one state object, so they
  * survive Back / Continue. The last step saves; the app only moves on after the save succeeded.
@@ -41,10 +38,11 @@ export default function Onboarding() {
   const saveProfileChecked = useApp((s) => s.saveProfileChecked);
   const loadDemoProfile = useApp((s) => s.loadDemoProfile);
   const navigate = useNavigate();
-  const { t, lang } = useT();
+  const { t } = useT();
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Profile>(existing ?? emptyProfile());
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle');
+  const [photoError, setPhotoError] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstStep = useRef(true);
 
@@ -57,9 +55,6 @@ export default function Onboarding() {
     headingRef.current?.focus();
   }, [step]);
 
-  // Functional updates: two quick taps never overwrite each other with a stale copy of the answers.
-  const setP = (patch: Partial<Profile['personality']>) => setD((cur) => ({ ...cur, personality: { ...cur.personality, ...patch } }));
-
   const key = STEP_KEYS[step];
   const title = t(`onboarding.steps.${key}Title`);
   const sub = t(`onboarding.steps.${key}Sub`);
@@ -69,33 +64,24 @@ export default function Onboarding() {
     d.name.trim().length > 0 && d.age >= 16 && d.age <= 99,
     d.filters.areas.length > 0,
     true,
-    Object.values(d.habits).every((v) => v > 0) && d.personality.socialBattery > 0 && !!d.personality.weekend && d.personality.hobbies.length > 0,
+    Object.values(d.habits).every((v) => v > 0) && personalityComplete(d),
   ][step];
-
-  function onPhoto(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    // Downscale so the photo fits comfortably in localStorage.
-    const img = new Image();
-    img.onload = () => {
-      const size = 320;
-      const canvas = document.createElement('canvas');
-      const scale = size / Math.min(img.width, img.height);
-      canvas.width = canvas.height = size;
-      const ctx = canvas.getContext('2d')!;
-      ctx.drawImage(img, (size - img.width * scale) / 2, (size - img.height * scale) / 2, img.width * scale, img.height * scale);
-      setD((cur) => ({ ...cur, photo: canvas.toDataURL('image/jpeg', 0.8) }));
-      URL.revokeObjectURL(img.src);
-    };
-    img.src = URL.createObjectURL(file);
-  }
 
   async function finish() {
     setStatus('saving');
+    setPhotoError('');
     try {
-      await saveProfileChecked({ ...d, name: d.name.trim(), languages: normalizeLanguages(d.languages) });
+      await saveProfileChecked({ ...tidyPets(d), name: d.name.trim(), languages: normalizeLanguages(d.languages) });
       navigate('/discover');
-    } catch {
+    } catch (e) {
+      if (e instanceof StorageFullError) {
+        // Nothing was saved. Going back to the old picture is what can free enough room for the next attempt.
+        const newPhoto = d.photo !== existing?.photo;
+        if (newPhoto) setD((cur) => ({ ...cur, photo: existing?.photo }));
+        setPhotoError(t(newPhoto ? 'photo.errNoRoomOnboarding' : 'photo.errNoRoom'));
+        setStatus('idle');
+        return;
+      }
       setStatus('error'); // the answers are already saved on the device; the user can retry the upload
     }
   }
@@ -166,13 +152,15 @@ export default function Onboarding() {
                 <p className="mt-1 text-xs text-slate-600">{t('onboarding.useDemoHint')}</p>
               </div>
             )}
-            <div className="flex items-center gap-4">
-              <Avatar name={d.name || '?'} photo={d.photo} id="me" className="h-20 w-20 text-3xl" />
-              <label className="cursor-pointer rounded-xl border border-dashed border-brand-400 px-4 py-2 text-sm font-medium text-brand-600 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-brand-700">
-                {d.photo ? t('onboarding.fields.changePhoto') : t('onboarding.fields.addPhoto')}
-                <input type="file" accept="image/*" className="sr-only" onChange={onPhoto} />
-              </label>
-            </div>
+            <PhotoPicker
+              showLabel
+              photo={d.photo}
+              onSave={(photo) => {
+                setPhotoError('');
+                setD((cur) => ({ ...cur, photo }));
+                return true;
+              }}
+            />
             <label className="block space-y-1">
               <span className="text-sm font-medium">{t('onboarding.fields.firstName')}</span>
               <input className={input} required aria-required="true" autoComplete="given-name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
@@ -210,6 +198,7 @@ export default function Onboarding() {
 
         {step === 2 && (
           <>
+            <PracticeFields card value={d} update={setD} />
             <Section title={`✓ ${t('onboarding.step3.requiredTitle')}`}>
               <p className="mb-3 text-xs text-slate-600">{t('onboarding.step3.conditionsHint')}</p>
               <ConditionGroup side="required" label={t('onboarding.step3.requiredTitle')} stateOf={(id) => conditionState(d, id)} onToggle={(id, side) => setD((cur) => toggleCondition(cur, id, side))} />
@@ -227,31 +216,15 @@ export default function Onboarding() {
         {step === 3 && (
           <>
             <HabitFields card value={d} update={setD} />
-            <Section title={habitTopic(lang, SOCIAL_QUESTION.key)}>
-              <ScalePicker
-                question={habitQuestion(lang, SOCIAL_QUESTION.key).question}
-                options={habitQuestion(lang, SOCIAL_QUESTION.key).options}
-                value={d.personality.socialBattery}
-                onChange={(socialBattery) => setP({ socialBattery })}
-              />
-            </Section>
-            <Section title={t('onboarding.step4.weekend')}>
-              <ChipSelect single label={t('onboarding.step4.weekend')} options={localized(lang, WEEKENDS)} value={[d.personality.weekend]} onChange={(v) => setP({ weekend: (v[v.length - 1] ?? d.personality.weekend) as Profile['personality']['weekend'] })} />
-            </Section>
-            <Section title={t('onboarding.step4.hobbies')}>
-              <ChipSelect label={t('onboarding.step4.hobbies')} options={localized(lang, HOBBIES)} value={d.personality.hobbies} max={5} onChange={(hobbies) => setP({ hobbies })} />
-            </Section>
-            <Section title={t('onboarding.step4.shows')}>
-              <ChipSelect label={t('onboarding.step4.shows')} options={localized(lang, SHOWS)} value={d.personality.shows} onChange={(shows) => setP({ shows })} />
-            </Section>
-            <Section title={t('onboarding.step4.music')}>
-              <ChipSelect label={t('onboarding.step4.music')} options={localized(lang, MUSIC)} value={d.personality.music} onChange={(music) => setP({ music })} />
-            </Section>
+            <PersonalityFields card value={d} update={setD} />
           </>
         )}
       </fieldset>
 
       <footer className="sticky bottom-0 bg-slate-50/95 px-5 py-4 backdrop-blur">
+        <div role="alert" className="mb-3 empty:hidden">
+          {photoError && <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{photoError}</p>}
+        </div>
         {status === 'error' && (
           <div role="alert" className="mb-3 rounded-xl border-2 border-no-600 bg-no-50 p-3 text-no-800">
             <p className="font-bold"><WarningIcon size={18} className="me-1.5 inline-block align-[-3px]" />{t('onboarding.errorTitle')}</p>

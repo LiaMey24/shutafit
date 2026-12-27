@@ -1,19 +1,22 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { Avatar, PageTitle } from '../components/ui';
+import PhotoPicker from '../photo/PhotoPicker';
+import { PersonalityFields, PersonalityView, personalityComplete } from '../components/Personality';
+import { PageTitle } from '../components/ui';
 import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
 import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import HabitScale from '../components/HabitScale';
-import { HabitFields, HousingFields } from '../components/ProfileFields';
-import { AREAS, HABIT_QUESTIONS } from '../data/questions';
+import { HabitFields, HousingFields, PracticeFields } from '../components/ProfileFields';
+import { areaLabel } from '../data/areas';
+import { HABIT_QUESTIONS } from '../data/questions';
 import { monthLabel } from '../data/moveIn';
 import { normalizeLanguages } from '../data/languages';
 import { cardConditions, cardLifestyle } from '../matching/cardData';
-import { ConditionSections, ConditionSubsections, hasConditions, LifestyleChips, LifestyleTags } from '../components/ConditionUI';
-import { conditionState, lifestyleOf, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
+import { ConditionSections, ConditionSubsections, hasConditions, LifestyleChips, LifestyleTags, PracticeTags } from '../components/ConditionUI';
+import { conditionState, lifestyleOf, tidyPets, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
 import { useT } from '../i18n';
-import { languageLabel, optionLabel } from '../i18n/labels';
+import { languageLabel } from '../i18n/labels';
 import { useApp } from '../store/useApp';
 import { useTheme } from '../store/useTheme';
 import { cloudConfigured } from '../lib/neon';
@@ -31,7 +34,7 @@ import {
 import type { Profile } from '../types';
 import { formatShekel } from '../data/format';
 
-type SectionId = 'languages' | 'housing' | 'conditions' | 'lifestyle' | 'habits';
+type SectionId = 'languages' | 'housing' | 'conditions' | 'lifestyle' | 'habits' | 'personality';
 
 /**
  * A My Profile section: read-only by default, with a small pencil action. While editing, the section shows its editor
@@ -103,9 +106,8 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 /**
  * My Profile (Stitch "Final UI"): header with edit / preview buttons, then read-only sections in a fixed order
- * (spoken languages, housing, conditions, lifestyle, living habits, settings, subscription, account). Each editable section
+ * (spoken languages, housing, conditions, lifestyle, living habits, personality, settings, subscription, account). Each editable section
  * has a pencil and edits a local draft with Save / Cancel; Save writes through the existing `saveProfile`.
- * The personality questions are not shown here (they stay in the questionnaire).
  */
 export default function MyProfile() {
   const navigate = useNavigate();
@@ -130,7 +132,7 @@ export default function MyProfile() {
   const conditions = cardConditions(me);
   const traits = cardLifestyle(me);
   const spoken = me.languages ?? [];
-  const areas = f.areas.map((a) => optionLabel(lang, AREAS, a)).join(', ');
+  const areas = f.areas.map((a) => areaLabel(a, lang)).join(', ');
   const dark = theme === 'dark';
 
   // One draft for whichever section is being edited; opening another section discards the previous, unsaved one.
@@ -138,8 +140,10 @@ export default function MyProfile() {
     setDraft(me);
     setEditing(id);
   };
+  const [saveError, setSaveError] = useState('');
   const save = (patch?: Partial<Profile>) => {
-    saveProfile({ ...draft, ...patch });
+    if (!saveProfile(tidyPets({ ...draft, ...patch }))) return setSaveError(t('photo.errNoRoom'));
+    setSaveError('');
     setEditing(null);
   };
   const cancel = () => setEditing(null);
@@ -151,13 +155,14 @@ export default function MyProfile() {
 
       <div className="space-y-4 px-4 pt-1">
         <div className="flex items-center gap-4">
-          <Avatar name={me.name} photo={me.photo} id="me" className="h-20 w-20 shrink-0 text-3xl" />
+          <PhotoPicker photo={me.photo} onSave={(photo) => saveProfile({ ...me, photo })} />
           <div className="min-w-0">
             <h2 className="break-words text-2xl font-extrabold"><bdi>{me.name}</bdi>, {me.age}</h2>
             {me.occupation && <div className="break-words text-slate-600"><bdi>{me.occupation}</bdi></div>}
             <div className="mt-1 text-xs text-slate-600">{tp('profile.swipes', swiped)} · {tp('profile.matches', matchCount)}</div>
           </div>
         </div>
+        <p role="alert" className="text-sm font-semibold text-coral-700 empty:hidden">{saveError}</p>
         {me.bio && <p className="break-words text-sm text-slate-700"><bdi>{me.bio}</bdi></p>}
 
         <div className="flex gap-2">
@@ -218,14 +223,21 @@ export default function MyProfile() {
           title={t('profile.conditions')}
           {...common('conditions')}
           editor={
-            <ConditionSections
-              requiredLabel={t('onboarding.step3.required')}
-              excludedLabel={t('onboarding.step3.excluded')}
-              stateOf={(id) => conditionState(draft, id)}
-              onToggle={(id, side) => setDraft((cur) => toggleCondition(cur, id, side))}
-            />
+            <div className="space-y-5">
+              <PracticeFields value={draft} update={(fn) => setDraft(fn)} />
+              <ConditionSections
+                requiredLabel={t('onboarding.step3.required')}
+                excludedLabel={t('onboarding.step3.excluded')}
+                stateOf={(id) => conditionState(draft, id)}
+                onToggle={(id, side) => setDraft((cur) => toggleCondition(cur, id, side))}
+              />
+            </div>
           }
         >
+          <div className="mb-3">
+            <h3 className="mb-1.5 text-xs font-medium text-slate-600">{t('practice.title')}</h3>
+            <PracticeTags profile={me} />
+          </div>
           {hasConditions(conditions) ? (
             <ConditionSubsections required={conditions.required} excluded={conditions.excluded} />
           ) : (
@@ -251,7 +263,12 @@ export default function MyProfile() {
           </div>
         </ProfileSection>
 
-        {/* 6. Settings */}
+        {/* 6. Personality and interests (the other half of the questionnaire) */}
+        <ProfileSection title={t('vibe.title')} {...common('personality')} saveDisabled={!personalityComplete(draft)} editor={<PersonalityFields value={draft} update={(fn) => setDraft(fn)} />}>
+          <PersonalityView profile={me} />
+        </ProfileSection>
+
+        {/* 7. Settings */}
         <ProfileSection title={t('settings.title')}>
           <div className="divide-y divide-slate-100 text-sm">
             <div className="pb-2">
@@ -277,7 +294,7 @@ export default function MyProfile() {
           </div>
         </ProfileSection>
 
-        {/* 7. Subscription: there is no billing flow, so the action keeps its accurate demo label. */}
+        {/* 8. Subscription: there is no billing flow, so the action keeps its accurate demo label. */}
         <ProfileSection title={t('profile.subscription')}>
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
@@ -290,7 +307,7 @@ export default function MyProfile() {
           </div>
         </ProfileSection>
 
-        {/* 8. Account actions: sign out for real accounts, and a separate demo-only block that real users never see. */}
+        {/* 9. Account actions: sign out for real accounts, and a separate demo-only block that real users never see. */}
         {cloudConfigured ? (
           <ProfileSection title={t('profile.account')}>
             <p className="mb-2 text-sm text-slate-700">{t('profile.signedInAs')}<bdi dir="ltr">{email}</bdi></p>

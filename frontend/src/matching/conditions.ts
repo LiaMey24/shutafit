@@ -1,4 +1,4 @@
-import type { Profile } from '../types';
+import type { PetAttitude, Profile } from '../types';
 
 /**
  * The five conditions of the approved design. Each has three states about the *roommate*:
@@ -42,7 +42,12 @@ export function withConditionState(p: Profile, id: ConditionId, state: Condition
   const prefs: ConditionPrefs = { ...p.conditionPrefs };
   delete prefs[id];
   if (id === 'smoking') f.okWithSmoker = state !== 'excluded';
-  if (id === 'pets') f.okWithPet = state !== 'excluded';
+  if (id === 'pets') {
+    f.okWithPet = state !== 'excluded';
+    // The three-state pet answer must agree with okWithPet; "prefer not" stays when the condition is only cleared.
+    if (state === 'excluded') f.petAttitude = 'no';
+    else if (state === 'required' || f.petAttitude === 'no') f.petAttitude = 'yes';
+  }
   if (id === 'kosher') {
     f.kosherIsDealBreaker = state === 'required';
     if (state === 'required') f.keepsKosher = true;
@@ -62,6 +67,27 @@ export function withConditionState(p: Profile, id: ConditionId, state: Condition
 /** Toggle from a chip: clicking the active state clears it, otherwise switches to it (and leaves the other side). */
 export function toggleCondition(p: Profile, id: ConditionId, side: 'required' | 'excluded'): Profile {
   return withConditionState(p, id, conditionState(p, id) === side ? 'neutral' : side);
+}
+
+/** Sets the three-state "willing to live with a pet" answer and keeps the pets condition in step with it. */
+export function withPetAttitude(p: Profile, attitude: PetAttitude): Profile {
+  const required = attitude === 'yes' && conditionState(p, 'pets') === 'required';
+  const next = withConditionState(p, 'pets', attitude === 'no' ? 'excluded' : required ? 'required' : 'neutral');
+  return { ...next, filters: { ...next.filters, petAttitude: attitude } };
+}
+
+/** Changes an own practice. A kosher / Shabbat deal-breaker needs the own practice, so it ends with it. */
+export function withPractice(p: Profile, id: 'smokes' | 'hasPet' | 'keepsKosher' | 'keepsShabbat', value: boolean): Profile {
+  const f = { ...p.filters, [id]: value };
+  if (id === 'keepsKosher' && !value) f.kosherIsDealBreaker = false;
+  if (id === 'keepsShabbat' && !value) f.shabbatIsDealBreaker = false;
+  return { ...p, filters: f };
+}
+
+/** Pet kinds and details are kept only for someone who has a pet. */
+export function tidyPets(p: Profile): Profile {
+  const { hasPet, petTypes, petDetails } = p.filters;
+  return { ...p, filters: { ...p.filters, petTypes: hasPet ? (petTypes ?? []) : [], petDetails: hasPet ? (petDetails?.trim() ?? '') : '' } };
 }
 
 /** Does this profile have / do the condition? Used by the Discover filters. `undefined` = not known. */

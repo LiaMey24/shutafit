@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
-import { AREAS, HABIT_QUESTIONS } from '../data/questions';
+import { HABIT_QUESTIONS, PET_ATTITUDES, PET_TYPES } from '../data/questions';
 import { monthKey, monthLabel } from '../data/moveIn';
 import { useT, type MessageKey } from '../i18n';
-import { optionLabel } from '../i18n/labels';
+import { localized } from '../i18n/labels';
+import { withPetAttitude, withPractice } from '../matching/conditions';
 import type { Profile } from '../types';
+import AreaPicker from './AreaPicker';
 import { HabitScaleInput } from './HabitScale';
-import { ChipSelect, Section } from './ui';
+import { ChipSelect, PillRadio, Section, YesNo } from './ui';
 import { formatShekel } from '../data/format';
 
 /**
@@ -29,10 +31,9 @@ function Group({ card, title, children }: { card: boolean; title: string; childr
 }
 
 export function HousingFields({ value, update, card = false }: { value: Profile; update: Update; card?: boolean }) {
-  const { t, lang, locale } = useT();
+  const { t, locale } = useT();
   const f = value.filters;
   const setF = (patch: Partial<Profile['filters']>) => update((cur) => ({ ...cur, filters: { ...cur.filters, ...patch } }));
-  const areaOptions = AREAS.map((o) => ({ id: o.id, label: optionLabel(lang, AREAS, o.id) }));
   return (
     <div className={card ? 'space-y-4' : 'space-y-5'}>
       <Group card={card} title={t('onboarding.step2.moveInSection')}>
@@ -55,9 +56,48 @@ export function HousingFields({ value, update, card = false }: { value: Profile;
           <input type="range" min={1500} max={6000} step={100} value={f.maxBudget} aria-valuetext={formatShekel(f.maxBudget, locale)} onChange={(e) => setF({ maxBudget: Number(e.target.value) })} className="mt-2 w-full accent-brand-500" />
         </label>
         <div className="mt-3 mb-2 text-sm font-medium">{t('onboarding.step2.areas')}</div>
-        <ChipSelect label={t('onboarding.step2.areas')} options={areaOptions} value={f.areas} onChange={(areas) => setF({ areas })} />
+        <AreaPicker label={t('onboarding.step2.areas')} value={f.areas} onChange={(areas) => setF({ areas })} />
       </Group>
     </div>
+  );
+}
+
+/**
+ * What the person does (smoking, pets, kosher, Shabbat) and how they feel about living with a pet. The hard filters
+ * check these answers against other people's deal-breakers, so they must be asked.
+ */
+export function PracticeFields({ value, update, card = false }: { value: Profile; update: Update; card?: boolean }) {
+  const { t, lang } = useT();
+  const f = value.filters;
+  const setF = (patch: Partial<Profile['filters']>) => update((cur) => ({ ...cur, filters: { ...cur.filters, ...patch } }));
+  return (
+    <Group card={card} title={t('practice.title')}>
+      <p className="mb-1 text-xs text-slate-600">{t('practice.hint')}</p>
+      <div className="divide-y divide-slate-100">
+        <YesNo label={t('practice.smokes')} value={f.smokes} onChange={(v) => update((cur) => withPractice(cur, 'smokes', v))} />
+        <YesNo label={t('practice.keepsKosher')} value={f.keepsKosher} onChange={(v) => update((cur) => withPractice(cur, 'keepsKosher', v))} />
+        <YesNo label={t('practice.keepsShabbat')} value={f.keepsShabbat} onChange={(v) => update((cur) => withPractice(cur, 'keepsShabbat', v))} />
+        <div>
+          <YesNo label={t('practice.hasPet')} value={f.hasPet} onChange={(v) => update((cur) => withPractice(cur, 'hasPet', v))} />
+          {f.hasPet && (
+            <div className="pb-2.5">
+              <div className="mb-2 text-sm font-medium">{t('practice.petTypes')}</div>
+              <ChipSelect label={t('practice.petTypes')} options={localized(lang, PET_TYPES)} value={f.petTypes ?? []} onChange={(petTypes) => setF({ petTypes })} />
+              <label className="mt-3 block space-y-1">
+                <span className="text-sm font-medium">{t('practice.petDetails')}</span>
+                <input className={input} maxLength={100} placeholder={t('practice.petDetailsPlaceholder')} value={f.petDetails ?? ''} onChange={(e) => setF({ petDetails: e.target.value })} />
+              </label>
+            </div>
+          )}
+        </div>
+        <PillRadio
+          label={t('practice.petAttitude')}
+          options={localized(lang, PET_ATTITUDES)}
+          value={f.petAttitude ?? (f.okWithPet ? 'yes' : 'no')}
+          onChange={(attitude) => update((cur) => withPetAttitude(cur, attitude))}
+        />
+      </div>
+    </Group>
   );
 }
 

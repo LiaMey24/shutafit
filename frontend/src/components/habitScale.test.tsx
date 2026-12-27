@@ -158,7 +158,7 @@ describe('HabitScaleInput (onboarding and My Profile editing)', () => {
   it('the habits step still requires every habit before finishing, and the other questions keep their controls', () => {
     expect(onboardingSource).toContain('Object.values(d.habits).every((v) => v > 0)');
     expect(onboardingSource).toContain('<HabitFields card');
-    expect(onboardingSource).toMatch(/<ScalePicker[\s\S]*socialBattery/); // social battery keeps its own control, untouched
+    expect(onboardingSource).toContain('<PersonalityFields card'); // social energy, weekend, hobbies, TV and music
   });
   it('edited habit answers reach the comparison and the score through the same stored fields', () => {
     const base = emptyProfile();

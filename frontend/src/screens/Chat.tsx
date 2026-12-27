@@ -109,7 +109,7 @@ export default function Chat() {
           <ArrowIcon className="ltr:rotate-180" />
         </button>
         <Link to={`/profile/${id}`} className="flex min-w-0 flex-1 items-center gap-3">
-          <Avatar name={other.name} photo={other.photo} id={other.id} className="h-10 w-10" />
+          <Avatar photo={other.photo} id={other.id} className="h-10 w-10" />
           <div className="min-w-0">
             <h1 className="truncate font-bold"><bdi>{other.name}</bdi></h1>
             <div className="text-xs text-slate-600">{t('chat.profileLink', { n: matchScore(me, other).total })}</div>

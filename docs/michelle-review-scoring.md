@@ -1,5 +1,7 @@
 # Compatibility scores and the Discover minimum: notes for Michelle's review
 
+> Note (27 Dec 2026): written on `feat/mary-ui-languages`. When the branch was merged into `Dev`, some of it changed: the languages migration is `008_profile_languages.sql`, and the questionnaire wording, the own-practice questions, the personality display, the 0% default minimum and the filters on Matches stayed as in `Dev`. Groups are built. `CLAUDE.md` describes the current state.
+
 Nothing in `matchScore`, the weights, `hardFilters.ts`, the score colour thresholds (55 / 75) or the questionnaire was
 changed. Everything below is presentation on Discover, or a finding for you to decide.
 

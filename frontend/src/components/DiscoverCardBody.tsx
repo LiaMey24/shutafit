@@ -5,7 +5,7 @@ import { ConditionSubsections, hasConditions, LifestyleTags } from './ConditionU
 import { useT, type MessageKey } from '../i18n';
 import { languageLabel } from '../i18n/labels';
 import type { Profile } from '../types';
-import { GapIcon } from './icons';
+import { CheckIcon, GapIcon } from './icons';
 
 type TabId = 'about' | 'conditions' | 'match';
 const ALL_TABS: TabId[] = ['about', 'conditions', 'match'];
@@ -176,6 +176,19 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
                 </li>
               ))}
             </ul>
+            {insights.shared.length > 0 && (
+              <section>
+                <h3 className="mb-2 font-bold">{t('card.shared')}</h3>
+                <ul className="space-y-1.5">
+                  {insights.shared.slice(0, 3).map((s) => (
+                    <li key={s} className="flex items-start gap-2 text-sm">
+                      <CheckIcon size={16} className="mt-0.5 shrink-0 text-ok-600" />
+                      <span>{s}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {insights.gaps.length > 0 && (
               <section>
                 <h3 className="mb-2 font-bold">{t('card.gaps')}</h3>

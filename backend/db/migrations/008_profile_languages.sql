@@ -1,4 +1,4 @@
--- 004_profile_languages.sql
+-- 008_profile_languages.sql
 -- Spoken languages for a profile (multi-select in onboarding and My Profile).
 --
 -- Stored as stable lowercase ISO 639 codes ('he', 'en', 'ru', 'ar', 'fr', 'es', ...), never as

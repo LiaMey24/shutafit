@@ -23,21 +23,22 @@ const me: Profile = {
   ...SEED_PROFILES[0],
   id: 'me',
   habits: { cleanliness: 4, sleep: 2, presence: 3, guests: 2, noise: 2 },
-  personality: { socialBattery: 3, weekend: 'trips', hobbies: ['cooking', 'yoga', 'reading'], shows: ['drama', 'docu'], music: ['indie', 'pop'] },
+  personality: { socialBattery: 3, weekend: ['trips'], hobbies: ['cooking', 'yoga', 'reading'], shows: ['drama', 'docu'], music: ['israeli', 'pop'] },
   filters: { maxBudget: 3200, areas: ['tlv', 'ramatgan'], smokes: false, okWithSmoker: false, hasPet: false, okWithPet: true, keepsKosher: false, kosherIsDealBreaker: false, keepsShabbat: false, shabbatIsDealBreaker: false },
 };
+const SIXTY = { ...EMPTY_FILTERS, minScore: 60 };
 const score = (id: string) => matchScore(me, SEED_PROFILES.find((p) => p.id === id)!).total;
 
 describe('minimum compatibility filter', () => {
-  it('defaults to 60 % with a 0–100 range in 5 % steps', () => {
-    expect(EMPTY_FILTERS.minScore).toBe(60);
-    expect(MIN_SCORE).toMatchObject({ min: 0, max: 100, step: 5, default: 60 });
+  it('shows everyone by default, with a 0–100 range in 5 % steps', () => {
+    expect(EMPTY_FILTERS.minScore).toBe(0);
+    expect(MIN_SCORE).toMatchObject({ min: 0, max: 100, step: 5, default: 0 });
   });
   it('is not an active filter at the default and counts when it differs', () => {
     expect(activeFilterCount(EMPTY_FILTERS)).toBe(0);
     expect(isEmptyFilters(EMPTY_FILTERS)).toBe(true);
     expect(activeFilterCount({ ...EMPTY_FILTERS, minScore: 40 })).toBe(1);
-    expect(activeFilterCount({ ...EMPTY_FILTERS, minScore: 0 })).toBe(1);
+    expect(activeFilterCount({ ...EMPTY_FILTERS, minScore: 85 })).toBe(1);
     expect(activeFilterCount({ ...EMPTY_FILTERS, minScore: 40, gender: 'f' })).toBe(2);
   });
   it('does not count on the Matches screen (matches are not filtered by score)', () => {
@@ -46,30 +47,30 @@ describe('minimum compatibility filter', () => {
   it('resetting the section or all filters restores the default', () => {
     const f = { ...EMPTY_FILTERS, minScore: 85 };
     expect(isSectionActive(f, 'minScore')).toBe(true);
-    expect(resetSection(f, 'minScore').minScore).toBe(60);
-    expect({ ...EMPTY_FILTERS, text: f.text }.minScore).toBe(60);
+    expect(resetSection(f, 'minScore').minScore).toBe(0);
+    expect({ ...EMPTY_FILTERS, text: f.text }.minScore).toBe(0);
   });
   it('keeps people at or above the minimum', () => {
-    expect(meetsMinScore(60, EMPTY_FILTERS)).toBe(true);
-    expect(meetsMinScore(59, EMPTY_FILTERS)).toBe(false);
+    expect(meetsMinScore(60, SIXTY)).toBe(true);
+    expect(meetsMinScore(59, SIXTY)).toBe(false);
     expect(meetsMinScore(0, { ...EMPTY_FILTERS, minScore: 0 })).toBe(true);
   });
   it('lowers to the lowest step that reveals the best hidden profile, or null when none is hidden', () => {
-    expect(lowerMinimumTarget([82, 59, 52, 35], EMPTY_FILTERS)).toBe(55);
-    expect(lowerMinimumTarget([70, 65], EMPTY_FILTERS)).toBeNull();
-    expect(lowerMinimumTarget([], EMPTY_FILTERS)).toBeNull();
+    expect(lowerMinimumTarget([82, 59, 52, 35], SIXTY)).toBe(55);
+    expect(lowerMinimumTarget([70, 65], SIXTY)).toBeNull();
+    expect(lowerMinimumTarget([], SIXTY)).toBeNull();
     expect(lowerMinimumTarget([20], { ...EMPTY_FILTERS, minScore: 25 })).toBe(20);
   });
 });
 
 describe('Discover deck with the minimum', () => {
   const deck = buildDeckFrom(SEED_PROFILES, me, {});
-  const shown = deck.filter((c) => meetsMinScore(c.score, EMPTY_FILTERS));
+  const shown = deck.filter((c) => meetsMinScore(c.score, SIXTY));
   it('keeps the descending compatibility sort', () => {
     const scores = shown.map((c) => c.score);
     expect(scores).toEqual([...scores].sort((a, b) => b - a));
   });
-  it('shows only 60 %+ by default and never changes a score', () => {
+  it('shows only 60 %+ when asked and never changes a score', () => {
     expect(shown.every((c) => c.score >= 60)).toBe(true);
     for (const c of shown) expect(c.score).toBe(matchScore(me, c.profile).total);
   });
@@ -83,9 +84,9 @@ describe('Discover deck with the minimum', () => {
 
 describe('demo data', () => {
   it('keeps the low-score examples unchanged', () => {
-    expect(score('d4')).toBe(35);
-    expect(score('d15')).toBe(35);
-    expect(score('d8')).toBe(45);
+    expect(score('d4')).toBe(34);
+    expect(score('d15')).toBe(34);
+    expect(score('d8')).toBe(42);
   });
   it('has highly compatible profiles (80 %+) that pass the hard filters', () => {
     const high = ['d21', 'd22', 'd23', 'd24'].map((id) => SEED_PROFILES.find((p) => p.id === id)).filter(Boolean) as Profile[];

@@ -1,31 +1,29 @@
-import { activeFilterCount, type FilterScope } from '../matching/searchFilters';
+import { activeFilterCount, type FilterScope, type SearchFilters } from '../matching/searchFilters';
 import { useFilters } from '../store/useFilters';
 import { useT } from '../i18n';
 import { FiltersIcon } from './icons';
 
 /**
- * Text search plus (optionally) a button that opens the filter sheet.
- * Discover uses the shared filter store and shows the filter button. Matches passes its own `value` / `onChange`
- * and no `onOpenFilters`: it is just a full-width search over existing matches and never reads the Discover filters.
+ * Text search plus the button that opens the filter sheet. Discover uses the shared filter store; Matches passes its own
+ * `filters` / `onChange`, so the two screens never filter each other.
  */
-export default function SearchBar({ onOpenFilters, scope = 'discover', value, onChange }: { onOpenFilters?: () => void; scope?: FilterScope; value?: string; onChange?: (v: string) => void }) {
+export default function SearchBar({ onOpenFilters, scope = 'discover', filters: own, onChange }: { onOpenFilters: () => void; scope?: FilterScope; filters?: SearchFilters; onChange?: (f: SearchFilters) => void }) {
   const { t, tp } = useT();
-  const filters = useFilters((s) => s.filters);
-  const setFilters = useFilters((s) => s.set);
+  const shared = useFilters((s) => s.filters);
+  const setShared = useFilters((s) => s.set);
+  const filters = own ?? shared;
+  const setFilters = onChange ?? setShared;
   const count = activeFilterCount(filters, scope);
-  const controlled = onChange !== undefined;
-  const text = controlled ? (value ?? '') : filters.text;
   return (
     <div className="flex gap-2">
       <input
         type="search"
         aria-label={t('search.label')}
-        value={text}
-        onChange={(e) => (controlled ? onChange(e.target.value) : setFilters({ ...filters, text: e.target.value }))}
+        value={filters.text}
+        onChange={(e) => setFilters({ ...filters, text: e.target.value })}
         placeholder={t('search.placeholder')}
         className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
       />
-      {onOpenFilters && (
       <button
         type="button"
         onClick={onOpenFilters}
@@ -39,7 +37,6 @@ export default function SearchBar({ onOpenFilters, scope = 'discover', value, on
           </span>
         )}
       </button>
-      )}
     </div>
   );
 }

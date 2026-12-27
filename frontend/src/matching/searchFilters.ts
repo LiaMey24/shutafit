@@ -1,3 +1,4 @@
+import { areasOverlap, cityOf } from '../data/areas';
 import { monthsFromNow } from '../data/moveIn';
 import type { Gender, Profile } from '../types';
 import { practices, lifestyleOf, type ConditionId, type LifestyleId } from './conditions';
@@ -12,9 +13,10 @@ export const BUDGET_RANGE = { min: 1800, max: 5500, step: 100 } as const;
 
 /**
  * Minimum compatibility (presentation filter on Discover only; it never changes a score and never bypasses
- * the hard filters). Default 60 %, adjustable 0–100 % in 5 % steps. Proposed default, see docs/michelle-review-scoring.md.
+ * the hard filters). Adjustable 0–100 % in 5 % steps. The default is 0 (everyone who passes the hard filters is shown);
+ * a 60 % default is a proposal the team has not decided on, see docs/michelle-review-scoring.md.
  */
-export const MIN_SCORE = { min: 0, max: 100, step: 5, default: 60 } as const;
+export const MIN_SCORE = { min: 0, max: 100, step: 5, default: 0 } as const;
 
 /** Move-in window in months from now; the top end means "no upper limit". */
 export const MOVE_IN_RANGE = { min: 0, max: 11, step: 1 } as const;
@@ -201,8 +203,8 @@ export function matchesSearch(p: Profile, f: SearchFilters): boolean {
   if (f.gender !== 'all' && p.gender !== f.gender) return false;
 
   const areas = p.filters.areas;
-  if (f.includeAreas.length && !f.includeAreas.some((a) => areas.includes(a))) return false;
-  if (f.excludeAreas.some((a) => areas.includes(a))) return false;
+  if (f.includeAreas.length && !f.includeAreas.some((a) => areas.some((x) => areasOverlap(a, x)))) return false;
+  if (f.excludeAreas.some((a) => areas.some((x) => x === a || cityOf(x) === a))) return false;
 
   if (f.lifestyle.length) {
     const traits = lifestyleOf(p);

@@ -73,7 +73,7 @@ export default function Chats() {
             return (
               <li key={profileId}>
                 <Link to={`/chat/${profileId}`} aria-label={t('chats.open', { name: p.name })} className="flex min-h-[72px] items-center gap-3 py-3 ps-4">
-                  <Avatar name={p.name} photo={p.photo} id={p.id} className="h-14 w-14 text-xl" />
+                  <Avatar photo={p.photo} id={p.id} className="h-14 w-14" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="truncate font-bold"><bdi>{p.name}</bdi></span>

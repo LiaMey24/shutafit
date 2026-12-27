@@ -1,5 +1,7 @@
 # Handover for Michelle: conditions, lifestyle and spoken languages
 
+> Note (27 Dec 2026): written on `feat/mary-ui-languages`. When the branch was merged into `Dev`, some of it changed: the languages migration is `008_profile_languages.sql`, and the questionnaire wording, the own-practice questions, the personality display, the 0% default minimum and the filters on Matches stayed as in `Dev`. Groups are built. `CLAUDE.md` describes the current state.
+
 Branch `feat/mary-ui-languages` (local, not pushed). Your matching code is **unchanged**: `hardFilters.ts`, `score.ts`, `insights.ts` are byte-identical to `Dev`. Everything below is additive and optional, so old profiles and old saved data keep working.
 
 ## 1. Practising vs accepting (the distinction the UI relies on)
@@ -30,13 +32,13 @@ Branch `feat/mary-ui-languages` (local, not pushed). Your matching code is **unc
 | `conditionPrefs` | `{smoking|pets|shabbat|kosher|hosting: 'required'|'excluded'}` for the states the legacy fields cannot express | device (localStorage `shutafit-v1`) |
 | `hostsPartners` | own practice: hosts a romantic partner overnight (no longer asked anywhere in the UI, see section 10; kept in the model and in the demo profile) | device |
 | `lifestyle` | up to 8 chips: `workFromHome, quiet, earlyBird, nightOwl, hostsFriends, lgbtq, vegetarian, vegan` | device |
-| `languages` | spoken languages, ids `he,en,ru,ar,fr,es` | **database** (migration 004, drafted, not applied) |
+| `languages` | spoken languages, ids `he,en,ru,ar,fr,es` | **database** (migration 008, drafted, not applied) |
 
 `src/matching/conditions.ts` maps the UI onto the legacy fields: smoking/pets *excluded* write `okWithSmoker/okWithPet=false`; kosher/Shabbat *required* write `keeps* + *IsDealBreaker`; everything else goes to `conditionPrefs`. `conditionState(p, id)` reads it back (legacy fields win).
 
 ## 4. Proposed migration
 
-`docs/proposed-migrations/005_profile_conditions_lifestyle.sql`: `condition_prefs jsonb not null default '{}'`, `hosts_partners boolean` (null = unknown), `lifestyle text[]` (null = never chosen). It is **outside** `backend/db/migrations` on purpose; it was only syntax-checked on a throwaway in-memory Postgres. Nothing was applied to Neon.
+`docs/proposed-migrations/NNN_profile_conditions_lifestyle.sql`: `condition_prefs jsonb not null default '{}'`, `hosts_partners boolean` (null = unknown), `lifestyle text[]` (null = never chosen). It is **outside** `backend/db/migrations` on purpose; it was only syntax-checked on a throwaway in-memory Postgres. Nothing was applied to Neon.
 
 ## 5. Matching decisions we need from you
 
@@ -60,7 +62,7 @@ A chip and a habit scale can disagree (chip "quiet home", noise answer 4). Nothi
 
 ## 8. Backend work still needed for cross-device persistence
 
-1. Decide section 5, then move the proposal to `backend/db/migrations/005_...sql` (deploy order: migration, backend, frontend).
+1. Decide section 5, then move the proposal to `backend/db/migrations/NNN_...sql` (deploy order: migration, backend, frontend).
 2. `backend/src/routes.ts`: add `condition_prefs`, `hosts_partners`, `lifestyle` to `PROFILE_COLUMNS`; validators like `languageIds()` (object with only the five keys and `required|excluded`; ids from the eight; boolean). `PUT /profile` is a full-row upsert, so the frontend must always send the three fields.
 3. `frontend/src/store/cloud.ts`: add them to `toRow`/`fromRow` (`fromRow` returns `undefined` when the column is absent, as for languages, so the frontend still works against an old backend).
 4. `useApp.hydrate`: today the three fields are copied from the local profile on login. Switch them to the languages rules (`dirty`/`aware`: database wins once the column exists; first sync uploads local-only values).

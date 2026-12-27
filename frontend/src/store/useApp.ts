@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import { demoMatches } from '../data/demoMatches';
+import { toHobbies, toMusic, toShows, toWeekends } from '../data/questions';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import { normalizeLanguages } from '../data/languages';
 import { demoProfile } from '../data/demoProfile';
@@ -9,6 +10,7 @@ import { translate, type Lang, type MessageKey } from '../i18n';
 import { matchScore } from '../matching/score';
 import { cloudUser, pushMatch, pushMessage, pushProfileChecked, pushSwipe, type CloudState } from './cloud';
 import { buildDeckFrom, isMutualLike, mergeMatches, mergeMessages, mergePool, missingMatches, type Candidate } from './deck';
+import { lastWriteOk, safeStorage } from './safeStorage';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
 /** Free tier: swipes per day (spec §9). */
@@ -50,10 +52,14 @@ interface AppState {
   applySocial: (s: { others: Profile[]; likedMe: string[]; matches: Match[] }) => void;
   receiveMessages: (profileId: string, msgs: Message[]) => void;
   clearPendingMatch: () => void;
-  saveProfile: (p: Profile) => void;
+  /** Returns false, and keeps the previous profile, when it was stored nowhere: the browser storage is full and there is no login. */
+  saveProfile: (p: Profile) => boolean;
   /** Offline demo mode only: replace the profile with the sample demo profile (also used to restore it). */
   loadDemoProfile: () => void;
-  /** Saves locally first, then waits for the database; rejects when the write fails (the local copy is kept). */
+  /**
+   * Saves locally first, then waits for the database; rejects when the write fails (the local copy is kept).
+   * Rejects with StorageFullError, and keeps the previous profile, when the profile could be stored nowhere.
+   */
   saveProfileChecked: (p: Profile) => Promise<void>;
   /** Records a swipe; returns true when it created a mutual match. */
   swipe: (profileId: string, dir: SwipeDir) => boolean;
@@ -74,6 +80,19 @@ function demoLikesBack(me: Profile, other: Profile): boolean {
   return Math.random() < chance;
 }
 
+/** Version 1: the weekend answer became a list, and the weekend, hobby, TV and music options changed. */
+function migrateAnswers(persisted: unknown): AppState {
+  const state = persisted as AppState;
+  const fix = (p: Profile): Profile => ({ ...p, personality: { ...p.personality, weekend: toWeekends(p.personality.weekend), shows: toShows(p.personality.shows), hobbies: toHobbies(p.personality.hobbies), music: toMusic(p.personality.music) } });
+  return { ...state, me: state.me && fix(state.me), others: (state.others ?? []).map(fix) };
+}
+
+/** The browser storage is full and there is no login, so nothing was saved. */
+export class StorageFullError extends Error {}
+
+/** Whether the latest change reached the browser storage, or will reach the database. */
+const stored = () => lastWriteOk() || cloudUser() !== null;
+
 const sameLanguages = (a: string[] | undefined, b: string[] | undefined) => JSON.stringify(normalizeLanguages(a)) === JSON.stringify(normalizeLanguages(b));
 
 /**
@@ -81,8 +100,13 @@ const sameLanguages = (a: string[] | undefined, b: string[] | undefined) => JSON
  * A changed spoken-languages selection is marked unconfirmed until the database accepted it.
  */
 async function writeProfile(set: (p: Partial<AppState>) => void, get: () => AppState, p: Profile): Promise<void> {
-  const changed = !sameLanguages(get().me?.languages, p.languages);
+  const { me: before, languagesDirty } = get();
+  const changed = !sameLanguages(before?.languages, p.languages);
   set({ me: p, ...(changed ? { languagesDirty: true } : {}) });
+  if (!stored()) {
+    set({ me: before, languagesDirty });
+    throw new StorageFullError();
+  }
   await pushProfileChecked(p);
   if (sameLanguages(get().me?.languages, p.languages)) set({ languagesDirty: false });
 }
@@ -178,7 +202,9 @@ export const useApp = create<AppState>()(
       },
 
       saveProfile: (p) => {
+        // The local part of writeProfile runs synchronously, so the result is known here.
         void writeProfile(set, get, p).catch((e) => console.warn('[cloud] profile write failed', e));
+        return get().me === p;
       },
 
       swipe: (profileId, dir) => {
@@ -238,7 +264,7 @@ export const useApp = create<AppState>()(
       reset: () =>
         set({ me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false }),
     }),
-    { name: 'shutafit-v1' },
+    { name: 'shutafit-v1', storage: createJSONStorage(() => safeStorage(localStorage)), version: 1, migrate: migrateAnswers },
   ),
 );
 

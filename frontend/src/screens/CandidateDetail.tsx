@@ -2,14 +2,17 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import MatchModal from '../components/MatchModal';
 import HabitScale, { HabitScaleLegend } from '../components/HabitScale';
-import { ConditionSubsections, hasConditions, LifestyleTags } from '../components/ConditionUI';
-import { Hero, ScoreRing, Section } from '../components/ui';
-import { AREAS, HABIT_QUESTIONS } from '../data/questions';
+import { PersonalityView } from '../components/Personality';
+import { ConditionSubsections, hasConditions, LifestyleTags, PracticeTags } from '../components/ConditionUI';
+import { Hero, InsightsView, ScoreRing, Section } from '../components/ui';
+import { areaLabel } from '../data/areas';
+import { HABIT_QUESTIONS } from '../data/questions';
 import { useT, type MessageKey } from '../i18n';
-import { languageLabel, optionLabel } from '../i18n/labels';
+import { languageLabel, reasonLabels } from '../i18n/labels';
 import { passesHardFilters } from '../matching/hardFilters';
 import { cardConditions, cardLifestyle, categoryScores, type CategoryKey } from '../matching/cardData';
 import { monthLabel } from '../data/moveIn';
+import { buildInsights } from '../matching/insights';
 import { matchScore } from '../matching/score';
 import { getProfile, useApp } from '../store/useApp';
 import type { SwipeDir } from '../types';
@@ -32,16 +35,6 @@ function Bar({ label, value }: { label: string; value: number }) {
 
 const CAT_LABEL: Record<CategoryKey, MessageKey> = { budget: 'card.catBudget', area: 'card.catArea', conditions: 'card.catConditions', lifestyle: 'card.catLifestyle', moveIn: 'card.catMoveIn' };
 
-/** The matching engine reports deal-breaker reasons as Hebrew words (not changed); map them to dictionary keys. */
-const REASON_KEYS: Record<string, MessageKey> = {
-  'עישון': 'detail.reasonSmoking',
-  'חיית מחמד': 'detail.reasonPets',
-  'כשרות': 'detail.reasonKosher',
-  'שמירת שבת': 'detail.reasonShabbat',
-  'תקציב': 'detail.reasonBudget',
-  'אזור': 'detail.reasonArea',
-};
-
 export default function CandidateDetail() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -56,6 +49,7 @@ export default function CandidateDetail() {
   if (!other) return <Navigate to="/discover" replace />;
 
   const score = matchScore(me, other);
+  const insights = buildInsights(me, other, lang);
   const categories = categoryScores(me, other);
   const conditions = cardConditions(other);
   const traits = cardLifestyle(other);
@@ -87,6 +81,10 @@ export default function CandidateDetail() {
         </div>
 
         <Section title={t('detail.breakdown')}>
+          <div className="mb-3 space-y-3 border-b border-slate-100 pb-3">
+            <Bar label={t('detail.habitsShare')} value={score.habits} />
+            <Bar label={t('detail.personalityShare')} value={score.personality} />
+          </div>
           <div className="space-y-3">
             {categories.map((c) => <Bar key={c.key} label={t(CAT_LABEL[c.key])} value={c.percent} />)}
           </div>
@@ -103,17 +101,22 @@ export default function CandidateDetail() {
           {filter.ok ? (
             <p className="mt-3 text-xs text-emerald-700">{t('detail.passesAll')}</p>
           ) : (
-            <p className="mt-3 text-xs font-medium text-coral-700">{t('detail.failsSome', { reasons: filter.reasons.map((r) => (REASON_KEYS[r] ? t(REASON_KEYS[r]) : r)).join(', ') })}</p>
+            <p className="mt-3 text-xs font-medium text-coral-700">{t('detail.failsSome', { reasons: reasonLabels(lang, filter.reasons) })}</p>
           )}
+        </Section>
+
+        <Section title={t('detail.insights')}>
+          <InsightsView insights={insights} otherName={other.name} />
         </Section>
 
         <Section title={t('detail.logistics')}>
           <div className="space-y-3 text-sm">
             <div className="space-y-1">
               <div className="flex items-center gap-2"><WalletIcon size={18} className="shrink-0 text-brand-600" />{t('detail.upTo', { amount: formatShekel(other.filters.maxBudget, locale) })}</div>
-              <div className="flex items-center gap-2"><MapPinIcon size={18} className="shrink-0 text-brand-600" />{other.filters.areas.map((a) => optionLabel(lang, AREAS, a)).join(', ')}</div>
+              <div className="flex items-center gap-2"><MapPinIcon size={18} className="shrink-0 text-brand-600" />{other.filters.areas.map((a) => areaLabel(a, lang)).join(', ')}</div>
               {other.moveIn && <div className="flex items-center gap-2"><CalendarIcon size={18} className="shrink-0 text-brand-600" />{monthLabel(other.moveIn, locale)}</div>}
             </div>
+            <PracticeTags profile={other} />
             {spoken.length > 0 && (
               <div>
                 <h3 className="mb-1.5 text-xs font-medium text-slate-600">{t('card.spokenLanguages')}</h3>
@@ -137,6 +140,10 @@ export default function CandidateDetail() {
               </div>
             )}
           </div>
+        </Section>
+
+        <Section title={t('vibe.title')}>
+          <PersonalityView profile={other} />
         </Section>
       </div>
 

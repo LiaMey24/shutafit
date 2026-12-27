@@ -21,13 +21,13 @@ g.window = Object.assign(globalThis, { matchMedia: () => ({ matches: false, addE
 
 describe('My Profile structure', () => {
   it('has the sections in the requested order', () => {
-    const order = ["t('languages.title')", "t('profile.housing')", "t('profile.conditions')", "t('profile.lifestyle')", "t('profile.habitsPersonality')", "t('settings.title')", "t('profile.subscription')", "t('profile.account')"];
+    const order = ["t('languages.title')", "t('profile.housing')", "t('profile.conditions')", "t('profile.lifestyle')", "t('profile.habitsPersonality')", "t('vibe.title')", "t('settings.title')", "t('profile.subscription')", "t('profile.account')"];
     const at = order.map((s) => source.indexOf(`title={${s}}`));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
   it('every editable section uses the shared pencil + Save/Cancel pattern', () => {
-    expect(source.match(/\{\.\.\.common\('/g)?.length).toBe(5); // languages, housing, conditions, lifestyle, habits
+    expect(source.match(/\{\.\.\.common\('/g)?.length).toBe(6); // languages, housing, conditions, lifestyle, habits, personality
     expect(source).toContain("t('profile.save')");
     expect(source).toContain("t('profile.confirmNo')");
   });
@@ -46,8 +46,9 @@ describe('My Profile structure', () => {
     expect(source).toMatch(/setConfirming\('reset'\)/);
     expect(source).toMatch(/confirming === 'reset' && \(\s*<ConfirmDialog\s+danger/);
   });
-  it('has no personality / social-energy content and a single appearance button', () => {
-    expect(source).not.toMatch(/hobbies|WEEKENDS|SOCIAL_QUESTION|socialBattery|MUSIC|SHOWS/);
+  it('edits the personality answers through the shared fields, and has a single appearance button', () => {
+    expect(source).toContain('<PersonalityFields');
+    expect(source).toContain('<PracticeFields');
     expect(source).not.toContain('role="switch"');
     expect(source).toContain("t('settings.appearance')");
   });

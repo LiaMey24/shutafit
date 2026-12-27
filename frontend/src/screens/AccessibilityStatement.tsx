@@ -3,11 +3,6 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../store/useApp';
 import { ArrowIcon } from '../components/icons';
 
-/** Placeholder marker for details the team still has to fill in. */
-function Todo({ children }: { children: ReactNode }) {
-  return <mark className="rounded bg-amber-100 px-1 text-amber-900">[להשלמה: {children}]</mark>;
-}
-
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2 rounded-2xl bg-white p-4 text-sm leading-relaxed text-slate-800 shadow-sm">
@@ -22,12 +17,12 @@ export default function AccessibilityStatement() {
   const hasProfile = useApp((s) => !!s.me);
   return (
     <div lang="he" dir="rtl" className="space-y-4 px-4 pt-16 pb-8">
-      <Link to={hasProfile ? '/discover' : '/onboarding'} className="inline-block text-sm font-medium text-brand-700 underline">
+      <Link to={hasProfile ? '/discover' : '/'} className="inline-block text-sm font-medium text-brand-700 underline">
         <ArrowIcon width={16} height={16} className="me-1 inline-block align-[-3px]" />חזרה לאפליקציה
       </Link>
       <h1 className="text-2xl font-extrabold">הצהרת נגישות</h1>
       <p className="text-sm text-slate-600">
-        עודכנה לאחרונה: <time dateTime="2026-12-07">7 בדצמבר 2026</time>
+        עודכנה לאחרונה: <time dateTime="2026-12-27">27 בדצמבר 2026</time>
       </p>
 
       <Block title="על ההצהרה והתקן">
@@ -50,16 +45,16 @@ export default function AccessibilityStatement() {
           <li>ההחלקה על כרטיסי המועמדים אינה חובה: יש כפתורי „מתאים לי” ו„לא הפעם” שעובדים במקלדת ובקורא מסך.</li>
           <li>ציון ההתאמה, נקודות החפיפה והפערים מוצגים בטקסט ובסמלים, לא רק בצבע.</li>
           <li>הודעות חדשות בצ׳אט והודעה על סיום ההחלקות היומיות מוכרזות לקורא המסך.</li>
-          <li>חלונות קופצים (כמו מסך ה-MATCH ותפריט הנגישות) נסגרים במקש Escape ומחזירים את המיקוד למקום שבו היה.</li>
+          <li>חלונות קופצים (כמו מסך ההתאמה ותפריט הנגישות) נסגרים במקש Escape ומחזירים את המיקוד למקום שבו היה.</li>
           <li>ניגודיות צבעים של 4.5:1 לפחות לטקסט, ותמיכה בהגדרת „הפחתת תנועה” של מערכת ההפעלה.</li>
-          <li>תמיכה מלאה בכיווניות מימין לשמאל ובשפה העברית.</li>
+          <li>תמיכה מלאה בעברית מימין לשמאל ובאנגלית משמאל לימין. ההצהרה הזאת זמינה בעברית בלבד.</li>
         </ul>
       </Block>
 
       <Block title="איך משתמשים בתפריט הנגישות ובמקלדת">
         <ul className="list-disc space-y-1 ps-5">
           <li>
-            כפתור „תפריט נגישות” נמצא בצד שמאל של המסך, בערך באמצע הגובה. בתפריט אפשר לבחור את ההתאמות הרצויות, וההגדרות נשמרות במכשיר
+            כפתור „תפריט נגישות” נמצא בפינה העליונה בצד שמאל (באנגלית: בצד ימין), ובמסך הגילוי ובתצוגת הכרטיס בפינה התחתונה. בתפריט אפשר לבחור את ההתאמות הרצויות, וההגדרות נשמרות במכשיר
             לביקור הבא. כפתור „איפוס הגדרות נגישות” מחזיר את ברירת המחדל.
           </li>
           <li>מקש Tab עובר לרכיב הבא, ו-Shift+Tab לרכיב הקודם. Enter או רווח מפעילים כפתור או קישור.</li>
@@ -73,8 +68,8 @@ export default function AccessibilityStatement() {
       <Block title="מגבלות ידועות ודרכים חלופיות">
         <ul className="list-disc space-y-1 ps-5">
           <li>
-            Shutafit היא אב-טיפוס אוניברסיטאי. המשתמשים האחרים הם פרופילי הדגמה, אין שרת, וכל הנתונים נשמרים רק בדפדפן שלך. התשובות בצ׳אט
-            נשלחות אוטומטית לצורך הדגמה.
+            Shutafit היא אב-טיפוס אוניברסיטאי. חלק מהמשתמשים הם פרופילי הדגמה, והתשובות שלהם בצ׳אט נשלחות אוטומטית. כשמתחברים לחשבון, הנתונים
+            נשמרים בשרת ובמסד נתונים בענן, וגם בדפדפן שלך.
           </li>
           <li>אין באפליקציה תוכן שמע או וידאו, ולכן אין צורך בכתוביות או בתמלול.</li>
           <li>
@@ -82,7 +77,7 @@ export default function AccessibilityStatement() {
             נוסף.
           </li>
           <li>חלק מהסמלים (אימוג׳י) בתוך הטקסט עשויים להיות מוקראים בשמם על ידי קורא המסך.</li>
-          <li>אישור איפוס נתוני ההדגמה משתמש בחלון האישור המובנה של הדפדפן, שעיצובו אינו מושפע מתפריט הנגישות.</li>
+          <li>אישור הסרת תמונת הפרופיל משתמש בחלון האישור המובנה של הדפדפן, שעיצובו אינו מושפע מתפריט הנגישות.</li>
           <li>האפליקציה עוצבה למסך טלפון. בהגדלת טקסט גבוהה, חלק מהמסכים ידרשו גלילה אנכית.</li>
           <li>
             האפליקציה טרם נבדקה בבדיקת נגישות מקצועית או עם משתמשים עם מוגבלות. אם נתקלת בבעיה, נשמח לקבל פנייה ולספק את המידע בדרך חלופית,
@@ -93,26 +88,12 @@ export default function AccessibilityStatement() {
 
       <Block title="פנייה בנושא נגישות">
         <p>נתקלת בבעיית נגישות או שיש לך הצעה לשיפור? נשמח לשמוע ולטפל בהקדם.</p>
-        <dl className="space-y-1">
-          <div>
-            <dt className="inline font-medium">רכז/ת נגישות: </dt>
-            <dd className="inline">
-              <Todo>שם ותפקיד</Todo>
-            </dd>
-          </div>
-          <div>
-            <dt className="inline font-medium">דוא״ל: </dt>
-            <dd className="inline">
-              <Todo>כתובת דוא״ל</Todo>
-            </dd>
-          </div>
-          <div>
-            <dt className="inline font-medium">טלפון: </dt>
-            <dd className="inline">
-              <Todo>מספר טלפון</Todo>
-            </dd>
-          </div>
-        </dl>
+        <p>
+          <span className="font-medium">דוא״ל: </span>
+          <a href="mailto:michelle.mor@mail.huji.ac.il" className="text-brand-700 underline">
+            <bdi>michelle.mor@mail.huji.ac.il</bdi>
+          </a>
+        </p>
         <p>כדי שנוכל לטפל בפנייה, כדאי לציין באיזה מסך נתקלת בבעיה, מה ניסית לעשות, ובאיזה דפדפן או טכנולוגיה מסייעת השתמשת.</p>
       </Block>
     </div>

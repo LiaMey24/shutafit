@@ -4,26 +4,26 @@ import { ConditionSubsections, LifestyleTags } from '../components/ConditionUI';
 import { emptyProfile } from '../data/newProfile';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import { cardConditions, cardLifestyle } from './cardData';
-import { conditionState, CONDITION_IDS, toggleCondition, toggleLifestyleOf } from './conditions';
+import { conditionState, CONDITION_IDS, tidyPets, toggleCondition, toggleLifestyleOf, withPetAttitude, withPractice } from './conditions';
 import { passesHardFilters } from './hardFilters';
 import type { Profile } from '../types';
 
 const html = (el: JSX.Element) => renderToStaticMarkup(el);
 
-describe('a new profile starts neutral', () => {
+describe('a new profile starts neutral, except that a smoker is excluded (the questionnaire default)', () => {
   const p = emptyProfile();
-  it('has no required or excluded condition', () => {
-    for (const id of CONDITION_IDS) expect(conditionState(p, id)).toBe('neutral');
-    expect(cardConditions(p)).toEqual({ required: [], excluded: [] });
+  it('has no other required or excluded condition', () => {
+    for (const id of CONDITION_IDS) expect(conditionState(p, id)).toBe(id === 'smoking' ? 'excluded' : 'neutral');
+    expect(cardConditions(p)).toEqual({ required: [], excluded: ['smoking'] });
     expect(p.conditionPrefs).toBeUndefined();
   });
-  it('is not a deal-breaker for anyone (matching sees no filter)', () => {
-    expect(p.filters.okWithSmoker).toBe(true);
+  it('is otherwise not a deal-breaker for anyone', () => {
+    expect(p.filters.okWithSmoker).toBe(false);
     expect(p.filters.okWithPet).toBe(true);
     expect(p.filters.kosherIsDealBreaker || p.filters.shabbatIsDealBreaker).toBe(false);
     const withAreas = { ...p.filters, areas: ['tlv'] };
-    const smokerWithPet = { ...withAreas, smokes: true, hasPet: true };
-    const r = passesHardFilters(withAreas, smokerWithPet);
+    const withPet = { ...withAreas, hasPet: true };
+    const r = passesHardFilters(withAreas, withPet);
     expect(r.ok).toBe(true);
     expect(r.reasons).toEqual([]);
   });
@@ -33,12 +33,36 @@ describe('a new profile starts neutral', () => {
   });
 });
 
+describe('own practices and the pet attitude stay in step with the conditions', () => {
+  it('the pet attitude sets the pets condition and the other way round', () => {
+    const p = emptyProfile();
+    const no = withPetAttitude(p, 'no');
+    expect([no.filters.okWithPet, conditionState(no, 'pets')]).toEqual([false, 'excluded']);
+    const prefer = withPetAttitude(no, 'preferNot');
+    expect([prefer.filters.okWithPet, prefer.filters.petAttitude, conditionState(prefer, 'pets')]).toEqual([true, 'preferNot', 'neutral']);
+    expect(toggleCondition(prefer, 'pets', 'excluded').filters).toMatchObject({ okWithPet: false, petAttitude: 'no' });
+    const required = toggleCondition(prefer, 'pets', 'required');
+    expect(required.filters).toMatchObject({ okWithPet: true, petAttitude: 'yes' });
+    expect(conditionState(withPetAttitude(required, 'preferNot'), 'pets')).toBe('neutral');
+  });
+  it('a kosher or Shabbat deal-breaker ends when the person no longer keeps it', () => {
+    const p = toggleCondition(emptyProfile(), 'kosher', 'required');
+    expect(p.filters).toMatchObject({ keepsKosher: true, kosherIsDealBreaker: true });
+    expect(withPractice(p, 'keepsKosher', false).filters).toMatchObject({ keepsKosher: false, kosherIsDealBreaker: false });
+  });
+  it('pet details are trimmed, and dropped without a pet', () => {
+    const p = emptyProfile();
+    const withPet = { ...p, filters: { ...p.filters, hasPet: true, petTypes: ['cat' as const], petDetails: ' חתולה ' } };
+    expect(tidyPets(withPet).filters).toMatchObject({ petTypes: ['cat'], petDetails: 'חתולה' });
+    expect(tidyPets(withPractice(withPet, 'hasPet', false)).filters).toMatchObject({ petTypes: [], petDetails: '' });
+  });
+});
+
 describe('explicit selections are what gets displayed', () => {
   it('shows exactly the selected conditions, on the side selected', () => {
     let p = emptyProfile();
     p = toggleCondition(p, 'pets', 'required');
     p = toggleCondition(p, 'hosting', 'excluded');
-    p = toggleCondition(p, 'smoking', 'excluded');
     expect(cardConditions(p)).toEqual({ required: ['pets'], excluded: ['smoking', 'hosting'] });
     p = toggleCondition(p, 'pets', 'required'); // click again clears it
     expect(cardConditions(p).required).toEqual([]);

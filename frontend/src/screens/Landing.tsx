@@ -14,7 +14,7 @@ import { useApp } from '../store/useApp';
  * remapping in index.css does not apply here.
  */
 
-const primary = 'flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#6b3fa0] text-base font-bold text-[#ffffff] shadow-[0_12px_24px_-10px_rgba(107,63,160,0.7)] transition hover:bg-[#522587] active:scale-[0.98]';
+const primary = 'flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full border border-[#6b3fa0] bg-[#6b3fa0] text-base font-bold text-[#ffffff] shadow-[0_12px_24px_-10px_rgba(107,63,160,0.7)] transition hover:bg-[#522587] active:scale-[0.98]';
 const secondary = 'flex min-h-[50px] w-full items-center justify-center rounded-full border border-[#d8ccf0] bg-[#ffffff] text-base font-bold text-[#522587] transition hover:bg-[#f8f1ff] active:scale-[0.98]';
 
 export default function Landing() {
@@ -29,7 +29,7 @@ export default function Landing() {
   return (
     <div className="flex min-h-dvh flex-col bg-[#fcfaff] px-6 pb-5 pt-5 text-[#24143d]">
       {/* The end corner is left free for the floating accessibility button. */}
-      <header className="flex items-center gap-2.5 pe-14">
+      <header className="flex flex-wrap items-center gap-2.5 pe-14">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#6b3fa0]">
           <HeartMark className="h-7 w-7" color="#ffffff" />
         </span>
@@ -78,7 +78,7 @@ export default function Landing() {
                   loadDemoProfile();
                   navigate('/discover');
                 }}
-                className="block min-h-[36px] w-full text-sm font-bold text-[#522587] underline"
+                className="block min-h-[44px] w-full text-sm font-bold text-[#522587] underline"
               >
                 {t('onboarding.useDemo')}
               </button>
@@ -88,11 +88,11 @@ export default function Landing() {
       </div>
 
       <footer className="mt-3 flex items-center justify-center gap-4 text-xs text-[#5b4d73]">
-        <button type="button" lang={lang === 'he' ? 'en' : 'he'} onClick={() => setLang(lang === 'he' ? 'en' : 'he')} className="flex min-h-[32px] items-center gap-1">
+        <button type="button" lang={lang === 'he' ? 'en' : 'he'} onClick={() => setLang(lang === 'he' ? 'en' : 'he')} className="flex min-h-[44px] items-center gap-1">
           <GlobeIcon width={14} height={14} aria-hidden="true" />
           {lang === 'he' ? 'English' : 'עברית'}
         </button>
-        <Link to="/accessibility" className="underline">{t('settings.accessibility')}</Link>
+        <Link to="/accessibility" className="flex min-h-[44px] items-center underline">{t('settings.accessibility')}</Link>
       </footer>
     </div>
   );
