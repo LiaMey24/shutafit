@@ -22,7 +22,9 @@ describe('living compatibility is the five habits only', () => {
     const a = buildDeckFrom(pool, me, {});
     const b = buildDeckFrom(pool.map(strip), strip(me), {});
     expect(b.map((c) => [c.profile.id, c.score])).toEqual(a.map((c) => [c.profile.id, c.score]));
-    expect(a.map((c) => c.score)).toEqual([...a.map((c) => c.score)].sort((x, y) => y - x));
+    // Without "prefer not" answers the deck follows the score exactly (preferences.test.ts covers the rest).
+    const plain = buildDeckFrom(pool, { ...me, roommatePrefs: undefined }, {}).map((c) => c.score);
+    expect(plain).toEqual([...plain].sort((x, y) => y - x));
   });
 });
 

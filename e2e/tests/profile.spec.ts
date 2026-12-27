@@ -15,6 +15,10 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await languages.fill('רוסית');
   await languages.press('Enter');
   await languages.press('Escape');
+  await page.getByRole('radiogroup', { name: 'יש לי חיית מחמד' }).getByRole('radio', { name: 'כן' }).click();
+  await page.getByRole('button', { name: 'חתול', exact: true }).click();
+  await page.getByLabel('פירוט (לא חובה)').fill('רגוע מאוד');
+  await page.getByRole('radiogroup', { name: 'אני טבעוני/ת' }).getByRole('radio', { name: 'כן' }).click();
   await next.click();
   const area = page.getByRole('combobox', { name: 'חיפוש עיר או שכונה' });
   for (const typed of ['פלור', 'זכרון יעקב', 'חיפה']) {
@@ -24,10 +28,9 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await page.getByRole('button', { name: 'הסרת חיפה' }).click();
   await expect(area).toBeFocused();
   await next.click();
-  await page.getByRole('radiogroup', { name: 'יש לי חיית מחמד' }).getByRole('radio', { name: 'כן' }).click();
-  await page.getByRole('button', { name: 'חתול', exact: true }).click();
-  await page.getByLabel('פירוט (לא חובה)').fill('רגוע מאוד');
-  await page.getByRole('radio', { name: 'מעדיף/ה שלא' }).click();
+  const scale = (name: string) => page.getByRole('radiogroup', { name, exact: true });
+  await scale('חיות מחמד').getByRole('radio', { name: 'מעדיף/ה שלא' }).click();
+  await scale('מטבח טבעוני').getByRole('radio', { name: 'לא מתאים לי' }).click();
   await next.click();
   for (const g of await page.getByRole('radiogroup').all()) await g.getByRole('radio').nth(2).click();
   await page.getByRole('button', { name: /גיימינג/ }).click();
@@ -51,7 +54,10 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await expect(page.getByText('יש חיית מחמד: חתול · רגוע מאוד')).toBeVisible();
   await expect(page.getByText('פלורנטין, תל אביב, זכרון יעקב')).toBeVisible();
   await expect(page.getByText('מעדיף/ה בלי חיות מחמד')).toBeVisible();
+  // The step 3 scales come back from the database.
+  await expect(page.locator('dl div').filter({ hasText: 'מטבח טבעוני' })).toContainText('לא מתאים לי');
   await expect(page.getByText('נוסע/ת לטייל')).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'טבעוני/ת' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'אירוח חברים: מדי פעם' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'ביקורי בן/בת זוג: מדי פעם' })).toBeVisible();
 

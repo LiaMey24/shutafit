@@ -9,12 +9,12 @@ import type { Profile } from '../types';
 import PhotoPicker from '../photo/PhotoPicker';
 import { PrimaryButton, Section } from '../components/ui';
 import { Chip } from '../components/design';
-import { ConditionGroup, LifestyleChips } from '../components/ConditionUI';
-import { conditionState, lifestyleOf, tidyPets, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
+import { tidyPets } from '../matching/conditions';
 import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
 import { WarningIcon } from '../components/icons';
 import { emptyProfile } from '../data/newProfile';
+import { PreferenceScales } from '../components/PreferenceScales';
 import { HABIT_QUESTIONS } from '../data/questions';
 import { HabitFields, HousingFields, PracticeFields } from '../components/ProfileFields';
 import { HobbyFields } from '../components/Personality';
@@ -48,7 +48,7 @@ const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 
  * Onboarding and "edit profile" (Stitch "Final UI", four steps):
  *  1 details (photo, name, age, gender, occupation, bio, spoken languages)
  *  2 what I'm looking for (move-in month, budget, areas)
- *  3 about me and what matters to me (own practices, required / not for me chips, lifestyle)
+ *  3 what matters to me (four-level preference scales); step 1 also asks own practices
  *  4 life at home (the existing habit scenarios and personality questions)
  * Every question of the original questionnaire is kept. The answers live in one state object, so they
  * survive Back / Continue. The last step saves; the app only moves on after the save succeeded.
@@ -217,14 +217,12 @@ export default function Onboarding() {
               <span className="text-sm font-medium">{t('onboarding.fields.occupation')}</span>
               <input className={input} placeholder={t('onboarding.fields.occupationPlaceholder')} value={d.occupation} onChange={(e) => setD({ ...d, occupation: e.target.value })} />
             </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium">{t('onboarding.fields.bio')}</span>
-              <textarea className={`${input} min-h-24`} maxLength={200} placeholder={t('onboarding.fields.bioPlaceholder')} value={d.bio} onChange={(e) => setD({ ...d, bio: e.target.value })} />
-            </label>
             <Section title={t('languages.title')}>
               <LanguageMultiSelect label={t('languages.title')} value={d.languages} onChange={(languages) => setD((cur) => ({ ...cur, languages }))} />
               <p className="mt-2 text-xs text-slate-600">{t('languages.hint')}</p>
             </Section>
+            <PracticeFields card value={d} update={setD} />
+            <textarea className={`${input} min-h-24`} maxLength={200} aria-label={t('onboarding.fields.bioPlaceholder')} placeholder={t('onboarding.fields.bioPlaceholder')} value={d.bio} onChange={(e) => setD({ ...d, bio: e.target.value })} />
           </>
         )}
 
@@ -232,17 +230,9 @@ export default function Onboarding() {
 
         {step === 2 && (
           <>
-            <PracticeFields card value={d} update={setD} />
-            <Section title={`✓ ${t('onboarding.step3.requiredTitle')}`}>
-              <p className="mb-3 text-xs text-slate-600">{t('onboarding.step3.conditionsHint')}</p>
-              <ConditionGroup side="required" label={t('onboarding.step3.requiredTitle')} stateOf={(id) => conditionState(d, id)} onToggle={(id, side) => setD((cur) => toggleCondition(cur, id, side))} />
-            </Section>
-            <Section title={`✕ ${t('onboarding.step3.excludedTitle')}`}>
-              <ConditionGroup side="excluded" label={t('onboarding.step3.excludedTitle')} stateOf={(id) => conditionState(d, id)} onToggle={(id, side) => setD((cur) => toggleCondition(cur, id, side))} />
-            </Section>
-            <Section title={t('onboarding.step3.lifestyle')}>
-              <p className="mb-3 text-xs text-slate-600">{t('onboarding.step3.lifestyleHint')}</p>
-              <LifestyleChips label={t('onboarding.step3.lifestyle')} selected={lifestyleOf(d)} onToggle={(id) => setD((cur) => toggleLifestyleOf(cur, id))} />
+            <Section title={t('preferences.title')}>
+              <p className="text-xs text-slate-600">{t('preferences.hint')}</p>
+              <PreferenceScales value={d} update={setD} />
             </Section>
           </>
         )}

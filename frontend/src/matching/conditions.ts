@@ -22,6 +22,8 @@ export function conditionState(p: Profile, id: ConditionId): ConditionState {
   if (id === 'pets' && !f.okWithPet) return 'excluded';
   if (id === 'kosher' && f.keepsKosher && f.kosherIsDealBreaker) return 'required';
   if (id === 'shabbat' && f.keepsShabbat && f.shabbatIsDealBreaker) return 'required';
+  // "Not for me" on the step 3 scale. Smoking and pets are carried by the filter fields above.
+  if (id !== 'smoking' && id !== 'pets' && p.roommatePrefs?.[id] === 1) return 'excluded';
   return p.conditionPrefs?.[id] ?? 'neutral';
 }
 

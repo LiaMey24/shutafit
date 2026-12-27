@@ -97,6 +97,9 @@ const REASON_KEYS: Record<string, MessageKey> = {
   'שמירת שבת': 'detail.reasonShabbat',
   'תקציב': 'detail.reasonBudget',
   'אזור': 'detail.reasonArea',
+  'אירוח ללינה': 'conditionNames.hosting',
+  'מטבח צמחוני': 'preferences.vegetarianKitchen',
+  'מטבח טבעוני': 'preferences.veganKitchen',
 };
 
 export const reasonLabels = (lang: Lang, reasons: string[]) => reasons.map((r) => (REASON_KEYS[r] ? translate(lang, REASON_KEYS[r]) : r)).join(', ');
