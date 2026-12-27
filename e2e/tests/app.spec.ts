@@ -107,3 +107,12 @@ test('signup, mutual match, chat, and a consent-based group', async ({ browser }
     await expect(noa.getByText('עוד אין קבוצה')).toBeVisible();
   });
 });
+
+test('"Get started" opens sign-up, "I already have an account" opens sign-in', async ({ page }) => {
+  await page.goto('/#/welcome');
+  await page.getByRole('link', { name: 'בואו נתחיל' }).click();
+  await expect(page.getByRole('heading', { name: 'יצירת חשבון' })).toBeVisible();
+  await page.goto('/#/welcome');
+  await page.getByRole('link', { name: 'כבר יש לי משתמש' }).click();
+  await expect(page.getByRole('heading', { name: 'התחברות' })).toBeVisible();
+});
