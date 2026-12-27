@@ -13,8 +13,12 @@ async function join(browser: Browser, name: string): Promise<Page> {
 
   await expect(page).toHaveURL(/onboarding/); // a new account goes straight to the questionnaire, not back to the landing page
   await page.getByLabel('שם פרטי (חובה)').fill(name);
-  await page.getByLabel('גיל (חובה, 16–99)').fill('25');
+  const age = page.getByLabel('גיל (חובה, 18–99)');
   const next = page.getByRole('button', { name: 'המשך' });
+  await age.fill('17');
+  await expect(next).toBeDisabled();
+  await age.fill('18'); // the youngest age the database accepts; the rest of the test needs the profile to be saved
+  await expect(next).toBeEnabled();
   await next.click();
   await page.getByRole('combobox', { name: 'חיפוש עיר או שכונה' }).fill('תל אביב');
   await page.keyboard.press('Enter');

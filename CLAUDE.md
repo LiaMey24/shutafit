@@ -98,6 +98,10 @@ Roommate groups are built (see "Roommate groups"). Still phase 2: scoring a sing
 
 Hebrew UI text uses slash forms for gender (`מחפש/ת`). Every UI string goes through `src/i18n` in both languages (see "Localization").
 
+## Age limit
+
+Ages are whole numbers from 18 to 99. `src/data/age.ts` (`MIN_AGE`, `MAX_AGE`, `isValidAge`) is the single source for the onboarding label, hint and check; use it anywhere else an age is entered. The backend refuses anything else (`validAge` in `backend/src/routes.ts`; the database itself allows 18–120). `RequireProfile` in `App.tsx` sends a saved profile with an invalid age back to onboarding, prefilled, with the error shown under the age field.
+
 ## Roommate groups
 
 - Built from my mutual matches. A real person is only `invited` and must accept; demo profiles join at once. At most 5 members, invited included. Only accepted members read or post in the group chat or invite (their own matches). A group with no real member left is deleted.
