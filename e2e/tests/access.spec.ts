@@ -10,7 +10,7 @@ async function user(request: APIRequestContext, name: string) {
   await call('PUT', '/me', { name });
   await call('PUT', '/profile', {
     name, age: 25, max_budget: 3000, areas: ['tlv'], cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3,
-    social_battery: 3, weekend: 'mixed',
+    social_battery: 3, weekend: ['couch'],
   });
   return call;
 }

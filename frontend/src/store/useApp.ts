@@ -1,3 +1,4 @@
+import { toHobbies, toMusic, toShows, toWeekends } from '../data/questions';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { DEMO_REPLIES, SEED_PROFILES } from '../data/seedProfiles';
@@ -51,6 +52,13 @@ function demoLikesBack(me: Profile, other: Profile): boolean {
   const score = matchScore(me, other).total;
   const chance = Math.min(0.9, Math.max(0.15, (score - 40) / 50));
   return Math.random() < chance;
+}
+
+/** Version 1: the weekend answer became a list, and the weekend, hobby, TV and music options changed. */
+function migrateAnswers(persisted: unknown): AppState {
+  const state = persisted as AppState;
+  const fix = (p: Profile): Profile => ({ ...p, personality: { ...p.personality, weekend: toWeekends(p.personality.weekend), shows: toShows(p.personality.shows), hobbies: toHobbies(p.personality.hobbies), music: toMusic(p.personality.music) } });
+  return { ...state, me: state.me && fix(state.me), others: (state.others ?? []).map(fix) };
 }
 
 export const useApp = create<AppState>()(
@@ -158,7 +166,7 @@ export const useApp = create<AppState>()(
       reset: () =>
         set({ me: null, swipes: {}, matches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [] }),
     }),
-    { name: 'shutafit-v1', storage: createJSONStorage(() => safeStorage(localStorage)) },
+    { name: 'shutafit-v1', storage: createJSONStorage(() => safeStorage(localStorage)), version: 1, migrate: migrateAnswers },
   ),
 );
 
