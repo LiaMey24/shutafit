@@ -48,7 +48,7 @@ const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 
  * Onboarding and "edit profile" (Stitch "Final UI", four steps):
  *  1 details (photo, name, age, gender, occupation, bio, spoken languages)
  *  2 what I'm looking for (move-in month, budget, areas)
- *  3 about me and what matters to me (own practices, four-level preference scales)
+ *  3 what matters to me (four-level preference scales); step 1 also asks own practices
  *  4 life at home (the existing habit scenarios and personality questions)
  * Every question of the original questionnaire is kept. The answers live in one state object, so they
  * survive Back / Continue. The last step saves; the app only moves on after the save succeeded.
@@ -217,14 +217,12 @@ export default function Onboarding() {
               <span className="text-sm font-medium">{t('onboarding.fields.occupation')}</span>
               <input className={input} placeholder={t('onboarding.fields.occupationPlaceholder')} value={d.occupation} onChange={(e) => setD({ ...d, occupation: e.target.value })} />
             </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium">{t('onboarding.fields.bio')}</span>
-              <textarea className={`${input} min-h-24`} maxLength={200} placeholder={t('onboarding.fields.bioPlaceholder')} value={d.bio} onChange={(e) => setD({ ...d, bio: e.target.value })} />
-            </label>
             <Section title={t('languages.title')}>
               <LanguageMultiSelect label={t('languages.title')} value={d.languages} onChange={(languages) => setD((cur) => ({ ...cur, languages }))} />
               <p className="mt-2 text-xs text-slate-600">{t('languages.hint')}</p>
             </Section>
+            <PracticeFields card value={d} update={setD} />
+            <textarea className={`${input} min-h-24`} maxLength={200} aria-label={t('onboarding.fields.bioPlaceholder')} placeholder={t('onboarding.fields.bioPlaceholder')} value={d.bio} onChange={(e) => setD({ ...d, bio: e.target.value })} />
           </>
         )}
 
@@ -232,7 +230,6 @@ export default function Onboarding() {
 
         {step === 2 && (
           <>
-            <PracticeFields card value={d} update={setD} />
             <Section title={t('preferences.title')}>
               <p className="text-xs text-slate-600">{t('preferences.hint')}</p>
               <PreferenceScales value={d} update={setD} />
