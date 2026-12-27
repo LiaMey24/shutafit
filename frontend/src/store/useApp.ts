@@ -1,9 +1,14 @@
-import { toHobbies, toMusic, toShows, toWeekends } from '../data/questions';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { DEMO_REPLIES, SEED_PROFILES } from '../data/seedProfiles';
+import { demoMatches } from '../data/demoMatches';
+import { toHobbies, toMusic, toShows, toWeekends } from '../data/questions';
+import { SEED_PROFILES } from '../data/seedProfiles';
+import { normalizeLanguages } from '../data/languages';
+import { demoProfile } from '../data/demoProfile';
+import { cloudConfigured } from '../lib/neon';
+import { translate, type Lang, type MessageKey } from '../i18n';
 import { matchScore } from '../matching/score';
-import { cloudUser, pushMatch, pushMessage, pushProfile, pushSwipe, setProfileSource, type CloudState } from './cloud';
+import { cloudUser, pushMatch, pushMessage, pushProfile, pushProfileChecked, pushSwipe, setProfileSource, type CloudState } from './cloud';
 import { buildDeckFrom, isMutualLike, mergeMatches, mergeMessages, mergePool, missingMatches, type Candidate } from './deck';
 import { clearOutbox, configureOutbox } from './outbox';
 import { lastWriteOk, safeStorage } from './safeStorage';
@@ -20,6 +25,11 @@ interface AppState {
   me: Profile | null;
   swipes: Record<string, SwipeDir>;
   matches: Match[];
+  /**
+   * Ids of matches the person has seen (opened the Matches screen since they appeared). Drives the bottom-nav counter.
+   * Separate from the 48-hour "New" label and from unread messages. LOCAL to this device (see docs/matches-seen-status.md).
+   */
+  seenMatches: string[];
   messages: Record<string, Message[]>;
   swipeDay: { date: string; count: number };
   premium: boolean;
@@ -31,6 +41,13 @@ interface AppState {
   pendingMatchId: string | null;
   /** Ids I unmatched. The database has no delete policy for matches, so the refresh must not bring them back. */
   unmatched: string[];
+  /**
+   * Spoken-languages sync bookkeeping (see hydrate). `languagesDirty`: my last local change to the
+   * selection (including clearing it) has not been confirmed by the database yet, so a login sync must
+   * not overwrite it. `languagesAware`: this device has already seen the database's languages column.
+   */
+  languagesDirty: boolean;
+  languagesAware: boolean;
 
   /** Replaces local state with what the database holds for the logged-in user. */
   hydrate: (c: CloudState) => void;
@@ -38,13 +55,23 @@ interface AppState {
   applySocial: (s: { others: Profile[]; likedMe: string[]; matches: Match[] }) => void;
   receiveMessages: (profileId: string, msgs: Message[]) => void;
   clearPendingMatch: () => void;
-  /** Returns false when the profile was stored nowhere: the browser storage is full and there is no login. */
+  /** Returns false, and keeps the previous profile, when it was stored nowhere: the browser storage is full and there is no login. */
   saveProfile: (p: Profile) => boolean;
+  /** Offline demo mode only: replace the profile with the sample demo profile (also used to restore it). */
+  loadDemoProfile: () => void;
+  /**
+   * Saves locally first, then waits for the database; rejects when it did not accept the write (the local copy is kept
+   * and the write stays queued).
+   * Rejects with StorageFullError, and keeps the previous profile, when the profile could be stored nowhere.
+   */
+  saveProfileChecked: (p: Profile) => Promise<void>;
   /** Records a swipe; returns true when it created a mutual match. */
   swipe: (profileId: string, dir: SwipeDir) => boolean;
   sendMessage: (profileId: string, text: string, from?: string) => void;
   /** Removes a match and its chat. The swipe stays, so they don't return to the deck. */
   unmatch: (profileId: string) => void;
+  /** Marks every current match as seen (called when the Matches screen is open). Does not touch createdAt or the New label. */
+  markMatchesSeen: () => void;
   swipesLeft: () => number;
   setPremium: (v: boolean) => void;
   reset: () => void;
@@ -64,12 +91,35 @@ function migrateAnswers(persisted: unknown): AppState {
   return { ...state, me: state.me && fix(state.me), others: (state.others ?? []).map(fix) };
 }
 
+/** The browser storage is full and there is no login, so nothing was saved. */
+export class StorageFullError extends Error {}
+
+/** Whether the latest change reached the browser storage, or will reach the database. */
+const stored = () => lastWriteOk() || cloudUser() !== null;
+
+const sameLanguages = (a: string[] | undefined, b: string[] | undefined) => JSON.stringify(normalizeLanguages(a)) === JSON.stringify(normalizeLanguages(b));
+
+/**
+ * The local half of saving a profile; the database write goes through the outbox. A changed spoken-languages selection
+ * is marked unconfirmed until the database accepted it (see setProfileSource below), even after a reload.
+ * False, and nothing changes, when the profile could be stored nowhere.
+ */
+function saveLocally(set: (p: Partial<AppState>) => void, get: () => AppState, p: Profile): boolean {
+  const { me: before, languagesDirty } = get();
+  const changed = !sameLanguages(before?.languages, p.languages);
+  set({ me: p, ...(changed ? { languagesDirty: true } : {}) });
+  if (stored()) return true;
+  set({ me: before, languagesDirty });
+  return false;
+}
+
 export const useApp = create<AppState>()(
   persist(
     (set, get) => ({
       me: null,
       swipes: {},
       matches: [],
+      seenMatches: [],
       messages: {},
       swipeDay: { date: today(), count: 0 },
       premium: false,
@@ -77,12 +127,34 @@ export const useApp = create<AppState>()(
       likedMe: [],
       pendingMatchId: null,
       unmatched: [],
+      languagesDirty: false,
+      languagesAware: false,
 
       hydrate: (c) => {
-        const { unmatched, me: local } = get();
-        // gender / moveIn are local-only fields (no DB column): keep them across the login sync.
-        const me = c.me ? { ...c.me, gender: c.me.gender ?? local?.gender, moveIn: c.me.moveIn ?? local?.moveIn } : null;
-        set({ me, swipes: c.swipes, matches: c.matches.filter((m) => !unmatched.includes(m.profileId)), messages: c.messages, others: c.others, likedMe: c.likedMe, pendingMatchId: null });
+        const { unmatched, me: local, languagesDirty, languagesAware } = get();
+        const cloudLangs = c.me?.languages; // undefined: the database has no languages column yet
+        let languages = local?.languages;
+        let dirty = languagesDirty;
+        let aware = languagesAware;
+        if (cloudLangs !== undefined) {
+          if (languagesDirty) {
+            // My last change (e.g. clearing every language) was never confirmed: keep it, do not restore the old database copy.
+            languages = local?.languages ?? [];
+          } else if (!languagesAware && cloudLangs.length === 0 && local?.languages?.length) {
+            // First time this device sees the column: selections made before the migration exist only locally. Upload them.
+            languages = local.languages;
+            dirty = true;
+          } else {
+            languages = cloudLangs; // the database is the source of truth (an empty list means they were cleared)
+          }
+          aware = true;
+        }
+        // gender / moveIn / conditionPrefs / hostsPartners / lifestyle are local-only fields (no DB column yet): keep them across the login sync.
+        const me = c.me
+          ? { ...c.me, gender: c.me.gender ?? local?.gender, moveIn: c.me.moveIn ?? local?.moveIn, conditionPrefs: local?.conditionPrefs, hostsPartners: local?.hostsPartners, lifestyle: local?.lifestyle, languages }
+          : null;
+        set({ me, languagesDirty: dirty, languagesAware: aware, swipes: c.swipes, matches: c.matches.filter((m) => !unmatched.includes(m.profileId)), messages: c.messages, others: c.others, likedMe: c.likedMe, pendingMatchId: null });
+        if (me && dirty) get().saveProfile(me); // retry the upload of the unconfirmed selection
       },
 
       applySocial: (s) => {
@@ -111,11 +183,31 @@ export const useApp = create<AppState>()(
 
       clearPendingMatch: () => set({ pendingMatchId: null }),
 
+      saveProfileChecked: async (p) => {
+        if (!saveLocally(set, get, p)) throw new StorageFullError();
+        await pushProfileChecked();
+      },
+
+      loadDemoProfile: () => {
+        if (cloudConfigured) return; // never touches a real (signed-in) account
+        // Also gives the offline demo a realistic set of matches (recent and old, with and without chats), skipping anyone
+        // already matched, swiped or unmatched so restoring the sample profile never overwrites real demo activity.
+        const { matches, messages, swipes, unmatched } = get();
+        const demo = demoMatches();
+        const taken = new Set([...matches.map((m) => m.profileId), ...Object.keys(swipes), ...unmatched]);
+        const add = demo.matches.filter((m) => !taken.has(m.profileId));
+        set({
+          me: demoProfile(),
+          languagesDirty: false,
+          matches: [...matches, ...add],
+          messages: { ...Object.fromEntries(add.flatMap((m) => (demo.messages[m.profileId] ? [[m.profileId, demo.messages[m.profileId]]] : []))), ...messages },
+        });
+      },
+
       saveProfile: (p) => {
-        set({ me: p });
-        const stored = lastWriteOk() || cloudUser() !== null;
+        if (!saveLocally(set, get, p)) return false;
         void pushProfile();
-        return stored;
+        return true;
       },
 
       swipe: (profileId, dir) => {
@@ -157,6 +249,12 @@ export const useApp = create<AppState>()(
           };
         }),
 
+      markMatchesSeen: () =>
+        set((s) => {
+          const unseen = s.matches.map((m) => m.profileId).filter((id) => !s.seenMatches.includes(id));
+          return unseen.length ? { seenMatches: [...s.seenMatches, ...unseen] } : s;
+        }),
+
       swipesLeft: () => {
         const { premium, swipeDay } = get();
         if (premium) return Infinity;
@@ -168,22 +266,36 @@ export const useApp = create<AppState>()(
 
       reset: () => {
         clearOutbox();
-        set({ me: null, swipes: {}, matches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [] });
+        set({ me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false });
       },
     }),
     { name: STORAGE_KEY, storage: createJSONStorage(() => safeStorage(localStorage)), version: 1, migrate: migrateAnswers },
   ),
 );
 
-/** The profile in the shared storage: another tab may have saved it after this one was loaded. */
-const storedMe = () => (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as { state?: Partial<AppState> } | null)?.state?.me ?? null;
-setProfileSource(() => useApp.getState().me ?? storedMe());
+/** The state in the shared storage: another tab may have saved it after this one was loaded. */
+const storedState = () => (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as { state?: Partial<AppState> } | null)?.state;
+setProfileSource(
+  () => useApp.getState().me ?? storedState()?.me ?? null,
+  (languages) => {
+    const { me, languagesDirty } = useApp.getState();
+    if (languagesDirty && sameLanguages(me?.languages, languages)) useApp.setState({ languagesDirty: false });
+  },
+);
 configureOutbox({
   reloadProfile: () => {
-    const me = storedMe();
-    if (me) useApp.setState({ me });
+    const saved = storedState();
+    if (saved?.me) useApp.setState({ me: saved.me, languagesDirty: !!saved.languagesDirty, languagesAware: !!saved.languagesAware });
   },
 });
+
+// Signed out (e.g. an expired login), another tab may sign someone else in and replace the stored data. Follow it, so
+// this tab never carries the previous account's data into the next login made here.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY && !cloudUser()) void useApp.persist.rehydrate();
+  });
+}
 
 export type { Candidate };
 
@@ -202,9 +314,8 @@ export function isRealUser(id: string): boolean {
   return !SEED_PROFILES.some((p) => p.id === id);
 }
 
-const GAP_REPLY = 'ראיתי שיש לנו כמה נקודות לתאם, בוא/י נדבר עליהן בכנות';
-
-export function randomReply(hasGaps: boolean): string {
-  const pool = hasGaps ? [...DEMO_REPLIES, GAP_REPLY] : DEMO_REPLIES;
-  return pool[Math.floor(Math.random() * pool.length)];
+/** Demo auto-replies, in the language the user is using when they send the message. */
+export function randomReply(hasGaps: boolean, lang: Lang = 'he'): string {
+  const keys: MessageKey[] = ['demo.reply1', 'demo.reply2', 'demo.reply3', 'demo.reply4', ...(hasGaps ? (['demo.gapReply'] as MessageKey[]) : [])];
+  return translate(lang, keys[Math.floor(Math.random() * keys.length)]);
 }

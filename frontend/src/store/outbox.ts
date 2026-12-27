@@ -51,6 +51,7 @@ let blocked: SaveStatus = 'idle';
 let refusedProfile: string | null = null;
 let hadUnsaved = false;
 let writes = 0;
+let lastError: unknown;
 let lastAt = 0;
 let fails = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -191,6 +192,18 @@ export function addWrite(w: Write): Promise<unknown> {
   return result;
 }
 
+/**
+ * Queues a write and waits for the first attempt: rejects when the database has not accepted it (refused, failed, or
+ * held back behind an earlier failure). The write stays in the list, so the banner reports it and it is retried.
+ */
+export async function saveNow(w: Write): Promise<void> {
+  lastError = undefined;
+  void addWrite(w);
+  await flush();
+  sync();
+  if (entries.some((e) => e.kind === w.kind)) throw lastError ?? new Error('not saved yet');
+}
+
 function finish(e: Entry, result?: unknown) {
   waiting.get(e.id)?.(result);
   waiting.delete(e.id);
@@ -202,6 +215,7 @@ function finish(e: Entry, result?: unknown) {
 function failed(e: Entry, error: unknown): boolean {
   const status = (error as { status?: number } | null)?.status ?? 0;
   console.warn(`[cloud] saving ${e.kind} failed`, error);
+  lastError = error;
   if (PERMANENT.includes(status)) {
     if (e.kind === 'profile') {
       sync();

@@ -1,7 +1,8 @@
 import { toHobbies, toMusic, toShows, toWeekends } from '../data/questions';
 import { api } from '../lib/api';
+import { normalizeLanguages } from '../data/languages';
 import type { Match, Message, Profile, SwipeDir } from '../types';
-import { addWrite, configureOutbox, type Write } from './outbox';
+import { addWrite, configureOutbox, saveNow, type Write } from './outbox';
 
 /**
  * Database sync for the logged-in user (through our backend; the database enforces RLS).
@@ -20,10 +21,12 @@ function warn(what: string, error: unknown) {
   if (error) console.warn(`[cloud] ${what} failed`, error);
 }
 
-/** Reads the current profile from useApp, which imports this file. */
+/** Reads the current profile from useApp, which imports this file, and tells it which languages the database accepted. */
 let myProfile: () => Profile | null = () => null;
-export function setProfileSource(get: typeof myProfile) {
+let languagesSaved: (languages: string[]) => void = () => {};
+export function setProfileSource(get: typeof myProfile, saved: typeof languagesSaved) {
   myProfile = get;
+  languagesSaved = saved;
 }
 
 /** Without a login there is nothing to save to. */
@@ -35,7 +38,12 @@ async function send(w: Write, owner: string): Promise<unknown> {
       return api('PUT', '/me', { name: w.name }, owner);
     case 'profile': {
       const me = myProfile();
-      return me && api('PUT', '/profile', toRow(me), owner);
+      if (!me) return;
+      const row = toRow(me);
+      const answer = await api('PUT', '/profile', row, owner);
+      // Not after a sign-out or account change: the local data is no longer this request's.
+      if (cloudUser() === owner) languagesSaved(row.languages as string[]);
+      return answer;
     }
     case 'swipe':
       return api('PUT', `/swipes/${encodeURIComponent(w.profileId)}`, { direction: w.dir, matched: w.matched, checkMutual: w.checkMutual }, owner);
@@ -55,7 +63,7 @@ configureOutbox({ user: cloudUser, send });
 
 type Row = Record<string, unknown>;
 
-function toRow(p: Profile): Row {
+export function toRow(p: Profile): Row {
   return {
     name: p.name,
     age: p.age,
@@ -85,10 +93,12 @@ function toRow(p: Profile): Row {
     hobbies: p.personality.hobbies,
     shows: p.personality.shows,
     music: p.personality.music,
+    // Column added by backend/db/migrations/008_profile_languages.sql.
+    languages: normalizeLanguages(p.languages),
   };
 }
 
-function fromRow(r: Row, id = 'me'): Profile {
+export function fromRow(r: Row, id = 'me'): Profile {
   return {
     id,
     name: r.name as string,
@@ -96,6 +106,8 @@ function fromRow(r: Row, id = 'me'): Profile {
     occupation: r.occupation as string,
     bio: r.bio as string,
     photo: (r.photo as string | null) ?? undefined,
+    // Absent until the languages column exists in the database.
+    languages: r.languages === undefined ? undefined : normalizeLanguages(r.languages),
     filters: {
       maxBudget: r.max_budget as number,
       areas: r.areas as string[],
@@ -204,6 +216,14 @@ export async function loadCloudState(userId: string): Promise<CloudState> {
 /** Saves the current profile (whatever it is when the request is sent). */
 export function pushProfile() {
   return push({ kind: 'profile' });
+}
+
+/**
+ * Like pushProfile, but the promise REJECTS when the database did not accept it yet (onboarding waits for this).
+ * The write stays queued and is retried like any other.
+ */
+export function pushProfileChecked(): Promise<void> {
+  return cloudUser() ? saveNow({ kind: 'profile' }) : Promise.resolve();
 }
 
 /**

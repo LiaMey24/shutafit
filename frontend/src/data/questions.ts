@@ -95,10 +95,6 @@ export function toWeekends(value: unknown): Weekend[] {
   return WEEKENDS.map((w) => w.id).filter((id) => list.includes(id));
 }
 
-export function weekendLabels(ids: Weekend[]): string {
-  return WEEKENDS.filter((w) => ids.includes(w.id)).map((w) => w.label).join(', ');
-}
-
 /**
  * Behavioral anchoring: each habit is asked as an everyday scenario.
  * Option i maps to scale value i + 1. `levels` are short labels used on cards.

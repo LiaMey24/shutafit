@@ -1,3 +1,4 @@
+import type { MessageKey } from '../i18n';
 import { cropRect, fitWithin, type Crop, type Size } from './cropMath';
 
 /** Side of the saved picture. */
@@ -8,10 +9,13 @@ const MAX_FILE_MB = 30;
 /** Upper limit for the saved data URL (localStorage holds about 5M characters in total). */
 const MAX_DATA_URL = 160_000;
 
-/** An error whose message is Hebrew text to show the user. */
-export class PhotoError extends Error {}
-
-const UNREADABLE = 'לא הצלחנו לפתוח את התמונה. כדאי לנסות תמונה אחרת, בפורמט JPG או PNG.';
+/** An error with the dictionary key of the text to show the user. */
+export class PhotoError extends Error {
+  constructor(readonly key: MessageKey, readonly params?: Record<string, number>) {
+    super(key);
+  }
+}
+const unreadable = () => new PhotoError('photo.errUnreadable');
 
 /** A re-encoded, upright, downscaled copy of the chosen photo. Free it with `releaseSource`. */
 export interface PhotoSource extends Size {
@@ -25,7 +29,7 @@ function newCanvas({ width, height }: Size) {
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new PhotoError(UNREADABLE);
+  if (!ctx) throw unreadable();
   // JPEG has no transparency: without this, transparent PNG areas turn black.
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, width, height);
@@ -34,12 +38,12 @@ function newCanvas({ width, height }: Size) {
 }
 
 async function toSource(image: CanvasImageSource, natural: Size): Promise<PhotoSource> {
-  if (!natural.width || !natural.height) throw new PhotoError(UNREADABLE);
+  if (!natural.width || !natural.height) throw unreadable();
   const size = fitWithin(natural, WORK_SIDE);
   const { canvas, ctx } = newCanvas(size);
   ctx.drawImage(image, 0, 0, size.width, size.height);
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.9));
-  if (!blob) throw new PhotoError(UNREADABLE);
+  if (!blob) throw unreadable();
   return { canvas, url: URL.createObjectURL(blob), ...size };
 }
 
@@ -52,14 +56,14 @@ export function releaseSource(source: PhotoSource) {
 /** Reads a chosen file. <img> applies the EXIF orientation, so the copy is already upright. */
 export async function sourceFromFile(file: File): Promise<PhotoSource> {
   // Some systems report no type for HEIC; decoding decides for those.
-  if (file.type && !file.type.startsWith('image/')) throw new PhotoError('אפשר לבחור רק קובץ תמונה.');
-  if (file.size > MAX_FILE_MB * 1024 * 1024) throw new PhotoError(`התמונה גדולה מדי. אפשר לבחור תמונה עד ${MAX_FILE_MB}MB.`);
+  if (file.type && !file.type.startsWith('image/')) throw new PhotoError('photo.errNotImage');
+  if (file.size > MAX_FILE_MB * 1024 * 1024) throw new PhotoError('photo.errTooBig', { n: MAX_FILE_MB });
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
     await new Promise<void>((done, fail) => {
       img.onload = () => done();
-      img.onerror = () => fail(new PhotoError(UNREADABLE));
+      img.onerror = () => fail(unreadable());
       img.src = url;
     });
     return await toSource(img, { width: img.naturalWidth, height: img.naturalHeight });

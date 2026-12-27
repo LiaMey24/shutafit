@@ -1,119 +1,169 @@
-import { useRef, useState } from 'react';
-import { useDialog } from '../a11y/useDialog';
-import { Link } from 'react-router-dom';
-import { Avatar, ScoreRing } from '../components/ui';
-import { buildInsights } from '../matching/insights';
-import { filterMatches, sortMatches, type MatchFilter, type MatchSort, type MatchRow } from '../matching/matchList';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { areaLabel } from '../data/areas';
+import { Avatar, PageTitle, ScoreRing } from '../components/ui';
+import { ArrowIcon, ChatIcon, MatchesIcon, NoResultsIcon } from '../components/icons';
+import ConfirmUnmatch from '../components/ConfirmUnmatch';
+import OptionsMenu from '../components/OptionsMenu';
+import { useT } from '../i18n';
+import { filterMatches, isNewMatch, matchDateLabel, sortMatches, type MatchFilter, type MatchSort, type MatchRow } from '../matching/matchList';
 import { matchScore } from '../matching/score';
 import FilterSheet from '../components/FilterSheet';
 import SearchBar from '../components/SearchBar';
-import { matchesSearch } from '../matching/searchFilters';
-import { useFilters } from '../store/useFilters';
+import SortMenu, { type SortOption } from '../components/SortMenu';
+import { EMPTY_FILTERS, isEmptyFilters, matchesSearch, type SearchFilters } from '../matching/searchFilters';
 import { getProfile, useApp } from '../store/useApp';
-
-const SORTS: { id: MatchSort; label: string }[] = [
-  { id: 'newest', label: 'החדשות ביותר' },
-  { id: 'score', label: 'התאמה גבוהה' },
-];
-const FILTERS: { id: MatchFilter; label: string }[] = [
-  { id: 'all', label: 'הכל' },
-  { id: 'new', label: 'חדשות' },
-  { id: 'chatting', label: 'בשיחה' },
-];
+import { formatShekel } from '../data/format';
 
 const chip = (active: boolean) =>
-  `rounded-full px-3 py-1 text-xs font-semibold transition ${active ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 shadow-sm'}`;
+  `min-h-[36px] rounded-full border px-3.5 py-1 text-xs font-semibold transition ${active ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-300 bg-slate-100 text-slate-700'}`;
 
+/**
+ * Matches (Stitch "Final UI" matches screen, individual matches only): photo, name and age, match
+ * percentage, area and budget, a chat button and an options menu per match, plus search, filters,
+ * "new / no chat yet" tabs, sorting and unmatch. Groups have their own tab (Groups.tsx).
+ */
 export default function Matches() {
+  const { t, lang, locale } = useT();
+  const navigate = useNavigate();
   const me = useApp((s) => s.me)!;
   const matches = useApp((s) => s.matches);
   const messages = useApp((s) => s.messages);
   const unmatch = useApp((s) => s.unmatch);
+  const markMatchesSeen = useApp((s) => s.markMatchesSeen);
   const [sort, setSort] = useState<MatchSort>('newest');
   const [filter, setFilter] = useState<MatchFilter>('all');
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  const filters = useFilters((s) => s.filters);
-  const setFilters = useFilters((s) => s.set);
+  // Matches has its own search and filters. It never reads the Discover filters, so those cannot hide an existing match.
+  const [filters, setFilters] = useState<SearchFilters>(EMPTY_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
+
+  const SORTS: SortOption<MatchSort>[] = [
+    { id: 'newest', label: t('matches.sortNewest') },
+    { id: 'oldest', label: t('matches.sortOldest') },
+    { id: 'score', label: t('matches.sortScore') },
+    { id: 'name', label: t('matches.sortName') },
+  ];
+  const FILTERS: { id: MatchFilter; label: string }[] = [
+    { id: 'all', label: t('matches.filterAll') },
+    { id: 'new', label: t('matches.filterNew') },
+    { id: 'noChat', label: t('matches.filterNoChat') },
+  ];
 
   const rows: MatchRow[] = matches.flatMap((match) => {
     const p = getProfile(match.profileId);
-    return p ? [{ match, score: matchScore(me, p).total, messages: messages[p.id] ?? [] }] : [];
+    return p ? [{ match, score: matchScore(me, p).total, messages: messages[p.id] ?? [], name: p.name }] : [];
   });
-  const visible = sortMatches(filterMatches(rows, filter), sort).filter((r) => matchesSearch(getProfile(r.match.profileId)!, filters));
+  const now = Date.now();
+  const visible = sortMatches(filterMatches(rows, filter, now), sort, locale).filter((r) => matchesSearch(getProfile(r.match.profileId)!, filters));
   const confirming = confirmId ? getProfile(confirmId) : undefined;
 
+  // Opening Matches marks the matches as seen (clears the bottom-nav counter). The 48 hour "New" label is unaffected.
+  useEffect(() => {
+    markMatchesSeen();
+  }, [matches, markMatchesSeen]);
+
+  const searching = !isEmptyFilters(filters, 'matches');
+  const empty = searching
+    ? { icon: <NoResultsIcon size={40} className="mx-auto text-brand-500" />, title: t('matches.emptySearchTitle'), body: t('matches.emptySearchBody'), action: t('matches.clearSearch'), run: () => setFilters(EMPTY_FILTERS) }
+    : filter === 'new'
+      ? { icon: <MatchesIcon size={40} className="mx-auto text-brand-500" />, title: t('matches.emptyNewTitle'), body: t('matches.emptyNewBody'), action: t('matches.showAll'), run: () => setFilter('all') }
+      : { icon: <ChatIcon width={40} height={40} className="mx-auto text-brand-500" />, title: t('matches.emptyNoChatTitle'), body: t('matches.emptyNoChatBody'), action: t('matches.showAll'), run: () => setFilter('all') };
+
   return (
-    <div className="px-4 pt-5 pb-4">
-      <h1 className="mb-1 ps-12 text-2xl font-extrabold">ההתאמות שלי</h1>
-      <p className="mb-4 text-sm text-slate-600">צ׳אט נפתח רק כששני הצדדים הביעו עניין.</p>
+    <div className="pb-4">
+      <PageTitle>{t('matches.title')}</PageTitle>
+      <div className="px-4">
+      <p className="mb-4 text-sm text-slate-600">{t('matches.subtitle')}</p>
 
       {matches.length === 0 ? (
-        <div className="rounded-3xl bg-white p-8 text-center shadow-sm">
-          <div aria-hidden="true" className="text-5xl">💞</div>
-          <p className="mt-3 text-slate-600">עוד אין התאמות הדדיות.</p>
-          <Link to="/discover" className="mt-4 inline-block font-bold text-brand-600">
-            לגלות שותפים <span aria-hidden="true">←</span>
+        <div className="rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
+          <MatchesIcon size={44} className="mx-auto text-brand-500" />
+          <p className="mt-3 text-slate-600">{t('matches.emptyText')}</p>
+          <Link to="/discover" className="mt-4 inline-flex min-h-[44px] items-center font-bold text-brand-600">
+            {t('matches.discover')} <ArrowIcon width={16} height={16} className="inline-block align-[-3px] rtl:rotate-180" />
           </Link>
         </div>
       ) : (
         <>
           <div className="mb-2">
-            <SearchBar onOpenFilters={() => setSheetOpen(true)} />
+            <SearchBar scope="matches" filters={filters} onChange={setFilters} onOpenFilters={() => setSheetOpen(true)} />
           </div>
-          <div className="mb-2 flex flex-wrap gap-2">
+          <div role="group" aria-label={t('matches.title')} className="mb-2 flex flex-wrap gap-2">
             {FILTERS.map((f) => (
-              <button key={f.id} onClick={() => setFilter(f.id)} className={chip(filter === f.id)} aria-pressed={filter === f.id}>
+              <button key={f.id} type="button" onClick={() => setFilter(f.id)} className={chip(filter === f.id)} aria-pressed={filter === f.id}>
                 {f.label}
               </button>
             ))}
           </div>
-          <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-            מיון:
-            {SORTS.map((s) => (
-              <button key={s.id} onClick={() => setSort(s.id)} className={chip(sort === s.id)} aria-pressed={sort === s.id}>
-                {s.label}
-              </button>
-            ))}
+          <div className="mb-3">
+            <SortMenu label={t('matches.sortLabel')} options={SORTS} value={sort} onChange={setSort} />
           </div>
 
-          {visible.length === 0 && <p role="status" className="py-6 text-center text-sm text-slate-600">אין התאמות בסינון הזה.</p>}
+          {visible.length === 0 && (
+            <div role="status" className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
+              {empty.icon}
+              <p className="mt-3 font-bold">{empty.title}</p>
+              <p className="mt-1 text-sm text-slate-600">{empty.body}</p>
+              <button type="button" onClick={empty.run} className="mt-3 min-h-[44px] font-bold text-brand-600">{empty.action}</button>
+            </div>
+          )}
 
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {visible.map(({ match, score, messages: thread }) => {
               const p = getProfile(match.profileId)!;
               const last = thread[thread.length - 1];
-              const { shared, gaps } = buildInsights(me, p);
+              const area = areaLabel(p.filters.areas[0] ?? '', lang);
               return (
-                <li key={p.id} className="rounded-2xl bg-white p-3 shadow-sm">
-                  <Link to={`/chat/${p.id}`} className="flex items-center gap-3">
-                    <Avatar photo={p.photo} id={p.id} className="h-14 w-14" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 font-bold">
-                        {p.name}
-                        {!last && <span className="rounded-full bg-coral-700 px-2 text-[11px] text-white">חדש</span>}
-                      </div>
-                      <div className="truncate text-sm text-slate-600">
-                        {last ? `${last.from === 'me' ? 'את/ה: ' : ''}${last.text}` : 'אמרו שלום 👋'}
-                      </div>
-                    </div>
-                    <ScoreRing score={score} size={44} />
-                  </Link>
-                  <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
-                    {shared[0] && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800"><span aria-hidden="true">✓ </span>{shared[0]}</span>}
-                    {gaps.length > 0 && (
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">
-                        <span aria-hidden="true">⚠ </span>{gaps.length === 1 ? 'נקודה לתאם' : `${gaps.length} נקודות לתאם`}
+                <li
+                  key={p.id}
+                  // The whole card opens the full profile; clicks on the chat link, the options menu and its items are left alone.
+                  onClick={(e) => {
+                    if (!(e.target as HTMLElement).closest('a, button, [role="menu"]')) navigate(`/profile/${p.id}`);
+                  }}
+                  className="cursor-pointer rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
+                >
+                  <div className="flex items-center gap-3">
+                    <Link to={`/profile/${p.id}`} aria-label={`${t('matches.fullProfile')}: ${p.name}`} className="relative shrink-0">
+                      <Avatar photo={p.photo} id={p.id} className="h-16 w-16" />
+                      {/* Same ring and colour tiers as Discover (ScoreRing / scoreColor). */}
+                      <span className="absolute -bottom-1.5 -end-1.5 rounded-full bg-white p-0.5 shadow dark:bg-[#1c1f30]">
+                        <ScoreRing score={score} size={36} />
                       </span>
-                    )}
-                  </div>
-                  <div className="mt-2 flex gap-4 border-t border-slate-100 pt-2 text-xs font-semibold">
-                    <Link to={`/profile/${p.id}`} className="text-brand-600" aria-label={`לפרופיל המלא של ${p.name}`}>
-                      לפרופיל המלא
                     </Link>
-                    <button onClick={() => setConfirmId(p.id)} className="text-slate-600 hover:text-coral-700" aria-label={`ביטול התאמה עם ${p.name}`}>
-                      ביטול התאמה
-                    </button>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <h2 className="font-bold">
+                          <Link to={`/profile/${p.id}`} className="break-words"><bdi>{p.name}</bdi>, {p.age}</Link>
+                        </h2>
+                        {isNewMatch(match.createdAt, now) && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">{t('matches.newBadge')}</span>}
+                      </div>
+                      <div className="text-xs text-slate-600">
+                        {area} · {t('matches.upTo', { amount: formatShekel(p.filters.maxBudget, locale) })}
+                      </div>
+                      <time dateTime={new Date(match.createdAt).toISOString()} className="block text-[11px] text-slate-500">{matchDateLabel(match.createdAt, now, locale)}</time>
+                      {last ? (
+                        <div className="truncate text-sm text-slate-700">{last.from === 'me' ? t('matches.you') : ''}<bdi>{last.text}</bdi></div>
+                      ) : (
+                        <div className="text-sm font-medium text-brand-600">{t('matches.sayHi')}</div>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 flex-col items-center gap-1">
+                      <Link
+                        to={`/chat/${p.id}`}
+                        aria-label={t('matches.chatWith', { name: p.name })}
+                        className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-100 px-3 text-sm font-bold text-brand-700"
+                      >
+                        <ChatIcon width={18} height={18} /> {t('matches.chat')}
+                      </Link>
+                      <OptionsMenu
+                        label={t('matches.options', { name: p.name })}
+                        items={[
+                          { label: t('matches.fullProfile'), onSelect: () => navigate(`/profile/${p.id}`) },
+                          { label: t('matches.unmatch'), danger: true, onSelect: () => setConfirmId(p.id) },
+                        ]}
+                      />
+                    </div>
                   </div>
                 </li>
               );
@@ -122,32 +172,13 @@ export default function Matches() {
         </>
       )}
 
-      {sheetOpen && <FilterSheet filters={filters} onChange={setFilters} count={visible.length} onClose={() => setSheetOpen(false)} />}
+      </div>
+
+      {sheetOpen && <FilterSheet scope="matches" filters={filters} onChange={setFilters} count={visible.length} onClose={() => setSheetOpen(false)} />}
 
       {confirming && (
         <ConfirmUnmatch name={confirming.name} onCancel={() => setConfirmId(null)} onConfirm={() => { unmatch(confirming.id); setConfirmId(null); }} />
       )}
-    </div>
-  );
-}
-
-function ConfirmUnmatch({ name, onCancel, onConfirm }: { name: string; onCancel: () => void; onConfirm: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useDialog(ref, onCancel);
-  return (
-    <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label="אישור ביטול התאמה" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6">
-      <div className="w-full max-w-xs rounded-3xl bg-white p-5 text-center shadow-xl">
-        <p className="font-bold">לבטל את ההתאמה עם {name}?</p>
-        <p className="mt-1 text-sm text-slate-600">הצ׳אט יימחק והפרופיל לא יופיע שוב בגילוי.</p>
-        <div className="mt-4 flex gap-2">
-          <button type="button" onClick={onCancel} className="flex-1 rounded-xl bg-slate-100 py-2 font-semibold">
-            חזרה
-          </button>
-          <button type="button" onClick={onConfirm} className="flex-1 rounded-xl bg-coral-700 py-2 font-semibold text-white">
-            ביטול התאמה
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
