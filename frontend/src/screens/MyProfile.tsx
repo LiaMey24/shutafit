@@ -28,8 +28,8 @@ export default function MyProfile() {
   const dealBreakers = [
     !f.okWithSmoker && 'בלי מעשנים',
     !f.okWithPet && 'בלי חיות מחמד',
-    f.kosherIsDealBreaker && 'מטבח כשר',
-    f.shabbatIsDealBreaker && 'שמירת שבת',
+    f.kosherIsDealBreaker && 'רק שומרי כשרות',
+    f.shabbatIsDealBreaker && 'רק שומרי שבת',
   ].filter(Boolean) as string[];
 
   return (
