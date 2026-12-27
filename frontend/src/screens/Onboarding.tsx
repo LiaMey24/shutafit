@@ -4,7 +4,6 @@ import { isValidAge, MAX_AGE, MIN_AGE } from '../data/age';
 import { normalizeLanguages } from '../data/languages';
 import { StorageFullError, useApp } from '../store/useApp';
 import { cloudConfigured } from '../lib/neon';
-import { useOutbox } from '../store/outbox';
 import { useT } from '../i18n';
 import type { Profile } from '../types';
 import PhotoPicker from '../photo/PhotoPicker';
@@ -89,9 +88,9 @@ export default function Onboarding() {
         setStatus('idle');
         return;
       }
-      // The answers are saved on the device and the upload stays queued. The save banner (SaveStatus) says why and offers
-      // what to do; the message here is only for the rare case where it has nothing to say.
-      setStatus(useOutbox.getState().status === 'idle' ? 'error' : 'idle');
+      // The answers are saved on the device and the upload stays queued. Say it here as well as in the save banner: the
+      // banner's text doesn't change on a second failure, so pressing Finish again would seem to do nothing.
+      setStatus('error');
     }
   }
 

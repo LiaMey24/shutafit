@@ -68,8 +68,12 @@ export default function SaveStatus() {
     if (document.activeElement === document.body) focusMain();
   }, [hasButton]);
 
+  // It sits in the row of the floating buttons: Home at the start (not on every screen), accessibility at the end, and on
+  // login and onboarding the theme button next to it. Fixed pixels, so large text doesn't widen the margins.
+  const between = pathname === '/onboarding' ? 'ps-3 pe-[124px]' : 'px-[60px]';
+
   return (
-    <div ref={box} className={shown ? 'sticky top-0 z-30 bg-slate-50 px-3 pt-16 pb-2' : 'sr-only'}>
+    <div ref={box} className={shown ? `sticky top-0 z-30 min-h-16 bg-slate-50 py-2 ${between}` : 'sr-only'}>
       <div className={shown ? 'rounded-xl border border-amber-300 bg-amber-50 p-2 text-center text-sm text-amber-900' : undefined}>
         {/* Always mounted, so a new text is announced; a retry does not change it. */}
         <p role="status">{shown?.text}</p>
@@ -79,7 +83,7 @@ export default function SaveStatus() {
             onClick={shown.onClick}
             onFocus={() => (hadFocus.current = true)}
             onBlur={(e) => e.relatedTarget && (hadFocus.current = false)}
-            className="mt-1 rounded-full border border-amber-300 bg-white px-3 py-1 text-xs font-bold text-amber-800"
+            className="mt-1 min-h-[44px] rounded-full border border-amber-300 bg-white px-4 py-1 text-xs font-bold text-amber-800"
           >
             {shown.button}
           </button>

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 import { useDialog } from '../a11y/useDialog';
 
 /**
@@ -24,11 +24,12 @@ export default function ConfirmDialog({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useDialog(ref, onCancel);
+  const bodyId = useId();
   return (
-    <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-6">
+    <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} aria-describedby={body ? bodyId : undefined} className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-6">
       <div className="w-full max-w-xs rounded-3xl bg-white p-5 text-center shadow-xl">
         <p className="font-bold">{title}</p>
-        {body && <p className="mt-1 text-sm text-slate-600">{body}</p>}
+        {body && <p id={bodyId} className="mt-1 text-sm text-slate-600">{body}</p>}
         <div className="mt-4 flex gap-2">
           <button type="button" onClick={onCancel} className="min-h-[44px] flex-1 rounded-xl bg-slate-100 py-2 font-semibold">
             {cancelLabel}

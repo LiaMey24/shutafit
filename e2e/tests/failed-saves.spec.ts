@@ -41,9 +41,9 @@ test('a profile edit that fails is shown, survives a reload and is saved later',
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'המשך' }).click();
   await page.getByRole('button', { name: 'שמירה' }).click();
   await expect(banner(page)).toBeVisible();
-  // The questionnaire waits for the database, and the banner is the only message about the failure.
+  // The questionnaire waits for the database and says so itself too, so a second failed attempt is not silent.
   await expect(page).toHaveURL(/onboarding/);
-  await expect(page.getByText('לא הצלחנו לשמור את הפרופיל')).toHaveCount(0);
+  await expect(page.getByText('לא הצלחנו לשמור את הפרופיל')).toBeVisible();
 
   await page.goto('/#/me');
   await page.reload();
@@ -119,4 +119,28 @@ test('signing out with unsaved changes asks first, and the banner does not cover
   await signOut.click();
   await dialog.getByRole('button', { name: 'להתנתק', exact: true }).click();
   await expect(page).toHaveURL(/login/);
+});
+
+test('a tab on the login screen does not carry an expired account into the next one', async ({ page, context, request }) => {
+  await user(request, 'fs8');
+  await open(page, 'fs8', '/me');
+  await expect(page.getByRole('heading', { name: 'fs8, 25' })).toBeVisible();
+  // The login expires: the data stays on the device and the tab shows the login screen.
+  await page.evaluate(() => localStorage.removeItem('e2e-user'));
+  await page.reload();
+  await expect(page).toHaveURL(/login/);
+
+  // Someone else signs in on another tab, then signs in here too.
+  const other = await context.newPage();
+  await open(other, 'fs9', '/me');
+  await expect(other).toHaveURL(/onboarding/);
+  await page.getByLabel('אימייל').fill('fs9@example.test');
+  await page.getByLabel('סיסמה').fill('local-e2e-only');
+  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
+  await expect(page).toHaveURL(/onboarding/);
+  await expect(page.getByLabel('שם פרטי (חובה)')).toHaveValue('');
+
+  const res = await request.post('http://127.0.0.1:3199/token', { data: { id: 'u-fs9', email: 'fs9@example.test' } });
+  const state = await request.get('http://127.0.0.1:3198/api/state', { headers: { Authorization: `Bearer ${(await res.json()).token}` } });
+  expect((await state.json()).profile).toBeNull();
 });

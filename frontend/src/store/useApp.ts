@@ -289,6 +289,14 @@ configureOutbox({
   },
 });
 
+// Signed out (e.g. an expired login), another tab may sign someone else in and replace the stored data. Follow it, so
+// this tab never carries the previous account's data into the next login made here.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY && !cloudUser()) void useApp.persist.rehydrate();
+  });
+}
+
 export type { Candidate };
 
 /** The swipe deck: demo + real users, hard-filtered, not yet swiped, best score first. */

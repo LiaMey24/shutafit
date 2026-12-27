@@ -238,3 +238,8 @@ html.dark {
 /* keep white text on filled brand buttons readable on hover/dark */
 .dark .bg-brand-500 { background-color: #7a4bb8; }
 .dark .hover\:bg-brand-600:hover { background-color: #6b3fa0; }
+
+/* Keyboard focus and scrolling must not end up under the save banner (SaveStatus). */
+html {
+  scroll-padding-top: var(--save-banner, 0px);
+}
