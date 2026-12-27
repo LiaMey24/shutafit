@@ -67,6 +67,10 @@ Railway project `shutafit` in Lia's Railway account (built with the Railway CLI;
 - Each frontend domain is a Neon Auth trusted domain on its branch; add any new domain there too, or login fails.
 - Try the working tree on `dev` without merging: `railway up -s <service> -e dev --ci` from the repo root (the next push to `Dev` replaces it).
 
+## Households looking for a roommate
+
+Offline demo only (the tab and routes are hidden when login is configured). The Groups tab (`src/screens/Houses.tsx`) has two sides: asking to join an existing household, and publishing my own to get ranked candidates. A candidate gets one score against the house profile (averaged habits) and every member's deal-breakers are checked (`src/matching/house.ts`). Demo households are in `src/data/demoHouses.ts`; requests and invites are stored under `shutafit-houses` and answered by a simulation. When merging with the invite-based groups (`Groups.tsx` on `Dev`), that screen should render `Houses` in offline mode.
+
 ## Accessibility
 
 The app targets Israeli Standard IS 5568 part 1 (WCAG 2.0 AA, aiming for 2.1 AA), as Israeli accessibility law requires. The layer lives in `src/a11y/`:

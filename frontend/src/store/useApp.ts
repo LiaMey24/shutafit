@@ -11,6 +11,9 @@ import { cloudUser, pushMatch, pushMessage, pushProfileChecked, pushSwipe, type 
 import { buildDeckFrom, isMutualLike, mergeMatches, mergeMessages, mergePool, missingMatches, type Candidate } from './deck';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
+/** Demo profiles, for screens that rank them outside the swipe deck. */
+export const SEED_POOL = SEED_PROFILES;
+
 /** Free tier: swipes per day (spec §9). */
 export const FREE_SWIPES_PER_DAY = 10;
 

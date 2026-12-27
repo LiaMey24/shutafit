@@ -15,12 +15,15 @@ import Chat from './screens/Chat';
 import MyProfile from './screens/MyProfile';
 import Chats from './screens/Chats';
 import ProfileCardPreview from './screens/ProfileCardPreview';
+import HouseDetail from './screens/HouseDetail';
+import Houses from './screens/Houses';
+import { cloudConfigured } from './lib/neon';
 import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
 import BrandSplash from './components/brand/BrandSplash';
-import { ChatIcon, CompassIcon, HeartIcon, PersonIcon } from './components/icons';
+import { ChatIcon, GroupsIcon, CompassIcon, HeartIcon, PersonIcon } from './components/icons';
 import { useT } from './i18n';
 import type { ReactElement } from 'react';
 
@@ -50,6 +53,7 @@ function RequireProfile({ children }: { children: ReactNode }) {
 function BottomNav() {
   const { t } = useT();
   // Unseen matches: matches not yet seen by opening the Matches screen. Not the total, not unread messages, not the 48 h "New" label.
+  // Households looking for a roommate exist only in the offline demo so far.
   const unseen = useApp((s) => s.matches.filter((m) => !s.seenMatches.includes(m.profileId)).length);
   const item = (to: string, icon: ReactElement, label: string, badge = 0) => (
     <NavLink
@@ -77,6 +81,7 @@ function BottomNav() {
       {item('/me', <PersonIcon />, t('nav.profile'))}
       {item('/matches', <HeartIcon />, t('nav.matches'), unseen)}
       {item('/chats', <ChatIcon />, t('nav.chats'))}
+      {!cloudConfigured && item('/groups', <GroupsIcon />, t('nav.groups'))}
       {item('/discover', <CompassIcon />, t('nav.discover'))}
     </nav>
   );
@@ -124,6 +129,8 @@ export default function App() {
             <Route path="/chat/:id" element={<RequireAuth><RequireProfile><Chat /></RequireProfile></RequireAuth>} />
             <Route path="/me/card" element={<RequireAuth><WithNav><ProfileCardPreview /></WithNav></RequireAuth>} />
             <Route path="/me" element={<RequireAuth><WithNav><MyProfile /></WithNav></RequireAuth>} />
+            {!cloudConfigured && <Route path="/groups" element={<RequireAuth><WithNav><Houses /></WithNav></RequireAuth>} />}
+            {!cloudConfigured && <Route path="/houses/:id" element={<RequireAuth><RequireProfile><HouseDetail /></RequireProfile></RequireAuth>} />}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

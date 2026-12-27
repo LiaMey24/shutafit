@@ -85,3 +85,5 @@ export const AccessibilityIcon = ui(Accessibility);
 export const BedIcon = ui(BedDouble);
 export const NoiseIcon = ui(Volume2);
 export const LogOutIcon = ui(LogOut);
+
+export const GroupsIcon = ui(Users);

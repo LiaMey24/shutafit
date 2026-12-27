@@ -24,12 +24,13 @@ const answered = (v: number | undefined): v is number => v !== undefined && Numb
  *  - the other person: larger diamond (amber), drawn behind, so when both answers are equal the circle sits inside the
  *    diamond and the two stay distinguishable by shape, not only by colour.
  */
-export default function HabitScale({ habit, mine, theirs, compare = false }: { habit: HabitKey; mine: number | undefined; theirs?: number; compare?: boolean }) {
+export default function HabitScale({ habit, mine, theirs, compare = false, otherLabel }: { habit: HabitKey; mine: number | undefined; theirs?: number; compare?: boolean; otherLabel?: string }) {
   const { t, lang } = useT();
   const title = t(TITLE[habit]);
+  const other = otherLabel ?? t('habitScale.other');
   const label = (v: number | undefined) => (answered(v) ? habitLevel(lang, habit, v) : t('habitScale.unanswered'));
   const aria = compare
-    ? `${title}. ${t('habitScale.you')}: ${label(mine)}. ${t('habitScale.other')}: ${label(theirs)}`
+    ? `${title}. ${t('habitScale.you')}: ${label(mine)}. ${other}: ${label(theirs)}`
     : `${title}: ${label(mine)}`;
   return (
     <div>
@@ -59,7 +60,7 @@ export default function HabitScale({ habit, mine, theirs, compare = false }: { h
       </div>
       {compare && (
         <p className="sr-only">
-          {t('habitScale.you')}: {label(mine)}. {t('habitScale.other')}: {label(theirs)}.
+          {t('habitScale.you')}: {label(mine)}. {other}: {label(theirs)}.
         </p>
       )}
     </div>
