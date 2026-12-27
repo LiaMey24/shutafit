@@ -7,6 +7,17 @@
     <title>Shutafit</title>
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <script>
+      // Apply the saved interface language (he = RTL, en = LTR) before first paint.
+      (function () {
+        try {
+          var l = localStorage.getItem('shutafit-lang');
+          if (l !== 'en' && l !== 'he') l = 'he';
+          document.documentElement.lang = l;
+          document.documentElement.dir = l === 'en' ? 'ltr' : 'rtl';
+        } catch (e) {}
+      })();
+    </script>
+    <script>
       // Apply the saved (or system) theme before first paint to avoid a light flash.
       (function () {
         try {
