@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, type ReactNode } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { isValidAge } from './data/age';
 import { useApp } from './store/useApp';
 import { useAuth } from './auth/useAuth';
@@ -27,7 +27,7 @@ import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
 import BrandSplash from './components/brand/BrandSplash';
-import { ChatIcon, CompassIcon, GroupIcon, HeartIcon, PersonIcon } from './components/icons';
+import { ChatIcon, CompassIcon, HeartIcon, PersonIcon } from './components/icons';
 import { useT } from './i18n';
 import type { ReactElement } from 'react';
 
@@ -53,26 +53,28 @@ function RequireProfile({ children }: { children: ReactNode }) {
 
 /**
  * Bottom navigation (Stitch style: icon + label, the active tab is a soft purple pill).
- * The four tabs of the Stitch design (Discover, Matches, Chats, My profile) plus Groups.
+ * Four tabs as in the Stitch design: Discover, Matches, Chats and My profile (group chats live inside Chats).
  */
 function BottomNav() {
   const invites = useGroups((s) => s.groups.filter((g) => g.members.some((m) => m.profileId === cloudUser() && m.status === 'invited')).length);
   const { t } = useT();
   // Unseen matches: matches not yet seen by opening the Matches screen. Not the total, not unread messages, not the 48 h "New" label.
   const unseen = useApp((s) => s.matches.filter((m) => !s.seenMatches.includes(m.profileId)).length);
-  const item = (to: string, icon: ReactElement, label: string, badge = 0) => (
+  const { pathname } = useLocation();
+  const item = (to: string, icon: ReactElement, label: string, badge = 0, badgeLabel = t('nav.newBadge'), alsoActive = false) => (
     <NavLink
       to={to}
-      className={({ isActive }) =>
-        `flex min-h-[48px] min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 text-center text-[0.6875rem] leading-tight transition ${isActive ? 'bg-brand-100 font-bold text-brand-600' : 'text-slate-600'}`
-      }
+      className={({ isActive: on }) => {
+        const isActive = on || alsoActive;
+        return `flex min-h-[48px] min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 text-center text-[0.6875rem] leading-tight transition ${isActive ? 'bg-brand-100 font-bold text-brand-600' : 'text-slate-600'}`;
+      }}
     >
       <span className="relative">
         {icon}
         {badge > 0 && (
           <span className="absolute -top-1.5 -end-3 rounded-full bg-coral-700 px-1.5 text-[0.625rem] font-bold leading-4 text-white">
             {badge}
-            <span className="sr-only">{t('nav.newBadge')}</span>
+            <span className="sr-only">{badgeLabel}</span>
           </span>
         )}
       </span>
@@ -85,8 +87,7 @@ function BottomNav() {
           so Profile sits at the start edge in both. The DOM order is the visual order: no row-reverse. */}
       {item('/me', <PersonIcon />, t('nav.profile'))}
       {item('/matches', <HeartIcon />, t('nav.matches'), unseen)}
-      {item('/chats', <ChatIcon />, t('nav.chats'))}
-      {item('/groups', <GroupIcon size={24} />, t('nav.groups'), invites)}
+      {item('/chats', <ChatIcon />, t('nav.chats'), invites, t('nav.invitesBadge'), pathname.startsWith('/groups'))}
       {item('/discover', <CompassIcon />, t('nav.discover'))}
     </nav>
   );
