@@ -103,6 +103,8 @@ export interface ScaleQuestion<K extends string> {
   key: K;
   topic: string;
   question: string;
+  /** Short help shown under the question, before an answer is chosen. */
+  hint?: string;
   options: string[];
   levels: string[];
 }
@@ -146,6 +148,7 @@ export const HABIT_QUESTIONS: ScaleQuestion<HabitKey>[] = [
     key: 'partner',
     topic: 'ביקורי בן/בת זוג',
     question: 'באיזו תדירות בן/בת הזוג שלך מגיע/ה אליך הביתה?',
+    hint: 'אין לך בן/בת זוג? בחר/י „כמעט אף פעם”.',
     options: ['כמעט אף פעם, או שאין לי בן/בת זוג', 'פעם בשבועיים', 'פעם בשבוע', '2–3 פעמים בשבוע', 'כמעט כל יום'],
     levels: ['כמעט אף פעם', 'לעיתים רחוקות', 'מדי פעם', 'לעיתים קרובות', 'כמעט כל יום'],
   },

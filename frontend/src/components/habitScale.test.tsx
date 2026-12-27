@@ -134,6 +134,13 @@ describe('HabitScaleInput (onboarding and My Profile editing)', () => {
       expect(html).toContain(habitLevel('he', q.key, 5));
     }
   });
+  it('tells someone without a partner what to choose, before anything is chosen', () => {
+    for (const lang of ['he', 'en'] as const) expect(habitQuestion(lang, 'partner').hint).toContain(habitLevel(lang, 'partner', 1));
+    const html = render(<HabitScaleInput habit="partner" value={undefined} onChange={noop} />);
+    expect(html).toContain(habitQuestion('he', 'partner').hint);
+    expect(html).toContain('aria-describedby');
+    expect(render(<HabitScaleInput habit="guests" value={undefined} onChange={noop} />)).not.toContain('aria-describedby');
+  });
   it('shows the selected answer in full', () => {
     const html = render(<HabitScaleInput habit="sleep" value={5} onChange={noop} />);
     expect(html).toContain(habitQuestion('he', 'sleep').options[4]);

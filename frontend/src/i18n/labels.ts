@@ -114,7 +114,7 @@ export function habitLevel(lang: Lang, key: string, value: number): string {
   return HEBREW_HABITS.find((q) => q.key === key)?.levels[value - 1] ?? String(value);
 }
 
-const EN_QUESTIONS: Record<string, { question: string; options: string[] }> = {
+const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: string[] }> = {
   cleanliness: {
     question: 'You cooked and ate at home. When do you wash your dishes?',
     options: ['When I notice they are in the sink', 'When they pile up', 'Later the same day', 'Right after eating', 'While I am still cooking, my sink is always empty'],
@@ -133,6 +133,7 @@ const EN_QUESTIONS: Record<string, { question: string; options: string[] }> = {
   },
   partner: {
     question: 'How often does your partner come over to your place?',
+    hint: 'No partner? Choose “Almost never”.',
     options: ["Almost never, or I don't have a partner", 'Every two weeks', 'Once a week', '2–3 times a week', 'Almost every day'],
   },
   noise: {
@@ -146,10 +147,10 @@ const EN_QUESTIONS: Record<string, { question: string; options: string[] }> = {
 };
 
 /** The scenario question and its five answers (answer i is scale value i + 1). */
-export function habitQuestion(lang: Lang, key: string): { question: string; options: string[] } {
+export function habitQuestion(lang: Lang, key: string): { question: string; hint?: string; options: string[] } {
   if (lang === 'en' && EN_QUESTIONS[key]) return EN_QUESTIONS[key];
   const q = HEBREW_HABITS.find((x) => x.key === key);
-  return { question: q?.question ?? key, options: q?.options ?? [] };
+  return { question: q?.question ?? key, hint: q?.hint, options: q?.options ?? [] };
 }
 
 const displayNames: Partial<Record<Lang, Intl.DisplayNames>> = {};
