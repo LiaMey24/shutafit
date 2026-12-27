@@ -221,7 +221,7 @@ export default function Onboarding() {
             </Section>
             <PracticeFields card value={d} update={setD} />
             {/* Optional: finishing never requires hobbies; they can also be added later in My Profile. */}
-            <Section title={`${t('onboarding.step4.hobbies')} · ${t('onboarding.step4.optional')}`}>
+            <Section title={t('onboarding.step4.hobbies')}>
               <HobbyFields value={d} update={setD} />
             </Section>
             <textarea className={`${input} min-h-24`} maxLength={200} aria-label={t('onboarding.fields.bioPlaceholder')} placeholder={t('onboarding.fields.bioPlaceholder')} value={d.bio} onChange={(e) => setD({ ...d, bio: e.target.value })} />
@@ -256,7 +256,8 @@ export default function Onboarding() {
           </div>
         )}
         {saving && <p role="status" className="mb-2 text-center text-xs text-slate-600">{t('onboarding.savingWait')}</p>}
-        {!valid && hint && (
+        {/* Always shown: what this step needs before the next one. */}
+        {hint && (
           <p id="step-hint" className="mb-2 text-xs text-slate-600">
             {hint}
           </p>

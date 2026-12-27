@@ -152,11 +152,11 @@ export function PracticeTags({ profile }: { profile: Profile }) {
   const f = profile.filters;
   const items = [
     t(f.smokes ? 'practice.smokesYes' : 'practice.smokesNo'),
-    petSummary(lang, f),
-    f.okWithPet && f.petAttitude === 'preferNot' ? t('practice.petPreferNot') : null,
     f.keepsKosher ? t('practice.kosherYes') : null,
     f.keepsShabbat ? t('practice.shabbatYes') : null,
     ...lifestyleOf(profile).filter((id) => id === 'vegetarian' || id === 'vegan').map((id) => t(LIFESTYLE_LABEL[id])),
+    petSummary(lang, f),
+    f.okWithPet && f.petAttitude === 'preferNot' ? t('practice.petPreferNot') : null,
   ].filter((x): x is string => !!x);
   return (
     <ul className="flex flex-wrap gap-2">

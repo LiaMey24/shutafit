@@ -78,6 +78,9 @@ export function PracticeFields({ value, update, card = false }: { value: Profile
         <YesNo label={t('practice.smokes')} value={f.smokes} onChange={(v) => update((cur) => withPractice(cur, 'smokes', v))} />
         <YesNo label={t('practice.keepsKosher')} value={f.keepsKosher} onChange={(v) => update((cur) => withPractice(cur, 'keepsKosher', v))} />
         <YesNo label={t('practice.keepsShabbat')} value={f.keepsShabbat} onChange={(v) => update((cur) => withPractice(cur, 'keepsShabbat', v))} />
+        {(['vegetarian', 'vegan'] as const).map((id) => (
+          <YesNo key={id} label={t(`practice.${id}`)} value={lifestyleOf(value).includes(id)} onChange={(v) => update((cur) => (lifestyleOf(cur).includes(id) === v ? cur : toggleLifestyleOf(cur, id)))} />
+        ))}
         <div>
           <YesNo label={t('practice.hasPet')} value={f.hasPet} onChange={(v) => update((cur) => withPractice(cur, 'hasPet', v))} />
           {f.hasPet && (
@@ -91,9 +94,6 @@ export function PracticeFields({ value, update, card = false }: { value: Profile
             </div>
           )}
         </div>
-        {(['vegetarian', 'vegan'] as const).map((id) => (
-          <YesNo key={id} label={t(`practice.${id}`)} value={lifestyleOf(value).includes(id)} onChange={(v) => update((cur) => (lifestyleOf(cur).includes(id) === v ? cur : toggleLifestyleOf(cur, id)))} />
-        ))}
       </div>
     </Group>
   );
