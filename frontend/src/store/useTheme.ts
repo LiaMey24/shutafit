@@ -6,12 +6,12 @@ const KEY = 'shutafit-theme';
 
 function initial(): Theme {
   try {
-    const saved = localStorage.getItem(KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
+    if (localStorage.getItem(KEY) === 'dark') return 'dark';
   } catch {
     /* localStorage unavailable */
   }
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  // Light unless the person chose dark with the theme button; the device setting is not followed.
+  return 'light';
 }
 
 function apply(theme: Theme) {
