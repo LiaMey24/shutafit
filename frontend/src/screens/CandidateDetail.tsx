@@ -4,11 +4,11 @@ import MatchModal from '../components/MatchModal';
 import HabitScale, { HabitScaleLegend } from '../components/HabitScale';
 import { ConditionSubsections, hasConditions, LifestyleTags } from '../components/ConditionUI';
 import { Hero, ScoreRing, Section } from '../components/ui';
-import { HABIT_QUESTIONS } from '../data/questions';
+import { ALL_HOBBIES, HABIT_QUESTIONS } from '../data/questions';
 import { areaText } from '../data/areaText';
 import { petSummary } from '../data/petSummary';
 import { useT, type MessageKey } from '../i18n';
-import { languageLabel } from '../i18n/labels';
+import { languageLabel, optionLabel } from '../i18n/labels';
 import { passesHardFilters } from '../matching/hardFilters';
 import { cardConditions, cardLifestyle, categoryScores, type CategoryKey } from '../matching/cardData';
 import { monthLabel } from '../data/moveIn';
@@ -59,6 +59,8 @@ export default function CandidateDetail() {
 
   const score = matchScore(me, other);
   const categories = categoryScores(me, other);
+  // Hobbies under the bio, as plain text tags (full profile only: not on the Discover card or the card preview).
+  const hobbyNames = (other.personality.hobbies ?? []).map((id) => optionLabel(lang, ALL_HOBBIES, id));
   const conditions = cardConditions(other);
   const traits = cardLifestyle(other);
   const spoken = other.languages ?? [];
@@ -86,6 +88,16 @@ export default function CandidateDetail() {
           <h1 className="text-2xl font-extrabold"><bdi>{other.name}</bdi>, {other.age}</h1>
           <div className="text-slate-600"><bdi>{other.occupation}</bdi></div>
           <p className="mt-2 text-sm text-slate-700"><bdi>{other.bio}</bdi></p>
+          {hobbyNames.length > 0 && (
+            <div className="mt-3">
+              <h2 className="mb-1.5 text-xs font-medium text-slate-600">{t('card.hobbies')}</h2>
+              <ul className="flex flex-wrap gap-2">
+                {hobbyNames.map((name) => (
+                  <li key={name} className="rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm">{name}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
 
         <Section title={t('detail.breakdown')}>

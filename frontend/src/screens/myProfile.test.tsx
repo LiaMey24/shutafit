@@ -27,7 +27,7 @@ describe('My Profile structure', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
   it('every editable section uses the shared pencil + Save/Cancel pattern', () => {
-    expect(source.match(/\{\.\.\.common\('/g)?.length).toBe(5); // languages, housing, conditions, lifestyle, habits
+    expect(source.match(/\{\.\.\.common\('/g)?.length).toBe(6); // hobbies, languages, housing, conditions, lifestyle, habits
     expect(source).toContain("t('profile.save')");
     expect(source).toContain("t('profile.confirmNo')");
   });
@@ -46,8 +46,10 @@ describe('My Profile structure', () => {
     expect(source).toMatch(/setConfirming\('reset'\)/);
     expect(source).toMatch(/confirming === 'reset' && \(\s*<ConfirmDialog\s+danger/);
   });
-  it('has no personality / social-energy content and a single appearance button', () => {
-    expect(source).not.toMatch(/hobbies|WEEKENDS|SOCIAL_QUESTION|socialBattery|MUSIC|SHOWS/);
+  it('shows hobbies (optional, editable, up to five) but no other personality content, and a single appearance button', () => {
+    expect(source).not.toMatch(/WEEKENDS|SOCIAL_QUESTION|socialBattery|MUSIC|SHOWS/);
+    expect(source).toContain("t('profile.addHobbies')");
+    expect(source).toContain('max={5}');
     expect(source).not.toContain('role="switch"');
     expect(source).toContain("t('settings.appearance')");
   });

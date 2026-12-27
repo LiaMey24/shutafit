@@ -521,6 +521,9 @@ export const en: Messages = {
     cancelEdit: 'Cancel',
   },
   profile: {
+    hobbies: 'Hobbies',
+    hobbiesHint: 'Choose up to 5.',
+    addHobbies: 'Add hobbies',
     swipesOne: '1 swipe',
     swipesTwo: '{n} swipes',
     swipesOther: '{n} swipes',

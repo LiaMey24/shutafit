@@ -13,8 +13,8 @@ const WORDS = {
   en: /hobb|vibe|music|binge|shows|series|weekend|personality|interests/i,
 };
 
-/** Hobbies are shown under the bio on the card's About tab (the only personality item shown on a screen). */
-const ALLOWED = new Set(['card.hobbies']);
+/** Hobbies are the only personality item shown: in My Profile (editable) and under the bio on the full profile. Not on cards. */
+const ALLOWED = new Set(['card.hobbies', 'profile.hobbies', 'profile.hobbiesHint', 'profile.addHobbies']);
 
 function strings(o: unknown, path = ''): [string, string][] {
   if (typeof o === 'string') return [[path, o]];

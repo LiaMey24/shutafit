@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { PageTitle } from '../components/ui';
+import { ChipSelect, PageTitle } from '../components/ui';
 import PhotoPicker from '../photo/PhotoPicker';
 import { areaText } from '../data/areaText';
 import { petSummary } from '../data/petSummary';
@@ -9,14 +9,14 @@ import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
 import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import HabitScale from '../components/HabitScale';
 import { HabitFields, HousingFields } from '../components/ProfileFields';
-import { HABIT_QUESTIONS } from '../data/questions';
+import { ALL_HOBBIES, HABIT_QUESTIONS, HOBBIES, LEGACY_HOBBIES } from '../data/questions';
 import { monthLabel } from '../data/moveIn';
 import { normalizeLanguages } from '../data/languages';
 import { cardConditions, cardLifestyle } from '../matching/cardData';
 import { ConditionSections, ConditionSubsections, hasConditions, LifestyleChips, LifestyleTags } from '../components/ConditionUI';
 import { conditionState, lifestyleOf, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
 import { useT } from '../i18n';
-import { languageLabel } from '../i18n/labels';
+import { languageLabel, optionLabel } from '../i18n/labels';
 import { useApp } from '../store/useApp';
 import { useTheme } from '../store/useTheme';
 import { cloudConfigured } from '../lib/neon';
@@ -34,7 +34,7 @@ import {
 import type { Profile } from '../types';
 import { formatShekel } from '../data/format';
 
-type SectionId = 'languages' | 'housing' | 'conditions' | 'lifestyle' | 'habits';
+type SectionId = 'hobbies' | 'languages' | 'housing' | 'conditions' | 'lifestyle' | 'habits';
 
 /**
  * A My Profile section: read-only by default, with a small pencil action. While editing, the section shows its editor
@@ -179,6 +179,36 @@ export default function MyProfile() {
             {t('profile.previewCard')}
           </button>
         </div>
+
+        {/* Hobbies: optional, up to five, under the bio. Same saved field as sign-up (personality.hobbies); no other answer is touched. */}
+        <ProfileSection
+          title={t('profile.hobbies')}
+          {...common('hobbies')}
+          editor={
+            <>
+              <p className="mb-2 text-xs text-slate-600">{t('profile.hobbiesHint')}</p>
+              <ChipSelect
+                label={t('profile.hobbies')}
+                options={[...HOBBIES, ...LEGACY_HOBBIES.filter((o) => draft.personality.hobbies.includes(o.id))].map((o) => ({ id: o.id, label: optionLabel(lang, ALL_HOBBIES, o.id) }))}
+                value={draft.personality.hobbies}
+                max={5}
+                onChange={(hobbies) => setDraft((cur) => ({ ...cur, personality: { ...cur.personality, hobbies } }))}
+              />
+            </>
+          }
+        >
+          {me.personality.hobbies.length > 0 ? (
+            <ul className="flex flex-wrap gap-2">
+              {me.personality.hobbies.map((id) => (
+                <li key={id} className="rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm">{optionLabel(lang, ALL_HOBBIES, id)}</li>
+              ))}
+            </ul>
+          ) : (
+            <button type="button" onClick={() => edit('hobbies')} className="min-h-[44px] rounded-xl border border-dashed border-brand-300 px-4 text-sm font-bold text-brand-700">
+              {t('profile.addHobbies')}
+            </button>
+          )}
+        </ProfileSection>
 
         {/* 1. Spoken languages: only the selected ones by default; the existing multi-select picker when editing. */}
         <ProfileSection

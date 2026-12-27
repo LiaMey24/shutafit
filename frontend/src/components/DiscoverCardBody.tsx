@@ -3,8 +3,7 @@ import { buildInsights } from '../matching/insights';
 import { cardConditions, cardLifestyle, categoryScores, type CategoryKey } from '../matching/cardData';
 import { ConditionSubsections, hasConditions, LifestyleTags } from './ConditionUI';
 import { useT, type MessageKey } from '../i18n';
-import { HOBBIES } from '../data/questions';
-import { languageLabel, optionLabel } from '../i18n/labels';
+import { languageLabel } from '../i18n/labels';
 import type { Profile } from '../types';
 import { GapIcon } from './icons';
 
@@ -77,8 +76,6 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
     go(index + step);
   }
 
-  // Hobbies the person chose, shown under the bio as plain text tags (no leading emoji: the card uses text and outline icons only).
-  const hobbyNames = (profile.personality.hobbies ?? []).map((id) => optionLabel(lang, HOBBIES, id).replace(/^[^\p{L}\p{N}]+/u, ''));
   const aboutLangs = (profile.languages ?? []).map((id) => ({ id, name: languageLabel(id, lang) }));
 
   return (
@@ -130,16 +127,6 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
           <div className="space-y-3">
             <h3 className="font-bold">{t('card.aboutTitle')}</h3>
             <p className="text-sm leading-relaxed text-slate-700">{profile.bio ? <bdi>{profile.bio}</bdi> : t('card.noBio')}</p>
-            {hobbyNames.length > 0 && (
-              <div>
-                <h4 className="mb-1.5 text-xs font-medium text-slate-600">{t('card.hobbies')}</h4>
-                <ul className="flex flex-wrap gap-2">
-                  {hobbyNames.map((name) => (
-                    <li key={name} className="rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm">{name}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
             {aboutLangs.length > 0 && (
               <div>
                 <h4 className="mb-1.5 text-xs font-medium text-slate-600">{t('card.spokenLanguages')}</h4>

@@ -9,7 +9,7 @@ vi.hoisted(() => {
 import type { Profile } from '../types';
 import { passesHardFilters } from './hardFilters';
 import { buildInsights } from './insights';
-import { pickShows, toShows } from '../data/questions';
+import { HOBBIES, pickShows, toHobbies, toShows } from '../data/questions';
 import { jaccard, matchScore, personalityScore, showsSimilarity } from './score';
 import { monthKey } from '../data/moveIn';
 import { EMPTY_FILTERS, activeFilterCount, cycleArea, matchesSearch, resetSection, toggleTrait, type SearchFilters } from './searchFilters';
@@ -255,5 +255,12 @@ describe('unanswered social energy (no longer asked at sign-up)', () => {
     const none = { ...a, personality: { ...a.personality, socialBattery: 0 } };
     expect(personalityScore(none.personality, b.personality)).toBeGreaterThanOrEqual(0);
     expect(matchScore(none, b).habits).toBe(matchScore(a, b).habits);
+  });
+});
+
+describe('hobbies', () => {
+  it('offers the 18 choices and keeps what people already saved', () => {
+    expect(HOBBIES.map((o) => o.id)).toEqual(['pilates', 'yoga', 'sports', 'hiking', 'dancing', 'photography', 'cooking', 'baking', 'mixology', 'reading', 'gaming', 'boardgames', 'music', 'instrument', 'movies', 'art', 'travel', 'gardening']);
+    expect(toHobbies(['pilates', 'writing', 'cocktails', 'nonsense'])).toEqual(['pilates', 'writing']); // an earlier choice (writing) stays; unknown ids are dropped
   });
 });

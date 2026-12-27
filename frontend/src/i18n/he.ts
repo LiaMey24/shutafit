@@ -523,6 +523,9 @@ export const he = {
     cancelEdit: 'ביטול',
   },
   profile: {
+    hobbies: 'תחביבים',
+    hobbiesHint: 'אפשר לבחור עד 5.',
+    addHobbies: 'הוספת תחביבים',
     swipesOne: 'החלקה אחת',
     swipesTwo: 'שתי החלקות',
     swipesOther: '{n} החלקות',
