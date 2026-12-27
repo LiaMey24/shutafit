@@ -63,7 +63,7 @@ export default function Chat() {
   const time = (ts: number) => new Date(ts).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-[calc(100dvh-var(--save-banner,0px))] flex-col">
       <header className="flex items-center gap-3 border-b border-slate-200 bg-white py-3 ps-16 pe-14">
         <button type="button" onClick={() => navigate('/matches')} className="px-1 text-xl text-slate-600" aria-label="חזרה להתאמות">
           <span aria-hidden="true">→</span>
@@ -146,6 +146,7 @@ export default function Chat() {
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
+          maxLength={4000}
           aria-label="כתיבת הודעה"
           placeholder="כתיבת הודעה…"
           className="min-w-0 flex-1 rounded-full border border-slate-300 bg-slate-50 px-4 py-2.5 placeholder:text-slate-500 focus:border-brand-400"

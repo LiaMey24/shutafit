@@ -54,7 +54,7 @@ When a questionnaire option is removed, the `to*` filters in `questions.ts` drop
 - The browser logs in with Neon Auth and sends the JWT to the backend (`backend/src/routes.ts`). The backend verifies it and runs every query as the `authenticated` role (`backend/src/db.ts`), so **Row Level Security** decides access. No DB password ever goes to the browser or git.
 - Schema changes: add a new file in `backend/db/migrations/` (never edit an applied one), with RLS, policies and GRANTs. Neon's default privileges give `authenticated` select/insert/update/delete on every new table, and the Data API exposes the tables directly, so a new table needs `revoke all ... from authenticated` before its GRANTs. It is applied before each backend deploy.
 - Demo profiles live in both `frontend/src/data/seedProfiles.ts` and the database; a new one also needs a migration.
-- Frontend code: `src/lib/neon.ts` (auth client), `src/lib/api.ts` (backend calls), `src/store/cloud.ts` (row mapping, ordered writes). With no `.env.local` the app runs offline without login.
+- Frontend code: `src/lib/neon.ts` (auth client), `src/lib/api.ts` (backend calls), `src/store/cloud.ts` (row mapping, reads and writes), `src/store/outbox.ts` (unsaved writes, see "Failed saves"). With no `.env.local` the app runs offline without login.
 
 ## Deployment
 
@@ -141,6 +141,16 @@ Every new feature goes through these steps in order:
 Bug fixes go through one collecting branch: `fix/bug-fixes`, created from `origin/Dev`. Each bug gets its own sub-branch from it (e.g. `fix/age-range`), passes the same steps 2–3, and is merged into `fix/bug-fixes` by pull request. When all the bugs are done, merge the latest `Dev` into `fix/bug-fixes`, run every check again, and open one pull request from it into `Dev`.
 
 Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
+
+## Failed saves
+
+- Every write of the profile, a swipe, a match or a chat message goes through `src/store/outbox.ts` (the `push*` functions in `cloud.ts`). **New writes must too**: add a kind to `Write` and a case to `send` in `cloud.ts`, and make the backend route safe to repeat (a retry can arrive twice; `POST /messages` ignores a known id). Groups are the exception: they wait for the server and show their own errors.
+- The outbox is one ordered list, sent one at a time, and an entry is removed only after success. It lives in memory and in localStorage under `shutafit-outbox`, together with the user id it belongs to (kept even when the list is empty, so `enter()` can tell that the local data is another account's and clear it). Before every send the owner is compared with the logged-in user and with the token's `sub`. Tabs share the list.
+- `profile` is only a marker: the current `me` is read when it is sent. Saving again replaces the marker, also while a request is on its way.
+- Network errors, timeouts (20 s, `api.ts`) and 5xx/408/429: retried after 3 s, growing to 60 s, and on `online`, tab focus and the banner's button. 400/403/413: a swipe, match or message is dropped and the user is told; a profile stays and blocks the rest until it is saved again. 401 or no token: everything is kept until the user logs in again (`loginAgain` keeps the local data).
+- `hydrate` never runs while changes are unsaved, or with a copy loaded before a newer change (`pull` in `useAuth.ts`); it runs once the outbox drains. Sign out asks first if changes remain. Sign out and the demo reset (`resetLocal`) clear the outbox.
+- `src/components/SaveStatus.tsx` is the banner, shown only after a failure. It sits in the page flow before `<main>` (sticky, `z-30`, under the Home and theme buttons), so it never covers a screen header; a full-height screen must subtract `var(--save-banner)` as `Chat.tsx` does. Its `role="status"` element is always mounted so each outage is announced once.
+- Tests: `src/store/outbox.test.ts` and `e2e/tests/failed-saves.spec.ts`.
 
 ## Profile picture
 

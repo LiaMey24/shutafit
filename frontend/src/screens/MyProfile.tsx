@@ -6,7 +6,7 @@ import { HABIT_QUESTIONS, HOBBIES, SOCIAL_QUESTION, labelOf, weekendLabels } fro
 import { petSummary } from '../data/petSummary';
 import { useApp } from '../store/useApp';
 import { cloudConfigured } from '../lib/neon';
-import { useAuth } from '../auth/useAuth';
+import { resetLocal, useAuth } from '../auth/useAuth';
 
 export default function MyProfile() {
   const navigate = useNavigate();
@@ -16,7 +16,6 @@ export default function MyProfile() {
   const premium = useApp((s) => s.premium);
   const saveProfile = useApp((s) => s.saveProfile);
   const setPremium = useApp((s) => s.setPremium);
-  const reset = useApp((s) => s.reset);
   const email = useAuth((s) => s.user?.email);
   const signOut = useAuth((s) => s.signOut);
   const f = me.filters;
@@ -91,7 +90,7 @@ export default function MyProfile() {
         type="button"
         onClick={() => {
           if (confirm('לאפס את כל נתוני הדמו (פרופיל, החלקות, התאמות והודעות)?')) {
-            reset();
+            resetLocal();
             navigate('/onboarding');
           }
         }}
@@ -106,7 +105,7 @@ export default function MyProfile() {
           <button
             type="button"
             onClick={() => {
-              void signOut().then(() => navigate('/login'));
+              void signOut().then((out) => out && navigate('/login'));
             }}
             className="w-full rounded-2xl border border-slate-300 bg-white py-3 font-bold text-slate-800"
           >
