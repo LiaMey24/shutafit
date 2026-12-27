@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PhotoPicker from '../photo/PhotoPicker';
 import { HobbyFields, HobbyTags, PersonalityFields, PersonalityView, hasPersonalityAnswers } from '../components/Personality';
@@ -24,8 +24,6 @@ import { useTheme } from '../store/useTheme';
 import { cloudConfigured } from '../lib/neon';
 import { useAuth } from '../auth/useAuth';
 import {
-  AccessibilityIcon,
-  ChevronRightIcon,
   CrownIcon,
   EyeIcon,
   LogOutIcon,
@@ -298,10 +296,6 @@ export default function MyProfile() {
                 {dark ? <MoonIcon size={20} /> : <SunIcon size={20} />}
               </button>
             </div>
-            <Link to="/accessibility" className="flex min-h-[48px] items-center justify-between gap-2 pt-2 font-medium">
-              <span className="flex items-center gap-2"><AccessibilityIcon size={18} className="text-brand-600" />{t('settings.accessibility')}</span>
-              <ChevronRightIcon className="rtl:-scale-x-100" size={18} />
-            </Link>
           </div>
         </ProfileSection>
 
