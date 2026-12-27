@@ -133,3 +133,14 @@ describe('Log out', () => {
     expect(source).not.toContain("navigate('/login')");
   });
 });
+
+describe('Sign-up can return to the landing page', () => {
+  it('the first step offers a way back to /welcome for a new person, next to Cancel for someone editing', async () => {
+    const raw = import.meta.glob('../**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const onboarding = raw['./Onboarding.tsx'];
+    expect(onboarding).toContain("step === 0 && !existing");
+    expect(onboarding).toContain("navigate('/welcome')");
+    expect(onboarding).toContain("t('onboarding.backToStart')");
+    expect(onboarding).toContain("navigate('/me')"); // editing keeps its Cancel
+  });
+});
