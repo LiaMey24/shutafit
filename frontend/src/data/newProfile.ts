@@ -13,7 +13,6 @@ export function emptyProfile(): Profile {
     age: 0,
     occupation: '',
     bio: '',
-    languages: [],
     lifestyle: [],
     filters: {
       maxBudget: 3000,

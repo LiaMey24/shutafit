@@ -4,10 +4,10 @@ import type { Profile } from '../types';
 import { CONDITION_IDS, LIFESTYLE_IDS, RETIRED_LIFESTYLE_IDS, conditionState, isEnforced, lifestyleOf, toggleCondition, toggleLifestyleOf, withConditionState } from './conditions';
 import { cardConditions } from './cardData';
 import { passesHardFilters } from './hardFilters';
-import { EMPTY_FILTERS, matchesSearch, toggleLanguageFilter, toggleTrait, type SearchFilters } from './searchFilters';
+import { EMPTY_FILTERS, matchesSearch, toggleTrait, type SearchFilters } from './searchFilters';
 
 const neutralFilters = { ...SEED_PROFILES[0].filters, smokes: false, okWithSmoker: true, hasPet: false, okWithPet: true, keepsKosher: false, kosherIsDealBreaker: false, keepsShabbat: false, shabbatIsDealBreaker: false };
-const base = (): Profile => ({ ...SEED_PROFILES[0], id: 'me', filters: neutralFilters, languages: undefined, conditionPrefs: undefined, hostsPartners: undefined, lifestyle: undefined });
+const base = (): Profile => ({ ...SEED_PROFILES[0], id: 'me', filters: neutralFilters, conditionPrefs: undefined, hostsPartners: undefined, lifestyle: undefined });
 const f = (over: Partial<SearchFilters>): SearchFilters => ({ ...EMPTY_FILTERS, ...over });
 
 describe('condition states', () => {
@@ -102,17 +102,6 @@ describe('lifestyle tags', () => {
 });
 
 describe('Discover filters for the new fields', () => {
-  it('filters by spoken languages (any of the selected)', () => {
-    const he = { ...base(), languages: ['he'] };
-    const en = { ...base(), languages: ['en', 'fr'] };
-    const none = { ...base(), languages: undefined };
-    const flt = toggleLanguageFilter(toggleLanguageFilter(EMPTY_FILTERS, 'fr'), 'ru');
-    expect(matchesSearch(en, flt)).toBe(true);
-    expect(matchesSearch(he, flt)).toBe(false);
-    expect(matchesSearch(none, flt)).toBe(false);
-    expect(toggleLanguageFilter(flt, 'fr').languages).toEqual(['ru']);
-  });
-
   it('required / not-for-me work for all five conditions, including hosting', () => {
     const host = { ...base(), hostsPartners: true };
     const noHost = { ...base(), hostsPartners: false };

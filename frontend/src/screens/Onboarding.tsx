@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS, type Option } from '../data/questions';
-import { normalizeLanguages } from '../data/languages';
 import { useApp } from '../store/useApp';
 import { cloudConfigured } from '../lib/neon';
 import { useT, type Lang } from '../i18n';
@@ -11,7 +10,6 @@ import { Avatar, ChipSelect, PrimaryButton, ScalePicker, Section } from '../comp
 import { Chip } from '../components/design';
 import { ConditionGroup, LifestyleChips } from '../components/ConditionUI';
 import { conditionState, lifestyleOf, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
-import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
 import { WarningIcon } from '../components/icons';
 import { emptyProfile } from '../data/newProfile';
@@ -28,7 +26,7 @@ const localized = (lang: Lang, list: Option[]): Option[] => list.map((o) => ({ i
 
 /**
  * Onboarding and "edit profile" (Stitch "Final UI", four steps):
- *  1 details (photo, name, age, gender, occupation, bio, spoken languages)
+ *  1 details (photo, name, age, gender, occupation, bio)
  *  2 what I'm looking for (move-in month, budget, areas)
  *  3 what matters to me (deal-breaker chips: required / not for me, plus my own habits)
  *  4 life at home (the existing habit scenarios and personality questions)
@@ -93,7 +91,7 @@ export default function Onboarding() {
   async function finish() {
     setStatus('saving');
     try {
-      await saveProfileChecked({ ...d, name: d.name.trim(), languages: normalizeLanguages(d.languages) });
+      await saveProfileChecked({ ...d, name: d.name.trim() });
       navigate('/discover');
     } catch {
       setStatus('error'); // the answers are already saved on the device; the user can retry the upload
@@ -199,10 +197,6 @@ export default function Onboarding() {
               <span className="text-sm font-medium">{t('onboarding.fields.bio')}</span>
               <textarea className={`${input} min-h-24`} maxLength={200} placeholder={t('onboarding.fields.bioPlaceholder')} value={d.bio} onChange={(e) => setD({ ...d, bio: e.target.value })} />
             </label>
-            <Section title={t('languages.title')}>
-              <LanguageMultiSelect label={t('languages.title')} value={d.languages} onChange={(languages) => setD((cur) => ({ ...cur, languages }))} />
-              <p className="mt-2 text-xs text-slate-600">{t('languages.hint')}</p>
-            </Section>
           </>
         )}
 

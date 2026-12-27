@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { AREAS } from '../data/questions';
-import { LANGUAGE_IDS } from '../data/languages';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import { formatShekel } from '../data/format';
 import { monthLabel } from '../data/moveIn';
-import { languageLabel, optionLabel } from './labels';
+import { optionLabel } from './labels';
 import { translate, translatePlural } from './index';
 import { matchScore } from '../matching/score';
 import swipeCard from '../components/SwipeCard.tsx?raw';
@@ -38,22 +37,15 @@ describe('currency, dates and plurals follow the interface language', () => {
 });
 
 describe('stored identifiers are translated for display only', () => {
-  it('every area has a natural English label and every spoken language a label in both languages', () => {
+  it('every area has a natural English label', () => {
     for (const a of AREAS) {
       const label = optionLabel('en', AREAS, a.id);
       expect(label, a.id).not.toMatch(/[\u0590-\u05FF]/);
       expect(label).not.toBe(a.id);
     }
-    for (const id of LANGUAGE_IDS) {
-      expect(languageLabel(id, 'en'), id).not.toMatch(/[\u0590-\u05FF]/); // names are translated, never left in Hebrew
-      expect(languageLabel(id, 'he'), id).toMatch(/[\u0590-\u05FF]/); // and every language has a Hebrew name
-      expect(languageLabel(id, 'en').toLowerCase()).not.toBe(id); // a real name, not the code
-    }
   });
   it('the stored ids are the same in both languages', () => {
     expect(AREAS.map((a) => a.id)).toEqual(AREAS.map((a) => a.id));
-    expect(LANGUAGE_IDS).toContain('he');
-    expect(LANGUAGE_IDS).toContain('en');
   });
 });
 

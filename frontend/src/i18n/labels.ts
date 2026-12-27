@@ -1,7 +1,6 @@
 import type { Option } from '../data/questions';
 import { HABIT_QUESTIONS, SOCIAL_QUESTION, labelOf } from '../data/questions';
-import { PINNED_LANGUAGE_IDS } from '../data/languages';
-import { translate, type Lang, type MessageKey } from './index';
+import type { Lang } from './index';
 
 /**
  * English labels for the Hebrew option lists in src/data/questions.ts, keyed by option id
@@ -118,20 +117,3 @@ export function habitQuestion(lang: Lang, key: string): { question: string; opti
   return { question: q?.question ?? key, options: q?.options ?? [] };
 }
 
-const displayNames: Partial<Record<Lang, Intl.DisplayNames>> = {};
-
-/**
- * The name of a spoken language for display. The six pinned languages use the hand-written dictionary labels; every other code
- * is named by `Intl.DisplayNames` in the interface language, so it needs no translation by hand. The stored id never changes.
- */
-export function languageLabel(id: string, lang: Lang): string {
-  if ((PINNED_LANGUAGE_IDS as readonly string[]).includes(id)) return translate(lang, `languages.${id}` as MessageKey);
-  try {
-    const dn = (displayNames[lang] ??= new Intl.DisplayNames([lang === 'he' ? 'he-IL' : 'en'], { type: 'language' }));
-    const name = dn.of(id);
-    if (name && name !== id) return name.charAt(0).toLocaleUpperCase(lang) + name.slice(1);
-  } catch {
-    /* unknown code: fall through */
-  }
-  return id.toUpperCase();
-}

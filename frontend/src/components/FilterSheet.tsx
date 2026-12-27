@@ -24,7 +24,6 @@ import {
   type Section,
   type SearchFilters,
 } from '../matching/searchFilters';
-import LanguageMultiSelect from './LanguageMultiSelect';
 import { ConditionSections, LifestyleChips } from './ConditionUI';
 import { SegmentedControl, type SegmentOption } from './design';
 import RangeSlider from './RangeSlider';
@@ -239,10 +238,6 @@ export default function FilterSheet({ filters, onChange, count, onClose, scope =
                 </select>
               </label>
             )}
-          </Card>
-
-          <Card title={t('filters.languages')} subtitle={t('filters.languagesHint')} section="languages" filters={filters} onChange={onChange}>
-            <LanguageMultiSelect label={t('filters.languages')} value={filters.languages} onChange={(languages) => onChange({ ...filters, languages })} />
           </Card>
 
           <Card
