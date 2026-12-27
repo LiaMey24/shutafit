@@ -3,6 +3,8 @@ import type { HabitKey, Profile } from '../types';
 import { passesHardFilters } from './hardFilters';
 import { buildInsights } from './insights';
 import { matchScore } from './score';
+import type { Lang } from '../i18n';
+import { habitLevel, habitTopic, reasonLabels } from '../i18n/labels';
 
 /** Invited members included. Mirrored by the group_members_cap trigger in the database. */
 export const MAX_GROUP_SIZE = 5;
@@ -13,8 +15,8 @@ export interface Pair {
   score: number;
   /** Topics with a friction-level gap. */
   gapTopics: string[];
-  /** Deal-breakers that clash between the two. */
-  clashes: string[];
+  /** Deal-breakers that clash between the two, as text ('' when there are none). */
+  clashes: string;
 }
 
 export interface GroupCompatibility {
@@ -26,14 +28,14 @@ export interface GroupCompatibility {
   house: { key: HabitKey; topic: string; level: string }[];
 }
 
-export function groupCompatibility(members: Profile[]): GroupCompatibility {
+export function groupCompatibility(members: Profile[], lang: Lang = 'he'): GroupCompatibility {
   const pairs: Pair[] = members.flatMap((a, i) =>
     members.slice(i + 1).map((b) => ({
       a,
       b,
       score: matchScore(a, b).total,
-      gapTopics: buildInsights(a, b).gaps.map((g) => g.topic),
-      clashes: passesHardFilters(a.filters, b.filters).reasons,
+      gapTopics: buildInsights(a, b, lang).gaps.map((g) => g.topic),
+      clashes: reasonLabels(lang, passesHardFilters(a.filters, b.filters).reasons),
     })),
   );
   pairs.sort((x, y) => x.score - y.score);
@@ -41,7 +43,7 @@ export function groupCompatibility(members: Profile[]): GroupCompatibility {
   const house = members.length
     ? HABIT_QUESTIONS.map((q) => {
         const avg = Math.round(members.reduce((sum, m) => sum + m.habits[q.key as HabitKey], 0) / members.length);
-        return { key: q.key as HabitKey, topic: q.topic, level: q.levels[avg - 1] };
+        return { key: q.key as HabitKey, topic: habitTopic(lang, q.key), level: habitLevel(lang, q.key, avg) };
       })
     : [];
   return { score, pairs, house };

@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import { useDialog } from '../a11y/useDialog';
 import { Avatar, PrimaryButton } from '../components/ui';
+import { CameraIcon, CloseIcon, GalleryIcon, PencilIcon } from '../components/icons';
+import { useT, type MessageKey } from '../i18n';
 import CameraStep, { type Facing } from './CameraStep';
 import CropStep from './CropStep';
 import type { Crop } from './cropMath';
@@ -10,12 +12,7 @@ type Step = 'view' | 'choose' | 'camera' | 'crop';
 /** Where the photo in the crop step came from; decides whether and how it can be retaken. */
 type Origin = 'gallery' | 'camera' | 'device';
 
-const TITLES: Record<Step, string> = {
-  view: 'תמונת הפרופיל שלך',
-  choose: 'בחירת תמונת פרופיל',
-  camera: 'צילום תמונה',
-  crop: 'מיקום וחיתוך',
-};
+const TITLES: Record<Step, MessageKey> = { view: 'photo.view', choose: 'photo.choose', camera: 'photo.camera', crop: 'photo.crop' };
 
 /** Gets the new picture (undefined = removed). Returns false when it could not be stored. */
 type OnSave = (photo: string | undefined) => boolean;
@@ -23,6 +20,7 @@ type OnSave = (photo: string | undefined) => boolean;
 const secondary = 'w-full rounded-2xl border border-slate-300 bg-white px-5 py-3 font-medium text-slate-700';
 
 function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSave; onClose: (saved?: string) => void }) {
+  const { t } = useT();
   const ref = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
@@ -79,7 +77,7 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
       setStep('crop');
     } catch (e) {
       if (id !== job.current) return;
-      setError(e instanceof PhotoError ? e.message : 'משהו השתבש בטעינת התמונה. כדאי לנסות שוב.');
+      setError(e instanceof PhotoError ? t(e.key, e.params) : t('photo.errLoad'));
       // A failed retake keeps the photo that is already being cropped.
       setStep(source ? 'crop' : 'choose');
     }
@@ -101,7 +99,7 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
 
   function save(next: string | undefined, message: string) {
     if (onSave(next)) onClose(message);
-    else setError('אין מספיק מקום פנוי בדפדפן, והשינוי לא נשמר.');
+    else setError(t('photo.errNoRoom'));
   }
 
   function confirmCrop(crop: Crop) {
@@ -110,10 +108,10 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
     try {
       data = exportCrop(source, crop);
     } catch {
-      setError('לא הצלחנו לעבד את התמונה. כדאי לנסות תמונה אחרת.');
+      setError(t('photo.errProcess'));
       return;
     }
-    save(data, 'התמונה נשמרה');
+    save(data, t('photo.saved'));
   }
 
   return (
@@ -130,42 +128,42 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
           <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3">
             <button
               type="button"
-              aria-label="סגירה בלי לשמור"
+              aria-label={t('photo.close')}
               onClick={() => onClose()}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-lg text-slate-700"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700"
             >
-              ✕
+              <CloseIcon size={20} />
             </button>
-            <h2 ref={heading} id={titleId} tabIndex={-1} className="text-lg font-extrabold">{TITLES[step]}</h2>
+            <h2 ref={heading} id={titleId} tabIndex={-1} className="text-lg font-extrabold">{t(TITLES[step])}</h2>
           </header>
 
           <div className="space-y-3 p-5">
             <div ref={alert} role="alert">
               {error && <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{error}</p>}
             </div>
-            <p role="status" className={loading ? 'text-center text-sm text-slate-600' : 'sr-only'}>{loading ? 'התמונה נטענת...' : ''}</p>
+            <p role="status" className={loading ? 'text-center text-sm text-slate-600' : 'sr-only'}>{loading ? t('photo.loading') : ''}</p>
 
             {step === 'view' && photo && (
               <>
-                <img src={photo} alt="תמונת הפרופיל שלך" className="mx-auto aspect-square rounded-3xl object-cover" style={{ width: 'min(100%, 60vh)' }} />
-                <PrimaryButton type="button" className="w-full" onClick={() => go('choose')}>החלפת תמונה</PrimaryButton>
+                <img src={photo} alt={t('photo.view')} className="mx-auto aspect-square rounded-3xl object-cover" style={{ width: 'min(100%, 60vh)' }} />
+                <PrimaryButton type="button" className="w-full" onClick={() => go('choose')}>{t('photo.replace')}</PrimaryButton>
                 <button
                   type="button"
                   className={secondary}
                   onClick={() => {
-                    if (confirm('להסיר את תמונת הפרופיל?')) save(undefined, 'התמונה הוסרה');
+                    if (confirm(t('photo.removeConfirm'))) save(undefined, t('photo.removed'));
                   }}
                 >
-                  הסרת התמונה
+                  {t('photo.remove')}
                 </button>
               </>
             )}
 
             {step === 'choose' && (
               <>
-                <p className="text-sm text-slate-600">אפשר לבחור תמונה קיימת או לצלם עכשיו. לפני השמירה אפשר למקם ולחתוך.</p>
+                <p className="text-sm text-slate-600">{t('photo.chooseHint')}</p>
                 <PrimaryButton type="button" className="w-full" onClick={() => gallery.current?.click()}>
-                  <span aria-hidden="true">🖼️ </span>בחירה מהגלריה
+                  <span className="inline-flex items-center gap-2"><GalleryIcon size={18} />{t('photo.gallery')}</span>
                 </PrimaryButton>
                 <button
                   type="button"
@@ -175,7 +173,7 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
                     go('camera');
                   }}
                 >
-                  <span aria-hidden="true">📷 </span>צילום במצלמה
+                  <span className="inline-flex items-center gap-2"><CameraIcon size={18} />{t('photo.takeWithCamera')}</span>
                 </button>
               </>
             )}
@@ -221,7 +219,8 @@ export default function PhotoPicker({ photo, onSave, showLabel = false }: {
 }) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState('');
-  const label = photo ? 'הצגה או החלפה של תמונת הפרופיל' : 'הוספת תמונת פרופיל';
+  const { t } = useT();
+  const label = photo ? t('photo.change') : t('photo.add');
 
   // One wrapper element: a parent's space-y margin would otherwise push the full-screen dialog down.
   return (
@@ -238,8 +237,8 @@ export default function PhotoPicker({ photo, onSave, showLabel = false }: {
       >
         <span className="relative block shrink-0">
           <Avatar photo={photo} id="me" className="h-20 w-20" />
-          <span aria-hidden="true" className="absolute -bottom-1 -end-1 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-sm shadow">
-            {photo ? '✏️' : '📷'}
+          <span aria-hidden="true" className="absolute -bottom-1 -end-1 flex h-8 w-8 items-center justify-center rounded-full border border-brand-200 bg-white text-brand-700 shadow">
+            {photo ? <PencilIcon size={16} /> : <CameraIcon size={16} />}
           </span>
         </span>
         {showLabel && <span className="pe-4 text-sm font-medium text-brand-600 underline">{label}</span>}

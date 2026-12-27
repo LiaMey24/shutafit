@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { auth, cloudConfigured } from '../lib/neon';
 import { loadCloudState, pushProfile, registerLogin, setCloudUser } from '../store/cloud';
 import { useApp } from '../store/useApp';
+import { translate, type Lang, type MessageKey } from '../i18n';
 
 export interface AuthUser {
   id: string;
@@ -21,16 +22,21 @@ interface AuthState {
   signOut: () => Promise<void>;
 }
 
-/** Maps SDK errors to Hebrew messages (never reveals whether an email exists). */
-export function authErrorMessage(e: unknown): string {
+/** Maps SDK errors to a dictionary key (never reveals whether an email exists). */
+export function authErrorKey(e: unknown): MessageKey {
   const code = String((e as { code?: string })?.code ?? '').toLowerCase();
   const msg = String((e as { message?: string })?.message ?? '').toLowerCase();
   const has = (s: string) => code.includes(s) || msg.includes(s);
-  if (has('invalid') && (has('credential') || has('password') || has('email'))) return 'האימייל או הסיסמה שגויים.';
-  if (has('exist') || has('already')) return 'לא ניתן להירשם עם הפרטים האלה. אם כבר יש לך חשבון, אפשר להתחבר.';
-  if (has('short') || has('password_too')) return 'הסיסמה קצרה מדי. יש להזין לפחות 8 תווים.';
-  if (has('network') || has('fetch') || has('failed')) return 'אין חיבור לשרת. יש לבדוק את החיבור ולנסות שוב.';
-  return 'משהו השתבש. נסו שוב בעוד רגע.';
+  if (has('invalid') && (has('credential') || has('password') || has('email'))) return 'login.errBadCredentials';
+  if (has('exist') || has('already')) return 'login.errCannotSignUp';
+  if (has('short') || has('password_too')) return 'login.errPasswordShort';
+  if (has('network') || has('fetch') || has('failed')) return 'login.errNetwork';
+  return 'login.errGeneric';
+}
+
+/** The message in a given language (Hebrew by default). */
+export function authErrorMessage(e: unknown, lang: Lang = 'he'): string {
+  return translate(lang, authErrorKey(e));
 }
 
 async function enter(set: (p: Partial<AuthState>) => void, u: AuthUser) {
