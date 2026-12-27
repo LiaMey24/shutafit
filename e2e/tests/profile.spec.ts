@@ -56,7 +56,7 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await expect(page.getByText('פלורנטין, תל אביב, זכרון יעקב')).toBeVisible();
   await expect(page.getByText('מעדיף/ה בלי חיות מחמד')).toBeVisible();
   await expect(page.getByText('נוסע/ת לטייל')).toBeVisible();
-  await expect(page.getByRole('img', { name: 'אירוח חברים: אירוח מדי פעם' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'אירוח חברים: מדי פעם' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'ביקורי בן/בת זוג: מדי פעם' })).toBeVisible();
 
   // The same answers in English: the interface language changes texts and direction, never the stored values.

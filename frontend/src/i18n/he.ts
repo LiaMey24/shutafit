@@ -716,6 +716,7 @@ export const he = {
     savedRightAway: 'השינויים נשמרים מיד.',
     signedInAs: 'מחובר/ת כ-',
     signOut: 'התנתקות',
+    demoLogoutNote: 'חזרה לדף הפתיחה. נתוני הדמו נשארים במכשיר הזה.',
     save: 'שמירה',
     editSectionNamed: 'עריכה: {section}',
     noConditionsSelected: 'עוד לא נבחרו תנאים.',

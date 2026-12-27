@@ -101,10 +101,8 @@ export function HabitScaleInput({ habit, value, onChange, showTitle = true }: { 
   const title = t(TITLE[habit]);
   return (
     <div role="radiogroup" aria-labelledby={labelId} aria-describedby={hint ? hintId : undefined}>
-      <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-        <span id={labelId} className={showTitle ? 'font-medium' : 'sr-only'}>{title}</span>
-        <span className={`text-end font-semibold ${has ? 'text-brand-700' : 'text-slate-500'}`}>{has ? habitLevel(lang, habit, value) : t('habitScale.choose')}</span>
-      </div>
+      {/* The scale title appears once (as the card title in forms, or here); the selected answer is described once, under the scale. */}
+      <span id={labelId} className={showTitle ? 'mb-1 block text-sm font-medium' : 'sr-only'}>{title}</span>
       <p className="mb-1 text-sm text-slate-700">{question}</p>
       {hint && <p id={hintId} className="mb-1 text-xs text-slate-600">{hint}</p>}
       <div className="relative">
@@ -138,7 +136,7 @@ export function HabitScaleInput({ habit, value, onChange, showTitle = true }: { 
         <span>{habitLevel(lang, habit, 1)}</span>
         <span className="text-end">{habitLevel(lang, habit, 5)}</span>
       </div>
-      {has && <p className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{options[value - 1]}</p>}
+      <p aria-live="polite" className={has ? 'mt-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700' : 'mt-2 px-1 text-sm text-slate-500'}>{has ? options[value - 1] : t('habitScale.choose')}</p>
     </div>
   );
 }

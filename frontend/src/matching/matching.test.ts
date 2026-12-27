@@ -120,7 +120,7 @@ describe('match score', () => {
   it('the house profile averages only the members who answered', () => {
     const old = makeProfile({ id: 'a' });
     const withPartner = makeProfile({ id: 'b', habits: { ...makeProfile().habits, partner: 5 } });
-    expect(groupCompatibility([old, withPartner]).house.find((h) => h.key === 'partner')?.level).toBe('כמעט כל יום');
+    expect(groupCompatibility([old, withPartner]).house.find((h) => h.key === 'partner')?.level).toBe('לעיתים קרובות מאוד');
     expect(groupCompatibility([old]).house.some((h) => h.key === 'partner')).toBe(false);
   });
 

@@ -714,6 +714,7 @@ export const en: Messages = {
     savedRightAway: 'Changes are saved right away.',
     signedInAs: 'Signed in as ',
     signOut: 'Log out',
+    demoLogoutNote: 'Takes you to the start page. Your demo data stays on this device.',
     save: 'Save',
     editSectionNamed: 'Edit: {section}',
     noConditionsSelected: 'No conditions selected yet.',
