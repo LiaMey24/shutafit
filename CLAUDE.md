@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. The repo has two folders: `frontend/` (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion) and `backend/` (Node + Express + Postgres). Login is Neon Auth; data goes through the backend to Neon (see "Database and login"), `localStorage` stays as the local cache/fallback, and the demo "other users" are 20 hard-coded profiles (also in the DB with is_demo=true). Paths below that start with `src/` are inside `frontend/`. The UI is **Hebrew, right-to-left** by default (`<html dir="rtl" lang="he">`), with an English left-to-right option (see "Localization and design tokens"), sized for mobile (max width 430px).
+Shutafit is a university MVP prototype of a roommate-matching app: people are matched by lifestyle compatibility *before* looking for an apartment. The repo has two folders: `frontend/` (React 18 + TypeScript + Vite + Tailwind 3 + Zustand + Framer Motion) and `backend/` (Node + Express + Postgres). Login is Neon Auth; data goes through the backend to Neon (see "Database and login"), `localStorage` stays as the local cache/fallback, and the demo "other users" are 20 hard-coded profiles (also in the DB with is_demo=true). Paths below that start with `src/` are inside `frontend/`. The UI is **Hebrew, right-to-left** by default (`<html dir="rtl" lang="he">`), with an English left-to-right option (see "Localization"), sized for mobile (max width 430px).
 
 ## Commands
 
