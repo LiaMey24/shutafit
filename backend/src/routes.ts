@@ -2,12 +2,13 @@ import { Router } from 'express';
 import type { Query, User } from './db.js';
 import { groups } from './groups.js';
 import { BadRequest, handle, text } from './http.js';
+import { hobbyIds } from './hobbies.js';
 
 /** Profile columns a user may write. id / owner / is_demo always come from the token. */
 export const PROFILE_COLUMNS = [
   'name', 'age', 'occupation', 'bio', 'photo', 'max_budget', 'areas', 'smokes', 'ok_with_smoker', 'has_pet',
   'ok_with_pet', 'pet_attitude', 'pet_types', 'pet_details', 'keeps_kosher', 'kosher_is_deal_breaker', 'keeps_shabbat', 'shabbat_is_deal_breaker',
-  'cleanliness', 'sleep', 'presence', 'guests', 'noise', 'social_battery', 'weekend', 'hobbies', 'shows', 'music',
+  'cleanliness', 'sleep', 'presence', 'guests', 'partner', 'noise', 'social_battery', 'weekend', 'hobbies', 'shows', 'music',
   'languages', 'gender', 'move_in',
 ] as const;
 
@@ -85,6 +86,7 @@ api.put('/profile', handle(async (q, user, req) => {
   if (body.languages !== undefined) body.languages = languageIds(body.languages);
   if (body.gender !== undefined) validGender(body.gender);
   if (body.move_in !== undefined) validMoveIn(body.move_in);
+  if (body.hobbies !== undefined) body.hobbies = hobbyIds(body.hobbies);
   const cols = PROFILE_COLUMNS.filter((c) => body[c] !== undefined);
   if (!cols.length) throw new BadRequest('empty profile');
   const names = ['id', 'owner_user_id', 'is_demo', ...cols];

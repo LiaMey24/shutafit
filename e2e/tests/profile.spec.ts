@@ -41,11 +41,19 @@ test('questionnaire answers survive a login on another device', async ({ page, b
   await page.getByRole('radio', { name: 'מעדיף/ה שלא' }).click();
   await next.click();
   for (const g of await page.getByRole('radiogroup').all()) await g.getByRole('radio').nth(2).click();
-  await page.getByRole('button', { name: 'נוסע/ת לטייל' }).click();
   await page.getByRole('button', { name: /גיימינג/ }).click();
   const saved = page.waitForResponse((r) => r.url().endsWith('/api/profile') && r.request().method() === 'PUT');
   await page.getByRole('button', { name: 'סיום והתחלת הגילוי' }).click();
   expect((await saved).status()).toBe(200);
+
+  // Personality is not asked at sign-up: it is added in My Profile.
+  const write = () => page.waitForResponse((r) => r.url().endsWith('/api/profile') && r.request().method() === 'PUT');
+  await page.goto('/#/me');
+  await page.getByRole('button', { name: 'עריכה: אישיות ותחומי עניין' }).click();
+  await page.getByRole('button', { name: 'נוסע/ת לטייל' }).click();
+  const written = write();
+  await page.getByRole('button', { name: 'שמירה', exact: true }).click();
+  expect((await written).status()).toBe(200);
 
   await page.evaluate(() => localStorage.clear());
   await login();
@@ -56,6 +64,8 @@ test('questionnaire answers survive a login on another device', async ({ page, b
   await expect(page.getByText('מעדיף/ה בלי חיות מחמד')).toBeVisible();
   await expect(page.getByText('נוסע/ת לטייל')).toBeVisible();
   await expect(page.getByText(month.he)).toBeVisible();
+  await expect(page.getByRole('img', { name: 'אירוח חברים: מדי פעם' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'ביקורי בן/בת זוג: מדי פעם' })).toBeVisible();
   // My Profile has no gender line: check the edit questionnaire.
   await page.goto('/#/onboarding');
   await expect(page.getByRole('button', { name: 'אישה' })).toHaveAttribute('aria-pressed', 'true');

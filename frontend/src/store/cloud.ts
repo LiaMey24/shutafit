@@ -93,15 +93,16 @@ export function toRow(p: Profile): Row {
     sleep: p.habits.sleep,
     presence: p.habits.presence,
     guests: p.habits.guests,
+    partner: p.habits.partner ?? null, // column added by 011_partner_habit.sql
     noise: p.habits.noise,
-    social_battery: p.personality.socialBattery,
+    social_battery: p.personality.socialBattery > 0 ? p.personality.socialBattery : null,
     weekend: p.personality.weekend,
     hobbies: p.personality.hobbies,
     shows: p.personality.shows,
     music: p.personality.music,
     // Column added by backend/db/migrations/008_profile_languages.sql.
     languages: normalizeLanguages(p.languages),
-    // Columns added by 011_profile_gender_move_in.sql. An explicit null clears; a malformed value would be refused.
+    // Columns added by 012_profile_gender_move_in.sql. An explicit null clears; a malformed value would be refused.
     gender: toGender(p.gender) ?? null,
     move_in: currentMoveIn(p.moveIn) ?? null,
   };
@@ -140,10 +141,11 @@ export function fromRow(r: Row, id = 'me'): Profile {
       sleep: r.sleep as number,
       presence: r.presence as number,
       guests: r.guests as number,
+      partner: (r.partner as number | null) ?? undefined,
       noise: r.noise as number,
     },
     personality: {
-      socialBattery: r.social_battery as number,
+      socialBattery: (r.social_battery as number | null) ?? 0,
       weekend: toWeekends(r.weekend),
       hobbies: toHobbies(r.hobbies),
       shows: toShows(r.shows),

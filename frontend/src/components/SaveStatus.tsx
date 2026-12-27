@@ -4,6 +4,7 @@ import { focusMain } from '../a11y/useDialog';
 import { useAuth } from '../auth/useAuth';
 import { useT } from '../i18n';
 import { dismissRefused, flush, useOutbox } from '../store/outbox';
+import { SCREENS as THEME_SCREENS } from './ThemeToggle';
 
 /**
  * Tells the user when changes did not reach the database (see store/outbox.ts). It is part of the page flow, under the
@@ -69,8 +70,8 @@ export default function SaveStatus() {
   }, [hasButton]);
 
   // It sits in the row of the floating buttons: Home at the start (not on every screen), accessibility at the end, and on
-  // login and onboarding the theme button next to it. Fixed pixels, so large text doesn't widen the margins.
-  const between = pathname === '/onboarding' ? 'ps-3 pe-[124px]' : 'px-[60px]';
+  // the main screens the theme button next to it. Fixed pixels, so large text doesn't widen the margins.
+  const between = pathname === '/onboarding' ? 'ps-3 pe-[124px]' : THEME_SCREENS.includes(pathname) ? 'ps-[60px] pe-[124px]' : 'px-[60px]';
 
   return (
     <div ref={box} className={shown ? `sticky top-0 z-30 min-h-16 bg-slate-50 py-2 ${between}` : 'sr-only'}>

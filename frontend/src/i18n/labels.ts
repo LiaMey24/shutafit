@@ -10,18 +10,25 @@ import { translate, type Lang, type MessageKey } from './index';
  */
 const EN_OPTIONS: Record<string, string> = {
   // hobbies
-  gaming: '🎮 Gaming',
-  cooking: '🍳 Cooking',
-  sports: '🏃 Sports',
-  reading: '📚 Reading',
-  instrument: '🎸 Playing music',
-  writing: '✍️ Writing',
-  hiking: '🥾 Hiking',
-  yoga: '🧘 Yoga',
-  art: '🎨 Art',
-  boardgames: '🎲 Board games',
-  photography: '📷 Photography',
-  dancing: '💃 Dancing',
+  pilates: 'Pilates',
+  yoga: 'Yoga',
+  sports: 'Sports & fitness',
+  hiking: 'Hiking',
+  dancing: 'Dancing',
+  photography: 'Photography',
+  cooking: 'Cooking',
+  baking: 'Baking',
+  mixology: 'Mixology',
+  reading: 'Reading',
+  gaming: 'Gaming',
+  boardgames: 'Board games',
+  music: 'Music',
+  instrument: 'Playing an instrument',
+  movies: 'Movies & TV',
+  art: 'Arts & crafts',
+  travel: 'Travel',
+  gardening: 'Gardening',
+  writing: 'Writing',
   // shows
   reality: 'Reality and trash TV',
   news: 'News',
@@ -57,11 +64,12 @@ const EN_OPTIONS: Record<string, string> = {
 };
 
 const EN_HABITS: Record<string, { topic: string; levels: string[] }> = {
-  cleanliness: { topic: 'Cleanliness and order', levels: ['Goes with the flow', 'Relaxed', 'Average', 'Tidy', 'Spotless'] },
+  cleanliness: { topic: 'Cleanliness and order', levels: ['Relaxed about it', 'Fairly relaxed', 'Moderately important', 'Important', 'Very important'] },
   sleep: { topic: 'Sleep hours', levels: ['Early bird', 'Fairly early', 'In between', 'Fairly late', 'Night owl'] },
-  presence: { topic: 'Time at home', levels: ['Hardly home', 'Mostly evenings', 'Half and half', 'Home a lot', 'Works from home'] },
-  guests: { topic: 'Hosting', levels: ['Quiet refuge', 'Rare guests', 'Guests now and then', 'Frequent guests', 'Train station'] },
-  noise: { topic: 'Noise at home', levels: ['Total silence', 'Quiet', 'Moderate', 'Background music', 'Loud and cheerful'] },
+  presence: { topic: 'Time at home', levels: ['Mostly out', 'Mostly evenings', 'Half the day', 'Most of the day', 'Mostly at home'] },
+  guests: { topic: 'Friends visiting', levels: ['Prefer not to', 'Rarely', 'Sometimes', 'Often', 'Very often'] },
+  partner: { topic: 'Partner visiting', levels: ['Prefer not to', 'Rarely', 'Sometimes', 'Often', 'Very often'] },
+  noise: { topic: 'Noise at home', levels: ['Very quiet', 'Quiet', 'Moderate', 'Lively', 'Very lively'] },
   socialBattery: { topic: 'Social energy', levels: ['Recharging alone', 'Mostly alone', 'Balanced', 'Enjoys company', 'Living-room animal'] },
 };
 
@@ -113,26 +121,31 @@ export function habitLevel(lang: Lang, key: string, value: number): string {
   return HEBREW_HABITS.find((q) => q.key === key)?.levels[value - 1] ?? String(value);
 }
 
-const EN_QUESTIONS: Record<string, { question: string; options: string[] }> = {
+const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: string[] }> = {
   cleanliness: {
-    question: 'You cooked and ate at home. When do you wash your dishes?',
-    options: ['When I notice they are in the sink', 'When they pile up', 'Later the same day', 'Right after eating', 'While I am still cooking, my sink is always empty'],
+    question: "How important is a clean and tidy home to you?",
+    options: ['I am comfortable with a lived-in home', 'A little clutter does not bother me', 'I like a reasonably tidy home', 'I prefer a tidy home with regular cleaning', 'A very tidy, clean home matters a lot to me'],
   },
   sleep: {
-    question: 'It is 00:30 at night. What are you most likely doing?',
-    options: ['Asleep for two hours already', 'Getting into bed', 'Depends on the day', 'Halfway through one more episode', 'The day is just starting'],
+    question: "What is your preferred sleep schedule?",
+    options: ['I prefer to be asleep by 22:00 and up early', 'I prefer to go to bed around 23:00', 'My schedule is flexible and varies by day', 'I prefer to go to bed around 01:00', 'I prefer to stay up into the small hours'],
   },
   presence: {
-    question: 'An ordinary Tuesday. How much of the day are you at home, not counting sleep?',
-    options: ['Hardly at all', 'Only in the evening', 'Half the day', 'Most of the day', 'All day, for example working from home'],
+    question: "How much time do you prefer to spend at home?",
+    options: ['I prefer to be out most of the day and home mainly to sleep', 'I prefer to be home mostly in the evenings', 'I like to be home about half the day', 'I like to be home most of the day', 'I like to be home nearly all day, including for work'],
   },
   guests: {
-    question: 'How often do friends or a partner come over to your place?',
-    options: ['Almost never', 'Every two weeks', 'Once a week', '2–3 times a week', 'The house is always full'],
+    question: "How often do you feel comfortable having friends over?",
+    options: ['I prefer not to have friends over', 'A few times a month is enough for me', 'About once a week is comfortable', 'Two or three times a week is fine', 'I am comfortable having friends over most days'],
+  },
+  partner: {
+    question: 'How often do you feel comfortable having your partner over?',
+    hint: 'No partner? Choose “Prefer not to”.',
+    options: ["I prefer not to, or I don't have a partner", 'A few times a month is enough for me', 'About once a week is comfortable', 'Two or three times a week is fine', 'I am comfortable with it most days'],
   },
   noise: {
-    question: 'What does your room sound like on an ordinary evening?',
-    options: ['Complete silence', 'Quiet, with headphones', 'TV in the background', 'Music on a speaker', 'Loud and cheerful'],
+    question: "What kind of atmosphere do you feel most comfortable with at home?",
+    options: ['I am most comfortable in near silence', 'I prefer a calm, quiet home', 'Some TV or music in the background is fine', 'I enjoy music or voices around fairly often', 'I enjoy a loud, lively home'],
   },
   socialBattery: {
     question: 'You come back from a long day and your roommates are sitting in the living room. What do you do?',
@@ -141,10 +154,10 @@ const EN_QUESTIONS: Record<string, { question: string; options: string[] }> = {
 };
 
 /** The scenario question and its five answers (answer i is scale value i + 1). */
-export function habitQuestion(lang: Lang, key: string): { question: string; options: string[] } {
+export function habitQuestion(lang: Lang, key: string): { question: string; hint?: string; options: string[] } {
   if (lang === 'en' && EN_QUESTIONS[key]) return EN_QUESTIONS[key];
   const q = HEBREW_HABITS.find((x) => x.key === key);
-  return { question: q?.question ?? key, options: q?.options ?? [] };
+  return { question: q?.question ?? key, hint: q?.hint, options: q?.options ?? [] };
 }
 
 const displayNames: Partial<Record<Lang, Intl.DisplayNames>> = {};
