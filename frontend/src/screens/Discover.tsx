@@ -87,7 +87,7 @@ export default function Discover() {
 
   return (
     <div className="flex h-[calc(100dvh-58px)] flex-col px-4 pt-5 pb-3">
-      <header className="mb-3 flex items-center justify-between gap-1.5 ps-12 pe-24">
+      <header className="mb-3 flex min-h-[2.5rem] flex-wrap items-center justify-between gap-1.5 ps-12 pe-36">
         <h1 className="shrink-0 text-xl font-extrabold text-brand-600">
           {t('common.appName')}<span className="sr-only"> · {t('discover.title')}</span>
         </h1>

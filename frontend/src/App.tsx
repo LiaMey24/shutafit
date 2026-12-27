@@ -26,6 +26,7 @@ import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
+import LanguageToggle from './components/LanguageToggle';
 import BrandSplash from './components/brand/BrandSplash';
 import { ChatIcon, CompassIcon, HeartIcon, PersonIcon } from './components/icons';
 import { useT } from './i18n';
@@ -153,6 +154,7 @@ export default function App() {
         </main>
         <HomeButton />
         <ThemeToggle />
+        <LanguageToggle />
       </div>
     </MotionConfig>
   );

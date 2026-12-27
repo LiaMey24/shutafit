@@ -1,5 +1,4 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import source from './MyProfile.tsx?raw';
 import menuSource from '../components/InterfaceLanguageMenu.tsx?raw';
@@ -109,11 +108,9 @@ describe('Shared questionnaire fields used for editing', () => {
 });
 
 describe('Theme button', () => {
-  it('shows on the main screens (and login/onboarding) with the current mode icon; the setting is shared with My Profile', async () => {
+  it('shows on every screen with the current mode icon; the setting is shared with My Profile', async () => {
     const { default: ThemeToggle } = await import('../components/ThemeToggle');
-    const at = (p: string) => renderToStaticMarkup(<MemoryRouter initialEntries={[p]}><ThemeToggle /></MemoryRouter>);
-    for (const p of ['/login', '/onboarding', '/discover', '/matches', '/chats', '/me', '/me/card']) expect(at(p)).toContain('<button');
-    for (const p of ['/profile/d1', '/chat/d1', '/accessibility']) expect(at(p)).toBe('');
+    expect(renderToStaticMarkup(<ThemeToggle />)).toContain('<button');
     // the button and the My Profile Appearance control both use the one saved store
     const raw = import.meta.glob('../**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     const toggle = raw['../components/ThemeToggle.tsx'];

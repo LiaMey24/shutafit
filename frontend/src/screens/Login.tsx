@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { authErrorKey, useAuth } from '../auth/useAuth';
-import { LanguageSwitch } from '../components/design';
 import { useT } from '../i18n';
 
 const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 placeholder:text-slate-500 focus:border-brand-400';
@@ -43,9 +42,6 @@ export default function Login() {
 
   return (
     <div className="flex min-h-full flex-col justify-center px-6 pb-10 pt-16">
-      <div className="mb-6">
-        <LanguageSwitch />
-      </div>
       <h1 className="text-center text-3xl font-extrabold text-brand-700">{signup ? t('login.signUpTitle') : t('login.signInTitle')}</h1>
       <p className="mb-6 mt-1 text-center text-slate-700">
         {signup ? t('login.signUpSub') : t('login.signInSub')}
