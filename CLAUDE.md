@@ -84,6 +84,8 @@ The app targets Israeli Standard IS 5568 part 1 (WCAG 2.0 AA, aiming for 2.1 AA)
 
 Link/button highlighting draws a solid black frame and bold text, and turns text links black and underlined. Buttons with a colored fill keep their text color for contrast, and the frame turns white in high-contrast mode.
 
+Text can be 200% (the largest size in the menu) on a 320px screen: let rows wrap (`flex-wrap`, `min-w-0`), and never pin bars that could fill the screen. Onboarding pins its header and buttons only while they take at most 60% of the height, and keeps a spacer so the floating buttons never cover the name. `e2e/tests/large-text.spec.ts` checks every sign-up step in both languages.
+
 The legally required accessibility statement is `src/screens/AccessibilityStatement.tsx` at `/accessibility`. Its only contact detail is an email address (the team chose not to list a coordinator or phone number), and its update date must change when the statement changes. When adding UI, keep to these rules:
 - real buttons and links, with translated `aria-label`s on icon-only controls
 - alt text on images

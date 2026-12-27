@@ -242,7 +242,7 @@ export default function PhotoPicker({ photo, onSave, showLabel = false }: {
           setStatus('');
           setOpen(true);
         }}
-        className="flex shrink-0 items-center gap-4 rounded-full text-start"
+        className="flex max-w-full shrink-0 flex-wrap items-center gap-4 rounded-full text-start"
       >
         <span className="relative block shrink-0">
           <Avatar photo={photo} id="me" className="h-20 w-20" />
@@ -250,7 +250,7 @@ export default function PhotoPicker({ photo, onSave, showLabel = false }: {
             {photo ? <PencilIcon size={16} /> : <CameraIcon size={16} />}
           </span>
         </span>
-        {showLabel && <span className="pe-4 text-sm font-medium text-brand-600 underline">{label}</span>}
+        {showLabel && <span className="min-w-0 break-words pe-4 text-sm font-medium text-brand-600 underline">{label}</span>}
       </button>
       <span role="status" className="sr-only">{status}</span>
       {open && (

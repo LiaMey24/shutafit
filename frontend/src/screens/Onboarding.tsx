@@ -19,6 +19,25 @@ import { HabitFields, HousingFields, PracticeFields } from '../components/Profil
 import { HobbyFields } from '../components/Personality';
 
 const STEP_COUNT = 4;
+
+/** The header and the buttons stay pinned only while they leave most of the screen to the form (large text can fill it). */
+function usePinned() {
+  const headerRef = useRef<HTMLElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
+  const [pinned, setPinned] = useState(true);
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const measure = () => setPinned((headerRef.current?.offsetHeight ?? 0) + (footerRef.current?.offsetHeight ?? 0) <= window.innerHeight * 0.6);
+    const observer = new ResizeObserver(measure);
+    for (const el of [headerRef.current, footerRef.current]) if (el) observer.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+  return { headerRef, footerRef, pinned };
+}
 const STEP_KEYS = ['s1', 's2', 's3', 's4'] as const;
 const LABEL_KEYS = ['l1', 'l2', 'l3', 'l4'] as const;
 
@@ -35,6 +54,7 @@ const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 
  * Not in the profile data, so not asked: housing type, roommate count, room count (docs/integration-gaps.md).
  */
 export default function Onboarding() {
+  const { headerRef, footerRef, pinned } = usePinned();
   const existing = useApp((s) => s.me);
   const saveProfileChecked = useApp((s) => s.saveProfileChecked);
   const loadDemoProfile = useApp((s) => s.loadDemoProfile);
@@ -103,12 +123,16 @@ export default function Onboarding() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-10 bg-slate-50/95 px-5 pt-5 pb-3 backdrop-blur">
-        <div className="mb-3 flex items-center justify-between pe-[7.5rem]">
-          <span className="text-xl font-extrabold text-brand-600">{t('common.appName')}</span>
-          <span role="status" className="rounded-full border border-brand-200 bg-brand-100 px-3 py-0.5 text-xs font-bold text-brand-700">
-            {t('onboarding.stepOf', { n: step + 1, total: STEP_COUNT })}
-          </span>
+      <header ref={headerRef} className={`${pinned ? 'sticky top-0 z-10' : ''} bg-slate-50/95 px-5 pt-5 pb-3 backdrop-blur`}>
+        {/* The spacer keeps the floating buttons' corner free. When there is no room beside it (large text), it goes above the name. */}
+        <div className="mb-3 flex flex-wrap-reverse items-center gap-x-2">
+          <div className="flex min-w-0 flex-1 basis-[7rem] flex-wrap items-center justify-between gap-2 break-words">
+            <span className="text-xl font-extrabold text-brand-600">{t('common.appName')}</span>
+            <span role="status" className="rounded-full border border-brand-200 bg-brand-100 px-3 py-0.5 text-xs font-bold text-brand-700">
+              {t('onboarding.stepOf', { n: step + 1, total: STEP_COUNT })}
+            </span>
+          </div>
+          <span aria-hidden="true" className="ms-auto h-10 w-[7.5rem] max-w-full" />
         </div>
         <div className="mb-3">
           <InterfaceLanguageMenu />
@@ -120,10 +144,10 @@ export default function Onboarding() {
           aria-valuemax={STEP_COUNT}
           aria-valuenow={step + 1}
           aria-valuetext={t('onboarding.stepOf', { n: step + 1, total: STEP_COUNT })}
-          className="flex gap-1.5"
+          className="flex flex-wrap gap-1.5"
         >
           {LABEL_KEYS.map((l, i) => (
-            <div key={l} className="flex-1" aria-hidden="true">
+            <div key={l} className="min-w-0 flex-1 basis-[3.5rem]" aria-hidden="true">
               <div className={`h-1.5 rounded-full ${i <= step ? 'bg-brand-500' : 'bg-slate-200'}`} />
               <div className={`mt-1 truncate text-center text-[0.6875rem] ${i === step ? 'font-bold text-brand-700' : 'text-slate-600'}`}>
                 {i < step ? '✓ ' : ''}
@@ -180,7 +204,7 @@ export default function Onboarding() {
             </div>
             <div className="space-y-1" role="group" aria-label={t('onboarding.fields.gender')}>
               <span aria-hidden="true" className="text-sm font-medium">{t('onboarding.fields.gender')}</span>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {([['f', 'female', t('onboarding.fields.woman')], ['m', 'male', t('onboarding.fields.man')]] as const).map(([g, variant, label]) => (
                   <Chip key={g} variant={variant} selected={d.gender === g} onClick={() => setD((cur) => ({ ...cur, gender: cur.gender === g ? undefined : g }))} className="flex-1 rounded-xl">
                     {label}
@@ -233,7 +257,7 @@ export default function Onboarding() {
         )}
       </fieldset>
 
-      <footer className="sticky bottom-0 bg-slate-50/95 px-5 py-4 backdrop-blur">
+      <footer ref={footerRef} className={`${pinned ? 'sticky bottom-0' : ''} bg-slate-50/95 px-5 py-4 backdrop-blur`}>
         <div role="alert" className="mb-3 empty:hidden">
           {photoError && <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{photoError}</p>}
         </div>
@@ -249,7 +273,7 @@ export default function Onboarding() {
             {hint}
           </p>
         )}
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           {/* No way out while the saved age is not accepted: RequireProfile would come straight back here. */}
           {step === 0 && existing && isValidAge(existing.age) && (
             <button type="button" onClick={() => navigate('/me')} className="min-h-[48px] rounded-2xl border border-slate-300 bg-white px-5 font-medium text-slate-700">
