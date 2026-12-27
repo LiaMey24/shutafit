@@ -4,7 +4,8 @@ import type { Habits, HabitKey, Personality, Profile } from '../types';
 export const HABIT_WEIGHTS: Record<HabitKey, number> = {
   cleanliness: 0.25,
   sleep: 0.2,
-  guests: 0.2,
+  guests: 0.1,
+  partner: 0.1,
   noise: 0.2,
   presence: 0.15,
 };
@@ -40,11 +41,18 @@ export function showsSimilarity(a: string[], b: string[]): number {
   return a.includes('any') || b.includes('any') ? 0.5 : jaccard(a, b);
 }
 
+/** Weighted similarity of the habits both people answered (older profiles have no `partner` answer). */
 export function habitsScore(a: Habits, b: Habits): number {
-  return (Object.keys(HABIT_WEIGHTS) as HabitKey[]).reduce(
-    (sum, k) => sum + HABIT_WEIGHTS[k] * scaleSimilarity(a[k], b[k]),
-    0,
-  );
+  let sum = 0;
+  let weights = 0;
+  for (const k of Object.keys(HABIT_WEIGHTS) as HabitKey[]) {
+    const x = a[k];
+    const y = b[k];
+    if (!x || !y) continue;
+    sum += HABIT_WEIGHTS[k] * scaleSimilarity(x, y);
+    weights += HABIT_WEIGHTS[k];
+  }
+  return weights ? sum / weights : 0.5;
 }
 
 export function personalityScore(a: Personality, b: Personality): number {
@@ -77,7 +85,7 @@ export function matchScore(a: Profile, b: Profile): ScoreBreakdown {
 }
 
 /**
- * LIVING compatibility, 0–100: the five living habits only. This is the one score shown on Discover, Matches, Chat and the
+ * LIVING compatibility, 0–100: the living habits only. This is the one score shown on Discover, Matches, Chat and the
  * match screen, the one that orders the Discover deck and the one the minimum-compatibility filter (default 60 %) compares
  * with. Hobbies and personality answers never change it, and it never decides who appears (that is the hard filters).
  */
