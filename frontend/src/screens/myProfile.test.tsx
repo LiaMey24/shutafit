@@ -102,9 +102,9 @@ describe('Shared questionnaire fields used for editing', () => {
     const card = renderToStaticMarkup(<HousingFields card value={emptyProfile()} update={noUpdate} />);
     expect(card).toContain('rounded-2xl bg-white p-4');
   });
-  it('habits: exactly the five living habits, not the personality questions', () => {
+  it('habits: exactly the six living habits, not the personality questions', () => {
     const html = renderToStaticMarkup(<HabitFields value={emptyProfile()} update={noUpdate} />);
-    expect(html.match(/role="radiogroup"/g)?.length).toBe(5);
+    expect(html.match(/role="radiogroup"/g)?.length).toBe(6);
   });
 });
 

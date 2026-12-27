@@ -9,6 +9,7 @@ const TITLE: Record<HabitKey, MessageKey> = {
   noise: 'habitScale.noise',
   sleep: 'habitScale.sleep',
   guests: 'habitScale.guests',
+  partner: 'habitScale.partner',
   presence: 'habitScale.presence',
 };
 
@@ -94,14 +95,16 @@ export function HabitScaleLegend({ otherName }: { otherName: string }) {
 export function HabitScaleInput({ habit, value, onChange, showTitle = true }: { habit: HabitKey; value: number | undefined; onChange: (v: number) => void; showTitle?: boolean }) {
   const { t, lang } = useT();
   const labelId = useId();
-  const { question, options } = habitQuestion(lang, habit);
+  const hintId = useId();
+  const { question, hint, options } = habitQuestion(lang, habit);
   const has = answered(value);
   const title = t(TITLE[habit]);
   return (
-    <div role="radiogroup" aria-labelledby={labelId}>
+    <div role="radiogroup" aria-labelledby={labelId} aria-describedby={hint ? hintId : undefined}>
       {/* The scale title appears once (as the card title in forms, or here); the selected answer is described once, under the scale. */}
       <span id={labelId} className={showTitle ? 'mb-1 block text-sm font-medium' : 'sr-only'}>{title}</span>
       <p className="mb-1 text-sm text-slate-700">{question}</p>
+      {hint && <p id={hintId} className="mb-1 text-xs text-slate-600">{hint}</p>}
       <div className="relative">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-[10%] top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-slate-200" />
         <div className="relative grid grid-cols-5">

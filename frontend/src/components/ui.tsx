@@ -241,8 +241,8 @@ export function YesNo({ label, value, onChange, hint }: { label: string; value: 
   const id = useId();
   const { t } = useT();
   return (
-    <div className="flex items-center justify-between gap-3 py-2.5">
-      <div>
+    <div className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+      <div className="min-w-0 break-words">
         <div id={`${id}-l`} className="text-sm font-medium text-slate-800">{label}</div>
         {hint && <div id={`${id}-h`} className="text-xs text-slate-500">{hint}</div>}
       </div>

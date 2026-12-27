@@ -14,7 +14,7 @@ You own the onboarding questionnaire of Shutafit, a roommate-matching MVP built 
 
 ## What a clear question looks like
 
-1. **It is about the person answering.** Whose thing or behavior is meant is explicit. In the dishes question, the dishes in the sink are the answerer's own, and the question asks when they wash them.
+1. **It is about the person answering.** Whose thing or behavior is meant is explicit. Habit questions ask what the answerer prefers or is comfortable with (see `docs/habit-question-wording.md`).
 2. **One reading only.** It asks one thing, and names the time frame or situation when that changes the answer.
 3. **Options answer the question.** They fit it grammatically, do not overlap, leave no obvious gap, and run in one direction from 1 to 5.
 4. **Short and natural Hebrew**, with slash forms for gender (`מחפש/ת`), in the app's light everyday tone. No judgement about any answer.

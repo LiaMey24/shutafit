@@ -35,3 +35,8 @@ the gap texts keep their previous names.
    the meaning drifts from "behaviour" to "preference". No migration of stored answers is proposed.
 2. The Hebrew wording has not been reviewed by a native speaker.
 3. "Cleanliness" position 1 is worded as "Relaxed about it" (a preference), not "messy".
+
+## Hosting is two questions
+
+Friends (`guests`) and a partner (`partner`) are asked separately, in the same preference style and with the same five
+steps. The partner question has a line under it telling people without a partner to choose the first answer.
