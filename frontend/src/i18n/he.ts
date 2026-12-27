@@ -586,7 +586,7 @@ export const he = {
     matchHint: 'החלקה הצידה בחלק זה עוברת בין הלשוניות ואינה מסמנת התאמה או דחייה.',
     catBudget: 'תקציב',
     catArea: 'אזור',
-    catConditions: 'תנאים',
+    catConditions: 'אורח חיים',
     catLifestyle: 'הרגלים',
     catMoveIn: 'תאריך כניסה',
     gaps: 'נקודות לתיאום ציפיות',

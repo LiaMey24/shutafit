@@ -584,7 +584,7 @@ export const en: Messages = {
     matchHint: 'Swiping sideways in this section switches tabs and does not mark a like or a skip.',
     catBudget: 'Budget',
     catArea: 'Area',
-    catConditions: 'Conditions',
+    catConditions: 'Lifestyle',
     catLifestyle: 'Habits',
     catMoveIn: 'Move-in date',
     gaps: 'Points to align on',
