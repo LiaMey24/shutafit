@@ -135,7 +135,7 @@ const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: s
   },
   presence: {
     question: "On a regular weekday, where are you most likely to be?",
-    options: ['I prefer to be out most of the day and home mainly to sleep', 'I prefer to be home mostly in the evenings', 'I like to be home about half the day', 'I like to be home most of the day', 'I like to be home nearly all day, including for work'],
+    options: ['Out most of the day, home mainly to sleep', 'At home mostly in the evenings', 'Half at home, half out', 'At home more than out', 'At home nearly all day'],
   },
   guests: {
     question: "How often do you feel comfortable having friends over?",
