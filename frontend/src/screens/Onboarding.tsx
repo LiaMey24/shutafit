@@ -190,16 +190,16 @@ export default function Onboarding() {
             </Section>
             <Section title="חיות מחמד">
               <YesNo label="יש לי חיית מחמד" value={d.filters.hasPet} onChange={(hasPet) => setF({ hasPet })} />
-              <YesNo label="מוכן/ה לגור עם חיית מחמד" hint="לא = למשל אלרגיה" value={d.filters.okWithPet} onChange={(okWithPet) => setF({ okWithPet })} />
+              <YesNo label="מוכן/ה לגור עם חיית מחמד" hint="למשל, אם יש לך אלרגיה כדאי לבחור ״לא״" value={d.filters.okWithPet} onChange={(okWithPet) => setF({ okWithPet })} />
             </Section>
             <Section title="כשרות ושבת">
               <YesNo label="שומר/ת כשרות" value={d.filters.keepsKosher} onChange={(keepsKosher) => setF({ keepsKosher, kosherIsDealBreaker: keepsKosher && d.filters.kosherIsDealBreaker })} />
               {d.filters.keepsKosher && (
-                <YesNo label="מטבח כשר הוא תנאי סף" value={d.filters.kosherIsDealBreaker} onChange={(kosherIsDealBreaker) => setF({ kosherIsDealBreaker })} />
+                <YesNo label="מוכן/ה לגור רק עם מי ששומר/ת כשרות" value={d.filters.kosherIsDealBreaker} onChange={(kosherIsDealBreaker) => setF({ kosherIsDealBreaker })} />
               )}
               <YesNo label="שומר/ת שבת" value={d.filters.keepsShabbat} onChange={(keepsShabbat) => setF({ keepsShabbat, shabbatIsDealBreaker: keepsShabbat && d.filters.shabbatIsDealBreaker })} />
               {d.filters.keepsShabbat && (
-                <YesNo label="שמירת שבת בבית היא תנאי סף" value={d.filters.shabbatIsDealBreaker} onChange={(shabbatIsDealBreaker) => setF({ shabbatIsDealBreaker })} />
+                <YesNo label="מוכן/ה לגור רק עם מי ששומר/ת שבת" value={d.filters.shabbatIsDealBreaker} onChange={(shabbatIsDealBreaker) => setF({ shabbatIsDealBreaker })} />
               )}
             </Section>
           </>
