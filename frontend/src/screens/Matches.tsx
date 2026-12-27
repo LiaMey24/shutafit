@@ -87,7 +87,7 @@ export default function Matches() {
               return (
                 <li key={p.id} className="rounded-2xl bg-white p-3 shadow-sm">
                   <Link to={`/chat/${p.id}`} className="flex items-center gap-3">
-                    <Avatar name={p.name} photo={p.photo} id={p.id} className="h-14 w-14 text-xl" />
+                    <Avatar photo={p.photo} id={p.id} className="h-14 w-14" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 font-bold">
                         {p.name}

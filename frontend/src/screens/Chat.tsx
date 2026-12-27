@@ -69,7 +69,7 @@ export default function Chat() {
           <span aria-hidden="true">→</span>
         </button>
         <Link to={`/profile/${id}`} className="flex flex-1 items-center gap-3">
-          <Avatar name={other.name} photo={other.photo} id={other.id} className="h-10 w-10" />
+          <Avatar photo={other.photo} id={other.id} className="h-10 w-10" />
           <div>
             <h1 className="font-bold">{other.name}</h1>
             <div className="text-xs text-slate-600">{matchScore(me, other).total}% התאמה · לפרופיל</div>

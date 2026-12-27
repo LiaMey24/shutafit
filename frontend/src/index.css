@@ -131,6 +131,11 @@ html.a11y-contrast #root img {
 html.a11y-contrast :focus-visible {
   outline-color: #0ff !important;
 }
+/* Transparent layers drawn on top of a photo (src/photo/) must not turn into a black sheet. */
+html.a11y-contrast #root .photo-overlay,
+html.a11y-contrast #root .photo-overlay * {
+  background-color: transparent !important;
+}
 /* Dual-thumb range slider: two stacked inputs, only the thumbs take pointer events. */
 .range-input {
   pointer-events: none;

@@ -54,7 +54,7 @@ export interface Profile {
   moveIn?: string;
   occupation: string;
   bio: string;
-  /** Data URL of an uploaded photo; avatar falls back to initials. */
+  /** Data URL of the cropped square JPEG (see src/photo/); without it a silhouette is shown. */
   photo?: string;
   filters: HardFilters;
   habits: Habits;

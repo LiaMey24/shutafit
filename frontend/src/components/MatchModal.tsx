@@ -37,8 +37,8 @@ export default function MatchModal({ me, other, onClose }: { me: Profile; other:
         </motion.h2>
         <p id={descId} className="mt-3 text-mint-700">את/ה ו{other.name} רוצים להכיר. הצ׳אט פתוח.</p>
         <div className="my-6 flex justify-center">
-          <Avatar name={me.name} photo={me.photo} id="me" className="h-20 w-20 border-4 border-white text-3xl" />
-          <Avatar name={other.name} photo={other.photo} id={other.id} className="-ms-4 h-20 w-20 border-4 border-white text-3xl" />
+          <Avatar photo={me.photo} id="me" className="h-20 w-20 border-4 border-white" />
+          <Avatar photo={other.photo} id={other.id} className="-ms-4 h-20 w-20 border-4 border-white" />
         </div>
         <PrimaryButton className="w-full" onClick={() => navigate(`/chat/${other.id}`)}>
           לשלוח הודעה
