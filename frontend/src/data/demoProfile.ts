@@ -3,7 +3,7 @@ import type { Profile } from '../types';
 /**
  * The sample profile for trying the app without registering (offline demo mode only, never used when
  * login is configured). It is a fresh copy each time, so "restore" always returns to exactly this state.
- * It fills every field, including conditions and lifestyle, so each can be edited and tested.
+ * It fills every field, including spoken languages, conditions and lifestyle, so each can be edited and tested.
  */
 export function demoProfile(): Profile {
   return {
@@ -14,6 +14,7 @@ export function demoProfile(): Profile {
     occupation: 'UX designer',
     bio: 'Tidy, calm and friendly. Cooking together on Fridays is a plus.',
     moveIn: undefined,
+    languages: ['he', 'en'],
     filters: {
       maxBudget: 3200,
       areas: ['tlv', 'ramatgan'],

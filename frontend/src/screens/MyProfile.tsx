@@ -3,15 +3,17 @@ import { Link, useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { Avatar, PageTitle } from '../components/ui';
 import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
+import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import HabitScale from '../components/HabitScale';
 import { HabitFields, HousingFields } from '../components/ProfileFields';
 import { AREAS, HABIT_QUESTIONS } from '../data/questions';
 import { monthLabel } from '../data/moveIn';
+import { normalizeLanguages } from '../data/languages';
 import { cardConditions, cardLifestyle } from '../matching/cardData';
 import { ConditionSections, ConditionSubsections, hasConditions, LifestyleChips, LifestyleTags } from '../components/ConditionUI';
 import { conditionState, lifestyleOf, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
 import { useT } from '../i18n';
-import { optionLabel } from '../i18n/labels';
+import { languageLabel, optionLabel } from '../i18n/labels';
 import { useApp } from '../store/useApp';
 import { useTheme } from '../store/useTheme';
 import { cloudConfigured } from '../lib/neon';
@@ -29,7 +31,7 @@ import {
 import type { Profile } from '../types';
 import { formatShekel } from '../data/format';
 
-type SectionId = 'housing' | 'conditions' | 'lifestyle' | 'habits';
+type SectionId = 'languages' | 'housing' | 'conditions' | 'lifestyle' | 'habits';
 
 /**
  * A My Profile section: read-only by default, with a small pencil action. While editing, the section shows its editor
@@ -101,7 +103,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 /**
  * My Profile (Stitch "Final UI"): header with edit / preview buttons, then read-only sections in a fixed order
- * (housing, conditions, lifestyle, living habits, settings, subscription, account). Each editable section
+ * (spoken languages, housing, conditions, lifestyle, living habits, settings, subscription, account). Each editable section
  * has a pencil and edits a local draft with Save / Cancel; Save writes through the existing `saveProfile`.
  * The personality questions are not shown here (they stay in the questionnaire).
  */
@@ -127,6 +129,7 @@ export default function MyProfile() {
   const f = me.filters;
   const conditions = cardConditions(me);
   const traits = cardLifestyle(me);
+  const spoken = me.languages ?? [];
   const areas = f.areas.map((a) => optionLabel(lang, AREAS, a)).join(', ');
   const dark = theme === 'dark';
 
@@ -167,6 +170,29 @@ export default function MyProfile() {
             {t('profile.previewCard')}
           </button>
         </div>
+
+        {/* 1. Spoken languages: only the selected ones by default; the existing multi-select picker when editing. */}
+        <ProfileSection
+          title={t('languages.title')}
+          {...common('languages')}
+          onSave={() => save({ languages: normalizeLanguages(draft.languages) })}
+          editor={
+            <>
+              <LanguageMultiSelect label={t('languages.title')} value={draft.languages} onChange={(languages) => setDraft((cur) => ({ ...cur, languages }))} />
+              <p className="mt-2 text-xs text-slate-600">{t('languages.hint')}</p>
+            </>
+          }
+        >
+          {spoken.length === 0 ? (
+            <p className="text-sm text-slate-600">{t('profile.noLanguagesSelected')}</p>
+          ) : (
+            <ul className="flex flex-wrap gap-2">
+              {spoken.map((id) => (
+                <li key={id} className="rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm">{languageLabel(id, lang)}</li>
+              ))}
+            </ul>
+          )}
+        </ProfileSection>
 
         {/* 2. Housing preferences */}
         <ProfileSection

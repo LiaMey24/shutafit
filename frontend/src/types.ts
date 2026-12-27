@@ -54,6 +54,8 @@ export interface Profile {
   moveIn?: string;
   occupation: string;
   bio: string;
+  /** Spoken languages (ids such as "he", "en", "ru"; see the `languages.*` dictionary keys). Local-only and optional. */
+  languages?: string[];
   /**
    * Roommate conditions the legacy hard-filter fields cannot express (see matching/conditions.ts).
    * Local-only until the database migration for it is approved; not enforced by the matching engine.

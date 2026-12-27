@@ -33,6 +33,8 @@ export interface SearchFilters {
   excludeAreas: string[];
   /** Lifestyle traits the roommate must have (yellow ○). Derived from habits, see cardTraits(). */
   lifestyle: LifestyleKey[];
+  /** Spoken languages: shows people who speak at least one of them. */
+  languages: string[];
   /** Minimum compatibility, in percent (Discover only). */
   minScore: number;
 }
@@ -48,11 +50,12 @@ export const EMPTY_FILTERS: SearchFilters = {
   includeAreas: [],
   excludeAreas: [],
   lifestyle: [],
+  languages: [],
   minScore: MIN_SCORE.default,
 };
 
 /** Independent sections of the filter sheet, each with its own reset. */
-export type Section = 'age' | 'budget' | 'moveIn' | 'gender' | 'include' | 'exclude' | 'areas' | 'lifestyle' | 'minScore';
+export type Section = 'age' | 'budget' | 'moveIn' | 'gender' | 'include' | 'exclude' | 'areas' | 'lifestyle' | 'languages' | 'minScore';
 
 export function resetSection(f: SearchFilters, section: Section): SearchFilters {
   switch (section) {
@@ -64,6 +67,7 @@ export function resetSection(f: SearchFilters, section: Section): SearchFilters 
     case 'exclude': return { ...f, exclude: [] };
     case 'areas': return { ...f, includeAreas: [], excludeAreas: [] };
     case 'lifestyle': return { ...f, lifestyle: [] };
+    case 'languages': return { ...f, languages: [] };
     case 'minScore': return { ...f, minScore: MIN_SCORE.default };
   }
 }
@@ -78,11 +82,12 @@ export function isSectionActive(f: SearchFilters, section: Section): boolean {
     case 'exclude': return f.exclude.length > 0;
     case 'areas': return f.includeAreas.length + f.excludeAreas.length > 0;
     case 'lifestyle': return f.lifestyle.length > 0;
+    case 'languages': return f.languages.length > 0;
     case 'minScore': return f.minScore !== MIN_SCORE.default;
   }
 }
 
-const SECTIONS: Section[] = ['age', 'budget', 'moveIn', 'gender', 'include', 'exclude', 'areas', 'lifestyle'];
+const SECTIONS: Section[] = ['age', 'budget', 'moveIn', 'gender', 'include', 'exclude', 'areas', 'lifestyle', 'languages'];
 
 /** Where the filters are used: the minimum compatibility only exists on Discover (matches already are matches). */
 export type FilterScope = 'discover' | 'matches';
@@ -129,6 +134,11 @@ export function toggleArea(f: SearchFilters, id: string, list: 'include' | 'excl
   const otherKey = list === 'include' ? 'excludeAreas' : 'includeAreas';
   const on = f[key].includes(id);
   return { ...f, [key]: on ? f[key].filter((a) => a !== id) : [...f[key], id], [otherKey]: f[otherKey].filter((a) => a !== id) };
+}
+
+/** Language chips are plain on/off toggles. */
+export function toggleLanguageFilter(f: SearchFilters, id: string): SearchFilters {
+  return { ...f, languages: f.languages.includes(id) ? f.languages.filter((k) => k !== id) : [...f.languages, id] };
 }
 
 /** Lifestyle chips are plain on/off toggles. */
@@ -198,6 +208,9 @@ export function matchesSearch(p: Profile, f: SearchFilters): boolean {
     const traits = lifestyleOf(p);
     if (f.lifestyle.some((k) => !traits.includes(k))) return false;
   }
+
+  // Spoken languages: people who did not say which languages they speak are hidden while this filter is on.
+  if (f.languages.length && !(p.languages ?? []).some((l) => f.languages.includes(l))) return false;
 
   // Required: the person must have/do it (unknown counts as no). Not for me: hide people known to have/do it.
   if (f.include.some((k) => practices(p, k) !== true)) return false;

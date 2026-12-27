@@ -6,7 +6,15 @@ export const PROFILE_COLUMNS = [
   'name', 'age', 'occupation', 'bio', 'photo', 'max_budget', 'areas', 'smokes', 'ok_with_smoker', 'has_pet',
   'ok_with_pet', 'keeps_kosher', 'kosher_is_deal_breaker', 'keeps_shabbat', 'shabbat_is_deal_breaker',
   'cleanliness', 'sleep', 'presence', 'guests', 'noise', 'social_battery', 'weekend', 'hobbies', 'shows', 'music',
+  'languages',
 ] as const;
+
+/** Spoken languages are stored as lowercase ISO 639 codes ("he", "en", ...), at most 12. */
+const LANGUAGE_ID = /^[a-z]{2,3}$/;
+export function languageIds(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > 12 || value.some((v) => typeof v !== 'string' || !LANGUAGE_ID.test(v))) throw new BadRequest('invalid languages');
+  return [...new Set(value as string[])];
+}
 
 export class BadRequest extends Error {}
 
@@ -65,6 +73,7 @@ api.get('/messages/:fromId', handle(async (q, user, req) =>
 
 api.put('/profile', handle(async (q, user, req) => {
   const body = (req.body ?? {}) as Record<string, unknown>;
+  if (body.languages !== undefined) body.languages = languageIds(body.languages);
   const cols = PROFILE_COLUMNS.filter((c) => body[c] !== undefined);
   if (!cols.length) throw new BadRequest('empty profile');
   const names = ['id', 'owner_user_id', 'is_demo', ...cols];

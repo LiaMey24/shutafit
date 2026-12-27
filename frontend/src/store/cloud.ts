@@ -1,4 +1,5 @@
 import { api } from '../lib/api';
+import { normalizeLanguages } from '../data/languages';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
 /**
@@ -54,6 +55,8 @@ export function toRow(p: Profile): Row {
     hobbies: p.personality.hobbies,
     shows: p.personality.shows,
     music: p.personality.music,
+    // Needs backend/db/migrations/004_profile_languages.sql; an older backend ignores this column.
+    languages: normalizeLanguages(p.languages),
   };
 }
 
@@ -65,6 +68,8 @@ export function fromRow(r: Row, id = 'me'): Profile {
     occupation: r.occupation as string,
     bio: r.bio as string,
     photo: (r.photo as string | null) ?? undefined,
+    // Absent until the languages column exists in the database.
+    languages: r.languages === undefined ? undefined : normalizeLanguages(r.languages),
     filters: {
       maxBudget: r.max_budget as number,
       areas: r.areas as string[],

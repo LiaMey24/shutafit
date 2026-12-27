@@ -18,6 +18,7 @@ describe('offline demo profile', () => {
 
   it('is complete: every editable field has a value', () => {
     const p = demoProfile();
+    expect(p.languages?.length).toBeGreaterThan(0);
     expect(p.lifestyle?.length).toBeGreaterThan(0);
     expect(Object.keys(p.conditionPrefs ?? {}).length).toBeGreaterThan(0);
     expect(p.filters.areas.length).toBeGreaterThan(0);
@@ -30,16 +31,16 @@ describe('offline demo profile', () => {
     expect(useApp.getState().me).toEqual(demoProfile());
 
     let me = useApp.getState().me!;
-    useApp.getState().saveProfile({ ...me, occupation: 'Chef' });
+    useApp.getState().saveProfile({ ...me, languages: ['ru'] });
     me = useApp.getState().me!;
     useApp.getState().saveProfile(toggleCondition(me, 'kosher', 'required'));
     me = useApp.getState().me!;
     useApp.getState().saveProfile(toggleLifestyleOf(me, 'vegan'));
     const edited = useApp.getState().me!;
-    expect(edited.occupation).toBe('Chef');
+    expect(edited.languages).toEqual(['ru']);
     expect(edited.filters.kosherIsDealBreaker).toBe(true);
     expect(edited.lifestyle).toContain('vegan');
-    expect(JSON.parse(mem['shutafit-v1']).state.me.occupation).toBe('Chef'); // persisted for refresh
+    expect(JSON.parse(mem['shutafit-v1']).state.me.languages).toEqual(['ru']); // persisted for refresh
 
     useApp.getState().loadDemoProfile(); // restore
     expect(useApp.getState().me).toEqual(demoProfile());
