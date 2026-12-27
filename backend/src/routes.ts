@@ -24,6 +24,13 @@ export function validAge(value: unknown): number {
   return value as number;
 }
 
+/** A photo is stored in the profile itself. A web address would let its owner track everyone who sees the card. */
+const EMBEDDED_PHOTO = /^data:image\/(jpeg|png|webp);base64,/;
+export function validPhoto(value: unknown): string | null {
+  if (value !== null && (typeof value !== 'string' || !EMBEDDED_PHOTO.test(value))) throw new BadRequest('invalid photo');
+  return value as string | null;
+}
+
 export const api = Router();
 api.use('/groups', groups);
 
@@ -61,6 +68,7 @@ api.get('/messages/:fromId', handle(async (q, user, req) =>
 api.put('/profile', handle(async (q, user, req) => {
   const body = (req.body ?? {}) as Record<string, unknown>;
   if (body.age !== undefined) validAge(body.age);
+  if (body.photo !== undefined) validPhoto(body.photo);
   if (body.languages !== undefined) body.languages = languageIds(body.languages);
   const cols = PROFILE_COLUMNS.filter((c) => body[c] !== undefined);
   if (!cols.length) throw new BadRequest('empty profile');

@@ -39,7 +39,10 @@ export function authErrorMessage(e: unknown, lang: Lang = 'he'): string {
   return translate(lang, authErrorKey(e));
 }
 
-async function enter(set: (p: Partial<AuthState>) => void, u: AuthUser) {
+/** `resumed`: the browser was already logged in, nobody typed a password now. */
+async function enter(set: (p: Partial<AuthState>) => void, u: AuthUser, resumed = false) {
+  // A session can end without a logout: never show or upload the previous person's data here.
+  useApp.getState().claim(u.id, resumed);
   set({ user: u, status: 'syncing' });
   setCloudUser(u.id);
   try {
@@ -47,7 +50,7 @@ async function enter(set: (p: Partial<AuthState>) => void, u: AuthUser) {
     const cloud = await loadCloudState(u.id);
     const app = useApp.getState();
     if (!cloud.me && app.me) {
-      // Profile created offline before login: upload it to the database.
+      // My profile is on this device but never reached the database: upload it.
       await pushProfile(app.me);
     } else {
       app.hydrate(cloud);
@@ -73,7 +76,7 @@ export const useAuth = create<AuthState>()((set) => ({
     if (!cloudConfigured) return;
     try {
       const u = await currentUser();
-      if (u) await enter(set, u);
+      if (u) await enter(set, u, true);
       else set({ status: 'out', user: null });
     } catch {
       set({ status: 'out', user: null });

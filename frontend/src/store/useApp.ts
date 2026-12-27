@@ -19,6 +19,8 @@ export const FREE_SWIPES_PER_DAY = 10;
 const today = () => new Date().toISOString().slice(0, 10);
 
 interface AppState {
+  /** Auth user id of the account this local data belongs to (null: offline mode, or saved before this field existed). */
+  owner: string | null;
   me: Profile | null;
   swipes: Record<string, SwipeDir>;
   matches: Match[];
@@ -46,6 +48,11 @@ interface AppState {
   languagesDirty: boolean;
   languagesAware: boolean;
 
+  /**
+   * Called at login, before the sync: clears local data that belongs to another account. Data without an owner is
+   * kept only for a session that was already open (`resumed`); after typing a password it could be anyone's.
+   */
+  claim: (userId: string, resumed: boolean) => void;
   /** Replaces local state with what the database holds for the logged-in user. */
   hydrate: (c: CloudState) => void;
   /** Applies a periodic refresh: other users, who liked me, matches (also creates missing matches). */
@@ -114,6 +121,7 @@ async function writeProfile(set: (p: Partial<AppState>) => void, get: () => AppS
 export const useApp = create<AppState>()(
   persist(
     (set, get) => ({
+      owner: null,
       me: null,
       swipes: {},
       matches: [],
@@ -127,6 +135,13 @@ export const useApp = create<AppState>()(
       unmatched: [],
       languagesDirty: false,
       languagesAware: false,
+
+      claim: (userId, resumed) => {
+        const { owner, reset } = get();
+        if (owner === userId) return;
+        if (owner || !resumed) reset();
+        set({ owner: userId });
+      },
 
       hydrate: (c) => {
         const { unmatched, me: local, languagesDirty, languagesAware } = get();
@@ -262,7 +277,7 @@ export const useApp = create<AppState>()(
       setPremium: (v) => set({ premium: v }),
 
       reset: () =>
-        set({ me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false }),
+        set({ owner: null, me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false }),
     }),
     { name: 'shutafit-v1', storage: createJSONStorage(() => safeStorage(localStorage)), version: 1, migrate: migrateAnswers },
   ),
