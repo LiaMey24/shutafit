@@ -24,6 +24,10 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await page.getByRole('button', { name: 'הסרת חיפה' }).click();
   await expect(area).toBeFocused();
   await next.click();
+  await page.getByRole('radiogroup', { name: 'יש לי חיית מחמד' }).getByRole('radio', { name: 'כן' }).click();
+  await page.getByRole('button', { name: 'חתול', exact: true }).click();
+  await page.getByLabel('פירוט (לא חובה)').fill('רגוע מאוד');
+  await page.getByRole('radio', { name: 'מעדיף/ה שלא' }).click();
   await next.click();
   for (const g of await page.getByRole('radiogroup').all()) await g.getByRole('radio').nth(2).click();
   await page.getByRole('button', { name: /גיימינג/ }).click();
@@ -31,20 +35,12 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await page.getByRole('button', { name: 'סיום והתחלת הגילוי' }).click();
   expect((await saved).status()).toBe(200);
 
-  // Own practices and personality are no longer asked at sign-up: they are added in My Profile.
+  // Personality is not asked at sign-up: it is added in My Profile.
   const write = () => page.waitForResponse((r) => r.url().endsWith('/api/profile') && r.request().method() === 'PUT');
   await page.goto('/#/me');
-  await page.getByRole('button', { name: 'עריכה: תנאים' }).click();
-  await page.getByRole('radiogroup', { name: 'יש לי חיית מחמד' }).getByRole('radio', { name: 'כן' }).click();
-  await page.getByRole('button', { name: 'חתול', exact: true }).click();
-  await page.getByLabel('פירוט (לא חובה)').fill('רגוע מאוד');
-  await page.getByRole('radio', { name: 'מעדיף/ה שלא' }).click();
-  let written = write();
-  await page.getByRole('button', { name: 'שמירה', exact: true }).click();
-  expect((await written).status()).toBe(200);
   await page.getByRole('button', { name: 'עריכה: אישיות ותחומי עניין' }).click();
   await page.getByRole('button', { name: 'נוסע/ת לטייל' }).click();
-  written = write();
+  const written = write();
   await page.getByRole('button', { name: 'שמירה', exact: true }).click();
   expect((await written).status()).toBe(200);
 
