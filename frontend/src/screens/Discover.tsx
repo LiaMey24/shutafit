@@ -86,11 +86,11 @@ export default function Discover() {
 
   return (
     <div className="flex h-[calc(100dvh-58px)] flex-col px-4 pt-5 pb-3">
-      <header className="mb-3 flex items-center justify-between gap-2 ps-12 pe-14">
+      <header className="mb-3 flex items-center justify-between gap-1.5 ps-12 pe-24">
         <h1 className="shrink-0 text-xl font-extrabold text-brand-600">
           {t('common.appName')}<span className="sr-only"> · {t('discover.title')}</span>
         </h1>
-        <span className="min-w-0 rounded-full border border-brand-200 bg-brand-100 px-2.5 py-1 text-center text-[11px] font-medium leading-tight text-brand-700">
+        <span className="min-w-0 rounded-full border border-brand-200 bg-brand-100 px-2 py-1 text-center text-[11px] font-medium leading-tight text-brand-700">
           {premium ? <span className="inline-flex items-center gap-1"><CrownIcon size={14} />{t('discover.premiumUnlimited')}</span> : t('discover.usage', { left, max: FREE_SWIPES_PER_DAY })}
         </span>
       </header>
