@@ -1,4 +1,4 @@
-import { HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS } from '../data/questions';
+import { HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, WEEKENDS, scaleValue } from '../data/questions';
 import { habitLevel, habitTopic, optionLabels } from '../i18n/labels';
 import { translate, type Lang } from '../i18n';
 import type { Profile } from '../types';
@@ -17,12 +17,6 @@ export interface Gap {
 export interface Insights {
   shared: string[];
   gaps: Gap[];
-}
-
-const scaleQuestions = [...HABIT_QUESTIONS, SOCIAL_QUESTION];
-
-function valueOf(p: Profile, key: string): number | undefined {
-  return key === 'socialBattery' ? p.personality.socialBattery : p.habits[key as keyof Profile['habits']];
 }
 
 /**
@@ -48,9 +42,9 @@ export function buildInsights(me: Profile, other: Profile, lang: Lang = 'he'): I
   const weekend = me.personality.weekend.filter((w) => other.personality.weekend.includes(w));
   if (weekend.length) shared.push(translate(lang, 'insights.weekend', { list: optionLabels(lang, WEEKENDS, weekend) }));
 
-  for (const q of scaleQuestions) {
-    const a = valueOf(me, q.key);
-    const b = valueOf(other, q.key);
+  for (const q of HABIT_QUESTIONS) {
+    const a = scaleValue(me, q.key);
+    const b = scaleValue(other, q.key);
     if (!a || !b) continue; // not answered by one side (older profiles have no partner answer)
     const size = Math.abs(a - b);
     if (size === 0) {

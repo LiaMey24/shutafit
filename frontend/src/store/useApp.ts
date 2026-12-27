@@ -168,9 +168,9 @@ export const useApp = create<AppState>()(
           aware = true;
         }
         // gender / moveIn / conditionPrefs are local-only fields (no DB column yet): keep them across the login sync.
-        // roommatePrefs / hostsPartners / lifestyle fall back to this device until the database has them.
+        // roommatePrefs / lifestyle fall back to this device until the database has them.
         const me = c.me
-          ? { ...c.me, gender: c.me.gender ?? local?.gender, moveIn: c.me.moveIn ?? local?.moveIn, conditionPrefs: local?.conditionPrefs, roommatePrefs: c.me.roommatePrefs ?? local?.roommatePrefs, hostsPartners: c.me.hostsPartners ?? local?.hostsPartners, lifestyle: c.me.lifestyle ?? local?.lifestyle, languages }
+          ? { ...c.me, gender: c.me.gender ?? local?.gender, moveIn: c.me.moveIn ?? local?.moveIn, conditionPrefs: local?.conditionPrefs, roommatePrefs: c.me.roommatePrefs ?? local?.roommatePrefs, lifestyle: c.me.lifestyle ?? local?.lifestyle, languages }
           : null;
         set({ me, languagesDirty: dirty, languagesAware: aware, swipes: c.swipes, matches: c.matches.filter((m) => !unmatched.includes(m.profileId)), messages: c.messages, others: c.others, likedMe: c.likedMe, pendingMatchId: null });
         if (me && dirty) get().saveProfile(me); // retry the upload of the unconfirmed selection

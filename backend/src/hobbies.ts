@@ -5,10 +5,10 @@ import { BadRequest } from './http.js';
  * (kept, never silently dropped). Mirrors HOBBIES / LEGACY_HOBBIES in frontend/src/data/questions.ts (a test checks they match).
  */
 export const HOBBY_IDS = [
-  'pilates', 'yoga', 'sports', 'hiking', 'dancing', 'photography', 'cooking', 'baking', 'mixology', 'reading', 'gaming',
-  'boardgames', 'music', 'instrument', 'movies', 'art', 'travel', 'gardening',
+  'pilates', 'yoga', 'sports', 'dancing', 'photography', 'cooking', 'baking', 'mixology', 'reading', 'gaming',
+  'boardgames', 'music', 'instrument', 'movies', 'art', 'fashion', 'travel', 'gardening',
 ] as const;
-export const LEGACY_HOBBY_IDS = ['writing'] as const;
+export const LEGACY_HOBBY_IDS = ['writing', 'hiking'] as const;
 export const MAX_HOBBIES = 5;
 
 const ALLOWED = new Set<string>([...HOBBY_IDS, ...LEGACY_HOBBY_IDS]);

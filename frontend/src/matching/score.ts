@@ -1,14 +1,19 @@
-import type { Habits, HabitKey, Personality, Profile } from '../types';
+import type { Personality, Profile, ScaleKey } from '../types';
 
 /** Weights inside the living-habits block (sum = 1). */
-export const HABIT_WEIGHTS: Record<HabitKey, number> = {
+export const HABIT_WEIGHTS: Record<ScaleKey, number> = {
   cleanliness: 0.25,
-  sleep: 0.2,
-  guests: 0.1,
-  partner: 0.1,
   noise: 0.2,
   presence: 0.15,
+  guests: 0.1,
+  partner: 0.1,
+  socialBattery: 0.1,
+  weekendHome: 0.1,
 };
+
+/** The answers the habits block compares: the living habits and social energy (0 or missing = not answered). */
+export type ScaleValues = Partial<Record<ScaleKey, number>>;
+export const scaleValues = (p: Profile): ScaleValues => ({ ...p.habits, socialBattery: p.personality.socialBattery });
 
 /** Weights inside the personality block (sum = 1). */
 export const PERSONALITY_WEIGHTS = {
@@ -41,11 +46,11 @@ export function showsSimilarity(a: string[], b: string[]): number {
   return a.includes('any') || b.includes('any') ? 0.5 : jaccard(a, b);
 }
 
-/** Weighted similarity of the habits both people answered (older profiles have no `partner` answer). */
-export function habitsScore(a: Habits, b: Habits): number {
+/** Weighted similarity of the habits both people answered (older profiles miss some). */
+export function habitsScore(a: ScaleValues, b: ScaleValues): number {
   let sum = 0;
   let weights = 0;
-  for (const k of Object.keys(HABIT_WEIGHTS) as HabitKey[]) {
+  for (const k of Object.keys(HABIT_WEIGHTS) as ScaleKey[]) {
     const x = a[k];
     const y = b[k];
     if (!x || !y) continue;
@@ -75,7 +80,7 @@ export interface ScoreBreakdown {
 
 /** Layers 2 + 3: holistic match score, 0–100. */
 export function matchScore(a: Profile, b: Profile): ScoreBreakdown {
-  const h = habitsScore(a.habits, b.habits);
+  const h = habitsScore(scaleValues(a), scaleValues(b));
   const p = personalityScore(a.personality, b.personality);
   return {
     total: Math.round(100 * (HABITS_SHARE * h + (1 - HABITS_SHARE) * p)),
@@ -90,7 +95,7 @@ export function matchScore(a: Profile, b: Profile): ScoreBreakdown {
  * with. Hobbies and personality answers never change it, and it never decides who appears (that is the hard filters).
  */
 export function livingScore(a: Profile, b: Profile): number {
-  return Math.round(100 * habitsScore(a.habits, b.habits));
+  return Math.round(100 * habitsScore(scaleValues(a), scaleValues(b)));
 }
 
 /**

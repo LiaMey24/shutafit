@@ -14,9 +14,10 @@ export const en: Messages = {
   habitScale: {
     cleanliness: 'Cleanliness and tidiness',
     noise: 'Noise level',
-    sleep: 'Sleeping hours',
+    socialBattery: 'Social battery',
+    weekendHome: 'Weekend',
     guests: 'Friends visiting',
-    partner: 'Partner visiting',
+    partner: 'Partners staying over',
     presence: 'Presence at home',
     you: 'You',
     other: 'Candidate',
@@ -234,7 +235,6 @@ export const en: Messages = {
     pets: 'Pets',
     shabbat: 'Shabbat observance',
     kosher: 'Kosher observance',
-    hosting: 'Hosting romantic partners overnight',
   },
   lifestyleNames: {
     workFromHome: 'Works from home',
@@ -255,8 +255,7 @@ export const en: Messages = {
   practice: {
     vegetarian: 'I am vegetarian',
     vegan: 'I am vegan',
-    hostsPartners: 'My partner stays over',
-    title: 'About me',
+    title: 'Good to know about me',
     hint: "These answers are checked against other people's deal-breakers.",
     smokes: 'I smoke',
     hasPet: 'I have a pet',
@@ -622,7 +621,7 @@ export const en: Messages = {
       l1: 'Details',
       l2: 'Home',
       l3: 'Preferences',
-      l4: 'Habits',
+      l4: 'Daily scenarios',
     },
     steps: {
       s1Title: 'Nice to meet you',
@@ -636,7 +635,7 @@ export const en: Messages = {
       s3Hint: 'You can continue without choosing any conditions.',
       s4Title: 'Life at home',
       s4Sub: 'Everyday scenarios. There is no right answer, only an honest one.',
-      s4Hint: 'To finish, answer all the living-habit questions. Hobbies are optional and can also be added later in My Profile.',
+      s4Hint: 'Answer every scenario to finish.',
     },
     fields: {
       firstName: 'First name (required)',

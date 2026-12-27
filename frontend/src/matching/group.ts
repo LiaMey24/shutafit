@@ -1,5 +1,5 @@
-import { HABIT_QUESTIONS } from '../data/questions';
-import type { HabitKey, Profile } from '../types';
+import { HABIT_QUESTIONS, scaleValue } from '../data/questions';
+import type { ScaleKey, Profile } from '../types';
 import { matchPercent, passesDealBreakers } from './preferences';
 import { buildInsights } from './insights';
 import type { Lang } from '../i18n';
@@ -24,7 +24,7 @@ export interface GroupCompatibility {
   /** Worst pair first. */
   pairs: Pair[];
   /** The "house profile": the members' average on each habit, rounded to the 1–5 scale. */
-  house: { key: HabitKey; topic: string; level: string }[];
+  house: { key: ScaleKey; topic: string; level: string }[];
 }
 
 export function groupCompatibility(members: Profile[], lang: Lang = 'he'): GroupCompatibility {
@@ -42,10 +42,10 @@ export function groupCompatibility(members: Profile[], lang: Lang = 'he'): Group
   const house = members.length
     ? HABIT_QUESTIONS.flatMap((q) => {
         // Only members who answered count (older profiles have no partner answer).
-        const answers = members.map((m) => m.habits[q.key]).filter((v): v is number => !!v);
+        const answers = members.map((m) => scaleValue(m, q.key)).filter((v): v is number => !!v);
         if (!answers.length) return [];
         const avg = Math.round(answers.reduce((sum, v) => sum + v, 0) / answers.length);
-        return { key: q.key as HabitKey, topic: habitTopic(lang, q.key), level: habitLevel(lang, q.key, avg) };
+        return { key: q.key, topic: habitTopic(lang, q.key), level: habitLevel(lang, q.key, avg) };
       })
     : [];
   return { score, pairs, house };

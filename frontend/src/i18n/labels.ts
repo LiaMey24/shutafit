@@ -1,5 +1,5 @@
 import type { Option } from '../data/questions';
-import { HABIT_QUESTIONS, PET_TYPES, SOCIAL_QUESTION, labelOf } from '../data/questions';
+import { HABIT_QUESTIONS, PET_TYPES, labelOf } from '../data/questions';
 import type { HardFilters } from '../types';
 import { PINNED_LANGUAGE_IDS } from '../data/languages';
 import { translate, type Lang, type MessageKey } from './index';
@@ -27,6 +27,7 @@ const EN_OPTIONS: Record<string, string> = {
   movies: 'Movies & TV',
   art: 'Arts & crafts',
   travel: 'Travel',
+  fashion: 'Fashion',
   gardening: 'Gardening',
   writing: 'Writing',
   // shows
@@ -64,13 +65,13 @@ const EN_OPTIONS: Record<string, string> = {
 };
 
 const EN_HABITS: Record<string, { topic: string; levels: string[] }> = {
-  cleanliness: { topic: 'Cleanliness and order', levels: ['Relaxed about it', 'Fairly relaxed', 'Moderately important', 'Important', 'Very important'] },
-  sleep: { topic: 'Sleep hours', levels: ['Early bird', 'Fairly early', 'In between', 'Fairly late', 'Night owl'] },
+  cleanliness: { topic: 'Cleanliness and order', levels: ['Not a big deal', 'Easy-going', 'It depends', 'It matters', 'No way'] },
+  weekendHome: { topic: 'Weekend', levels: ['Mostly out', 'More out', 'Half and half', 'More at home', 'Mostly at home'] },
   presence: { topic: 'Time at home', levels: ['Mostly out', 'Mostly evenings', 'Half the day', 'Most of the day', 'Mostly at home'] },
   guests: { topic: 'Friends visiting', levels: ['Prefer not to', 'Rarely', 'Sometimes', 'Often', 'Very often'] },
-  partner: { topic: 'Partner visiting', levels: ['Prefer not to', 'Rarely', 'Sometimes', 'Often', 'Very often'] },
+  partner: { topic: 'Partners staying over', levels: ['Bothers me a lot', 'Bothers me somewhat', 'It depends', 'Barely bothers me', 'Does not bother me'] },
   noise: { topic: 'Noise at home', levels: ['Very quiet', 'Quiet', 'Moderate', 'Lively', 'Very lively'] },
-  socialBattery: { topic: 'Social energy', levels: ['Recharging alone', 'Mostly alone', 'Balanced', 'Enjoys company', 'Living-room animal'] },
+  socialBattery: { topic: 'Social battery', levels: ['Not really', 'Not much', 'It depends', 'Usually yes', 'Definitely'] },
 };
 
 /** Label of an option id in the given language (falls back to the Hebrew label, then the id). */
@@ -97,7 +98,6 @@ const REASON_KEYS: Record<string, MessageKey> = {
   'שמירת שבת': 'detail.reasonShabbat',
   'תקציב': 'detail.reasonBudget',
   'אזור': 'detail.reasonArea',
-  'אירוח ללינה': 'conditionNames.hosting',
   'מטבח צמחוני': 'preferences.vegetarianKitchen',
   'מטבח טבעוני': 'preferences.veganKitchen',
 };
@@ -111,7 +111,7 @@ export function petSummary(lang: Lang, f: HardFilters): string | null {
   return [translate(lang, 'practice.petYes') + (kinds ? `: ${kinds}` : ''), f.petDetails].filter(Boolean).join(' · ');
 }
 
-const HEBREW_HABITS = [...HABIT_QUESTIONS, SOCIAL_QUESTION];
+const HEBREW_HABITS: { key: string; topic: string; question: string; hint?: string; options: string[]; levels: string[] }[] = HABIT_QUESTIONS;
 
 export function habitTopic(lang: Lang, key: string): string {
   if (lang === 'en') return EN_HABITS[key]?.topic ?? key;
@@ -126,15 +126,15 @@ export function habitLevel(lang: Lang, key: string, value: number): string {
 
 const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: string[] }> = {
   cleanliness: {
-    question: "How important is a clean and tidy home to you?",
-    options: ['I am comfortable with a lived-in home', 'A little clutter does not bother me', 'I like a reasonably tidy home', 'I prefer a tidy home with regular cleaning', 'A very tidy, clean home matters a lot to me'],
+    question: 'You get home and see dishes left in the sink. How do you feel about it?',
+    options: ['Not a big deal, they can wait', 'Slightly annoying, but I let it go', 'Depends how many and for how long', 'It bothers me, wash them the same day', 'No way, dishes get washed right away'],
   },
-  sleep: {
-    question: "What is your preferred sleep schedule?",
-    options: ['I prefer to be asleep by 22:00 and up early', 'I prefer to go to bed around 23:00', 'My schedule is flexible and varies by day', 'I prefer to go to bed around 01:00', 'I prefer to stay up into the small hours'],
+  weekendHome: {
+    question: 'Where are you most likely to be at the weekend?',
+    options: ['Mostly out: going places, trips and friends', 'Out more than at home', 'Half at home, half out', 'At home more than out', 'Mostly at home'],
   },
   presence: {
-    question: "How much time do you prefer to spend at home?",
+    question: "On a regular weekday, where are you most likely to be?",
     options: ['I prefer to be out most of the day and home mainly to sleep', 'I prefer to be home mostly in the evenings', 'I like to be home about half the day', 'I like to be home most of the day', 'I like to be home nearly all day, including for work'],
   },
   guests: {
@@ -142,17 +142,16 @@ const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: s
     options: ['I prefer not to have friends over', 'A few times a month is enough for me', 'About once a week is comfortable', 'Two or three times a week is fine', 'I am comfortable having friends over most days'],
   },
   partner: {
-    question: 'How often do you feel comfortable having your partner over?',
-    hint: 'No partner? Choose “Prefer not to”.',
-    options: ["I prefer not to, or I don't have a partner", 'A few times a month is enough for me', 'About once a week is comfortable', 'Two or three times a week is fine', 'I am comfortable with it most days'],
+    question: 'How much does it bother you when partners stay at the apartment?',
+    options: ['It bothers me a lot, I prefer none', 'It bothers me somewhat, only rarely', 'It depends how often', 'It barely bothers me', 'It does not bother me, they are welcome'],
   },
   noise: {
     question: "What kind of atmosphere do you feel most comfortable with at home?",
     options: ['I am most comfortable in near silence', 'I prefer a calm, quiet home', 'Some TV or music in the background is fine', 'I enjoy music or voices around fairly often', 'I enjoy a loud, lively home'],
   },
   socialBattery: {
-    question: 'You come back from a long day and your roommates are sitting in the living room. What do you do?',
-    options: ['Straight to my room to recharge', 'A quick hello, then to my room', 'Depends on my mood', 'I sit with them for a bit', 'I sit down and tell them about my whole day'],
+    question: 'The day is over and your roommates suggest sitting together in the living room. Are you in?',
+    options: ['Not really, straight to my room', 'Not much, a quick hello', 'Depends on my mood', 'Usually yes, for a bit', 'Definitely, I am there'],
   },
 };
 

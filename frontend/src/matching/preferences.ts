@@ -7,7 +7,7 @@ import { livingScore } from './score';
  * Step 3 of the questionnaire: how I feel about each of these in a shared flat, on four levels.
  * 1 not for me (never matched) · 2 prefer not (lowers the percentage) · 3 neutral · 4 suits me.
  */
-export const PREFERENCE_IDS = ['smoking', 'pets', 'shabbat', 'hosting', 'kosher', 'vegetarianKitchen', 'veganKitchen'] as const;
+export const PREFERENCE_IDS = ['smoking', 'pets', 'shabbat', 'kosher', 'vegetarianKitchen', 'veganKitchen'] as const;
 /** Display order, from "works for me" to "not for me": right to left in Hebrew, left to right in English. */
 export const PREFERENCE_LEVELS: readonly PreferenceLevel[] = [4, 3, 2, 1];
 /** Points each "prefer not" clash takes off the match percentage. */
@@ -55,7 +55,6 @@ function does(p: Profile, id: PreferenceId): boolean {
     case 'pets': return p.filters.hasPet;
     case 'shabbat': return p.filters.keepsShabbat;
     case 'kosher': return p.filters.keepsKosher;
-    case 'hosting': return !!p.hostsPartners;
     case 'vegetarianKitchen': return !!p.lifestyle?.some((x) => x === 'vegetarian' || x === 'vegan');
     case 'veganKitchen': return !!p.lifestyle?.includes('vegan');
   }
@@ -65,7 +64,6 @@ function does(p: Profile, id: PreferenceId): boolean {
 const REASONS: Partial<Record<PreferenceId, string>> = {
   shabbat: 'שמירת שבת',
   kosher: 'כשרות',
-  hosting: 'אירוח ללינה',
   vegetarianKitchen: 'מטבח צמחוני',
   veganKitchen: 'מטבח טבעוני',
 };

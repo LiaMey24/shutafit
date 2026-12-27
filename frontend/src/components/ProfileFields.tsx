@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { HABIT_QUESTIONS, PET_TYPES } from '../data/questions';
+import { HABIT_QUESTIONS, PET_TYPES, scaleValue, withScale } from '../data/questions';
 import { monthKey, monthLabel } from '../data/moveIn';
 import { useT, type MessageKey } from '../i18n';
 import { localized } from '../i18n/labels';
@@ -90,7 +90,6 @@ export function PracticeFields({ value, update, card = false }: { value: Profile
             </div>
           )}
         </div>
-        <YesNo label={t('practice.hostsPartners')} value={!!value.hostsPartners} onChange={(v) => update((cur) => ({ ...cur, hostsPartners: v }))} />
         {(['vegetarian', 'vegan'] as const).map((id) => (
           <YesNo key={id} label={t(`practice.${id}`)} value={lifestyleOf(value).includes(id)} onChange={(v) => update((cur) => (lifestyleOf(cur).includes(id) === v ? cur : toggleLifestyleOf(cur, id)))} />
         ))}
@@ -109,7 +108,7 @@ export function HabitFields({ value, update, card = false }: { value: Profile; u
     <div className={card ? 'space-y-4' : 'space-y-5'}>
       {HABIT_QUESTIONS.map((q) => (
         <Group key={q.key} card={card} title={t(`habitScale.${q.key}` as MessageKey)}>
-          <HabitScaleInput habit={q.key} showTitle={false} value={value.habits[q.key]} onChange={(v) => update((cur) => ({ ...cur, habits: { ...cur.habits, [q.key]: v } }))} />
+          <HabitScaleInput habit={q.key} showTitle={false} value={scaleValue(value, q.key)} onChange={(v) => update((cur) => withScale(cur, q.key, v))} />
         </Group>
       ))}
     </div>

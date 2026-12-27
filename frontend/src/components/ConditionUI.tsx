@@ -3,9 +3,9 @@ import { petSummary } from '../i18n/labels';
 import { CONDITION_IDS, LIFESTYLE_IDS, type ConditionId, type ConditionState, type LifestyleId } from '../matching/conditions';
 import type { Profile } from '../types';
 import { Chip, Tag } from './design';
-import { HostingIcon, KosherIcon, PetsIcon, ShabbatIcon, SmokingIcon } from './icons';
+import { KosherIcon, PetsIcon, ShabbatIcon, SmokingIcon } from './icons';
 
-const CONDITION_ICON = { smoking: SmokingIcon, pets: PetsIcon, shabbat: ShabbatIcon, kosher: KosherIcon, hosting: HostingIcon } as const;
+const CONDITION_ICON = { smoking: SmokingIcon, pets: PetsIcon, shabbat: ShabbatIcon, kosher: KosherIcon } as const;
 
 function CondLabel({ id, label, icon }: { id: ConditionId; label: string; icon: boolean }) {
   const Icon = CONDITION_ICON[id];
@@ -17,7 +17,6 @@ export const CONDITION_LABEL: Record<ConditionId, MessageKey> = {
   pets: 'conditionNames.pets',
   shabbat: 'conditionNames.shabbat',
   kosher: 'conditionNames.kosher',
-  hosting: 'conditionNames.hosting',
 };
 
 export const LIFESTYLE_LABEL: Record<LifestyleId, MessageKey> = {

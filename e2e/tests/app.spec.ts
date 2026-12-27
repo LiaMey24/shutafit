@@ -19,15 +19,15 @@ async function join(browser: Browser, name: string): Promise<Page> {
   await expect(next).toBeDisabled();
   await age.fill('18'); // the youngest age the database accepts; the rest of the test needs the profile to be saved
   await expect(next).toBeEnabled();
+  await page.getByRole('button', { name: /גיימינג/ }).click(); // hobbies are on step 1
   await next.click();
   await page.getByRole('combobox', { name: 'חיפוש עיר או שכונה' }).fill('תל אביב');
   await page.keyboard.press('Enter');
   await next.click();
   await next.click(); // step 3: the preference scales keep their defaults
   const groups = page.getByRole('radiogroup');
-  await expect(groups).toHaveCount(6); // the six living habits
-  for (let i = 0; i < 6; i++) await groups.nth(i).getByRole('radio').nth(2).click();
-  await page.getByRole('button', { name: /גיימינג/ }).click();
+  await expect(groups).toHaveCount(7); // the seven everyday scenarios
+  for (let i = 0; i < 7; i++) await groups.nth(i).getByRole('radio').nth(2).click();
   await page.getByRole('button', { name: 'סיום והתחלת הגילוי' }).click();
   await expect(page).toHaveURL(/discover/);
   return page;

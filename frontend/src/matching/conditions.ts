@@ -1,10 +1,10 @@
 import type { PetAttitude, Profile } from '../types';
 
 /**
- * The five conditions of the approved design. Each has three states about the *roommate*:
+ * The roommate conditions (partner hosting is not one: it is only a step 4 scenario that affects the score). Each has three states about the *roommate*:
  * required (✓ חובה), excluded (✕ לא מתאים לי) or neutral (not set).
  */
-export const CONDITION_IDS = ['smoking', 'pets', 'shabbat', 'kosher', 'hosting'] as const;
+export const CONDITION_IDS = ['smoking', 'pets', 'shabbat', 'kosher'] as const;
 export type ConditionId = (typeof CONDITION_IDS)[number];
 export type ConditionState = 'required' | 'excluded' | 'neutral';
 /** Stored shape of the preferences that the older fields cannot express. */
@@ -99,7 +99,6 @@ export function practices(p: Profile, id: ConditionId): boolean | undefined {
     case 'pets': return p.filters.hasPet;
     case 'shabbat': return p.filters.keepsShabbat;
     case 'kosher': return p.filters.keepsKosher;
-    case 'hosting': return p.hostsPartners;
   }
 }
 

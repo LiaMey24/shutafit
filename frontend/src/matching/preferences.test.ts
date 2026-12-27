@@ -8,7 +8,7 @@ import { isMandatory, matchPercent, passesDealBreakers, preferenceLevel, withMan
 
 const person = (id: string, patch: Partial<Profile> = {}): Profile => {
   const p = emptyProfile();
-  return { ...p, id, name: id, filters: { ...p.filters, areas: ['tlv'] }, habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, partner: 3, noise: 3 }, ...patch };
+  return { ...p, id, name: id, filters: { ...p.filters, areas: ['tlv'] }, habits: { cleanliness: 3, presence: 3, guests: 3, partner: 3, noise: 3 }, ...patch };
 };
 const me = person('me');
 
@@ -20,7 +20,7 @@ describe('step 3 preference scales', () => {
 
   it('keeps every level and the older filter fields in step', () => {
     for (const level of [1, 2, 3, 4] as const) {
-      for (const id of ['smoking', 'pets', 'kosher', 'hosting'] as const) expect(preferenceLevel(withPreference(me, id, level), id)).toBe(level);
+      for (const id of ['smoking', 'pets', 'kosher', 'shabbat'] as const) expect(preferenceLevel(withPreference(me, id, level), id)).toBe(level);
     }
     expect(withPreference(me, 'smoking', 2).filters.okWithSmoker).toBe(true);
     expect(withPreference(me, 'pets', 1).filters.okWithPet).toBe(false);
@@ -28,21 +28,22 @@ describe('step 3 preference scales', () => {
   });
 
   it('hides a clash with "not for me", in both directions', () => {
-    const host = person('host', { hostsPartners: true });
-    const no = withPreference(me, 'hosting', 1);
-    expect(passesDealBreakers(no, host).ok).toBe(false);
-    expect(passesDealBreakers(host, no).ok).toBe(false);
+    const keeper = person('keeper', { filters: { ...me.filters, keepsKosher: true } });
+    const no = withPreference(me, 'kosher', 1);
+    expect(passesDealBreakers(no, keeper).ok).toBe(false);
+    expect(passesDealBreakers(keeper, no).ok).toBe(false);
     const vegan = person('vegan', { lifestyle: ['vegan'] });
     expect(passesDealBreakers(withPreference(me, 'vegetarianKitchen', 1), vegan).ok).toBe(false);
     expect(passesDealBreakers(withPreference(me, 'veganKitchen', 1), person('veg', { lifestyle: ['vegetarian'] })).ok).toBe(true);
   });
 
   it('"prefer not" takes 5 points off each clash, for both people, without hiding anyone', () => {
-    const pool = [person('host', { hostsPartners: true }), person('other', { habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, partner: 3, noise: 4 } })];
-    const deck = buildDeckFrom(pool, withPreference(me, 'hosting', 2), {});
-    expect(deck.map((c) => [c.profile.id, c.score])).toEqual([['host', 95], ['other', 95]]);
-    const host = person('host', { hostsPartners: true, filters: { ...me.filters, hasPet: true } });
-    const picky = withPreference(withPreference(me, 'hosting', 2), 'pets', 2);
+    const keeps = { ...me.filters, keepsShabbat: true };
+    const pool = [person('host', { filters: keeps }), person('other', { habits: { cleanliness: 3, presence: 3, guests: 3, partner: 3, noise: 4 } })];
+    const deck = buildDeckFrom(pool, withPreference(me, 'shabbat', 2), {});
+    expect(deck.map((c) => [c.profile.id, c.score])).toEqual([['host', 95], ['other', 94]]);
+    const host = person('host', { filters: { ...keeps, hasPet: true } });
+    const picky = withPreference(withPreference(me, 'shabbat', 2), 'pets', 2);
     expect([matchPercent(picky, host), matchPercent(host, picky)]).toEqual([90, 90]);
   });
 
@@ -54,9 +55,9 @@ describe('step 3 preference scales', () => {
   });
 
   it('reaches other users through the database row', () => {
-    const p = withPreference(person('me', { hostsPartners: true, lifestyle: ['vegan'] }), 'hosting', 1);
+    const p = withPreference(person('me', { lifestyle: ['vegan'] }), 'kosher', 1);
     const back = fromRow({ ...toRow(p), id: 'x' });
-    expect([back.roommatePrefs, back.hostsPartners, back.lifestyle]).toEqual([{ hosting: 1 }, true, ['vegan']]);
-    expect(conditionState(back, 'hosting')).toBe('excluded');
+    expect([back.roommatePrefs, back.lifestyle]).toEqual([{ kosher: 1 }, ['vegan']]);
+    expect(conditionState(back, 'kosher')).toBe('excluded');
   });
 });

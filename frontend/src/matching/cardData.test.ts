@@ -27,7 +27,7 @@ function makeProfile(over: Partial<Profile> = {}): Profile {
       keepsShabbat: false,
       shabbatIsDealBreaker: false,
     },
-    habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3 },
+    habits: { cleanliness: 3, presence: 3, guests: 3, noise: 3 },
     personality: { socialBattery: 3, weekend: ['couch'], hobbies: ['gaming'], shows: [], music: [] },
     ...over,
   };
@@ -57,9 +57,9 @@ describe('cardConditions', () => {
 describe('cardTraits', () => {
   it('derives only clear leanings from the habit scales', () => {
     expect(cardTraits(makeProfile())).toEqual([]);
-    const p = makeProfile({ habits: { cleanliness: 3, sleep: 1, presence: 5, guests: 5, noise: 1 } });
+    const p = makeProfile({ habits: { cleanliness: 3, presence: 5, guests: 5, noise: 1 } });
     expect(cardTraits(p)).toEqual(['workFromHome']); // quiet / morning / hosts are living habits, not tags
-    expect(cardTraits(makeProfile({ habits: { cleanliness: 3, sleep: 5, presence: 3, guests: 3, noise: 3 } }))).toEqual([]);
+    expect(cardTraits(makeProfile({ habits: { cleanliness: 3, presence: 3, guests: 3, noise: 3 } }))).toEqual([]);
   });
 });
 
@@ -100,9 +100,9 @@ describe('buildInsights language', () => {
 
   it('keeps the gap threshold behaviour', () => {
     const a = makeProfile();
-    const b = makeProfile({ id: 'y', habits: { cleanliness: 5, sleep: 3, presence: 3, guests: 3, noise: 3 } });
+    const b = makeProfile({ id: 'y', habits: { cleanliness: 5, presence: 3, guests: 3, noise: 3 } });
     const gaps = buildInsights(a, b, 'en').gaps;
     expect(gaps).toHaveLength(1);
-    expect(gaps[0]).toMatchObject({ topic: 'Cleanliness and order', mine: 'Moderately important', theirs: 'Very important', size: 2 });
+    expect(gaps[0]).toMatchObject({ topic: 'Cleanliness and order', mine: 'It depends', theirs: 'No way', size: 2 });
   });
 });

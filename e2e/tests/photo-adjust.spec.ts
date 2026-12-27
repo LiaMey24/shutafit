@@ -18,6 +18,7 @@ test('a saved profile picture can be adjusted again, and stays a single picture'
   await page.getByLabel('שם פרטי (חובה)').fill('Adina');
   await page.getByLabel('גיל (חובה, 18–99)').fill('25');
   const next = page.getByRole('button', { name: 'המשך' });
+  await page.getByRole('button', { name: /גיימינג/ }).click(); // hobbies are on step 1
   await next.click();
   await page.getByRole('combobox', { name: 'חיפוש עיר או שכונה' }).fill('תל אביב');
   await page.keyboard.press('Enter');
@@ -25,7 +26,6 @@ test('a saved profile picture can be adjusted again, and stays a single picture'
   await next.click();
   const groups = page.getByRole('radiogroup');
   for (let i = 0; i < (await groups.count()); i++) await groups.nth(i).getByRole('radio').nth(2).click();
-  await page.getByRole('button', { name: /גיימינג/ }).click();
   await page.getByRole('button', { name: 'סיום והתחלת הגילוי' }).click();
   await expect(page).toHaveURL(/discover/);
 

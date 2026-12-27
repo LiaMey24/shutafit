@@ -14,7 +14,7 @@ import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import { WarningIcon } from '../components/icons';
 import { emptyProfile } from '../data/newProfile';
 import { PreferenceScales } from '../components/PreferenceScales';
-import { HABIT_QUESTIONS } from '../data/questions';
+import { HABIT_QUESTIONS, scaleValue } from '../data/questions';
 import { HabitFields, HousingFields, PracticeFields } from '../components/ProfileFields';
 import { HobbyFields } from '../components/Personality';
 
@@ -88,7 +88,7 @@ export default function Onboarding() {
     d.name.trim().length > 0 && isValidAge(d.age),
     d.filters.areas.length > 0,
     true,
-    HABIT_QUESTIONS.every((q) => (d.habits[q.key] ?? 0) > 0),
+    HABIT_QUESTIONS.every((q) => (scaleValue(d, q.key) ?? 0) > 0),
   ][step];
 
   async function finish() {
@@ -220,6 +220,10 @@ export default function Onboarding() {
               <p className="mt-2 text-xs text-slate-600">{t('languages.hint')}</p>
             </Section>
             <PracticeFields card value={d} update={setD} />
+            {/* Optional: finishing never requires hobbies; they can also be added later in My Profile. */}
+            <Section title={`${t('onboarding.step4.hobbies')} · ${t('onboarding.step4.optional')}`}>
+              <HobbyFields value={d} update={setD} />
+            </Section>
             <textarea className={`${input} min-h-24`} maxLength={200} aria-label={t('onboarding.fields.bioPlaceholder')} placeholder={t('onboarding.fields.bioPlaceholder')} value={d.bio} onChange={(e) => setD({ ...d, bio: e.target.value })} />
           </>
         )}
@@ -237,10 +241,6 @@ export default function Onboarding() {
         {step === 3 && (
           <>
             <HabitFields card value={d} update={setD} />
-            {/* Optional: finishing never requires hobbies; they can also be added later in My Profile. */}
-            <Section title={`${t('onboarding.step4.hobbies')} · ${t('onboarding.step4.optional')}`}>
-              <HobbyFields value={d} update={setD} />
-            </Section>
           </>
         )}
       </fieldset>

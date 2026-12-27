@@ -50,11 +50,11 @@ export function toRow(p: Profile): Row {
     keeps_shabbat: p.filters.keepsShabbat,
     shabbat_is_deal_breaker: p.filters.shabbatIsDealBreaker,
     cleanliness: p.habits.cleanliness,
-    sleep: p.habits.sleep,
     presence: p.habits.presence,
     guests: p.habits.guests,
     partner: p.habits.partner ?? null, // column added by 011_partner_habit.sql
     noise: p.habits.noise,
+    weekend_home: p.habits.weekendHome || null, // column added by 013_step4_scenarios.sql
     social_battery: p.personality.socialBattery > 0 ? p.personality.socialBattery : null,
     weekend: p.personality.weekend,
     hobbies: p.personality.hobbies,
@@ -64,7 +64,6 @@ export function toRow(p: Profile): Row {
     languages: normalizeLanguages(p.languages),
     // Columns added by backend/db/migrations/012_roommate_preferences.sql.
     roommate_prefs: p.roommatePrefs ?? {},
-    hosts_partners: p.hostsPartners ?? null,
     lifestyle: p.lifestyle ?? null,
   };
 }
@@ -80,7 +79,6 @@ export function fromRow(r: Row, id = 'me'): Profile {
     // Absent until the languages column exists in the database.
     languages: r.languages === undefined ? undefined : normalizeLanguages(r.languages),
     roommatePrefs: r.roommate_prefs && Object.keys(r.roommate_prefs).length ? (r.roommate_prefs as Profile['roommatePrefs']) : undefined,
-    hostsPartners: (r.hosts_partners as boolean | null) ?? undefined,
     lifestyle: (r.lifestyle as string[] | null) ?? undefined,
     filters: {
       maxBudget: r.max_budget as number,
@@ -99,11 +97,11 @@ export function fromRow(r: Row, id = 'me'): Profile {
     },
     habits: {
       cleanliness: r.cleanliness as number,
-      sleep: r.sleep as number,
       presence: r.presence as number,
       guests: r.guests as number,
       partner: (r.partner as number | null) ?? undefined,
       noise: r.noise as number,
+      weekendHome: (r.weekend_home as number | null) ?? undefined,
     },
     personality: {
       socialBattery: (r.social_battery as number | null) ?? 0,

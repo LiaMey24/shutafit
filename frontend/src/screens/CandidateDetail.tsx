@@ -6,7 +6,7 @@ import { HobbyTags, PersonalityView, hasPersonalityAnswers } from '../components
 import { ConditionSubsections, hasConditions, LifestyleTags, PracticeTags } from '../components/ConditionUI';
 import { Hero, InsightsView, ScoreRing, Section } from '../components/ui';
 import { areaLabel } from '../data/areas';
-import { HABIT_QUESTIONS } from '../data/questions';
+import { HABIT_QUESTIONS, scaleValue } from '../data/questions';
 import { useT, type MessageKey } from '../i18n';
 import { languageLabel, reasonLabels } from '../i18n/labels';
 import { matchPercent, passesDealBreakers } from '../matching/preferences';
@@ -98,7 +98,7 @@ export default function CandidateDetail() {
             <HabitScaleLegend otherName={other.name} />
             <div className="space-y-4">
               {HABIT_QUESTIONS.map((q) => (
-                <HabitScale key={q.key} habit={q.key} compare mine={me.habits[q.key]} theirs={other.habits[q.key]} />
+                <HabitScale key={q.key} habit={q.key} compare mine={scaleValue(me, q.key)} theirs={scaleValue(other, q.key)} />
               ))}
             </div>
             <p className="mt-3 text-xs text-slate-500">{t('habitScale.scoreNote')}</p>
