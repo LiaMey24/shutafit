@@ -8,7 +8,7 @@ export const PROFILE_COLUMNS = [
   'name', 'age', 'occupation', 'bio', 'photo', 'max_budget', 'areas', 'smokes', 'ok_with_smoker', 'has_pet',
   'ok_with_pet', 'pet_attitude', 'pet_types', 'pet_details', 'keeps_kosher', 'kosher_is_deal_breaker', 'keeps_shabbat', 'shabbat_is_deal_breaker',
   'cleanliness', 'sleep', 'presence', 'guests', 'noise', 'social_battery', 'weekend', 'hobbies', 'shows', 'music',
-  'languages',
+  'languages', 'gender', 'move_in',
 ] as const;
 
 /** Spoken languages are stored as lowercase ISO 639 codes ("he", "en", ...), at most 12. */
@@ -22,6 +22,19 @@ export function languageIds(value: unknown): string[] {
 export function validAge(value: unknown): number {
   if (!Number.isInteger(value) || (value as number) < 18 || (value as number) > 99) throw new BadRequest('invalid age');
   return value as number;
+}
+
+/** Gender is optional; null clears it. */
+export function validGender(value: unknown): 'f' | 'm' | null {
+  if (value !== null && value !== 'f' && value !== 'm') throw new BadRequest('invalid gender');
+  return value;
+}
+
+/** The desired move-in month, "YYYY-MM"; null means flexible. Past months are accepted (the frontend reads them as flexible). */
+const MONTH = /^[0-9]{4}-(0[1-9]|1[0-2])$/;
+export function validMoveIn(value: unknown): string | null {
+  if (value !== null && (typeof value !== 'string' || !MONTH.test(value))) throw new BadRequest('invalid move-in month');
+  return value as string | null;
 }
 
 /** A photo is stored in the profile itself. A web address would let its owner track everyone who sees the card. */
@@ -70,6 +83,8 @@ api.put('/profile', handle(async (q, user, req) => {
   if (body.age !== undefined) validAge(body.age);
   if (body.photo !== undefined) validPhoto(body.photo);
   if (body.languages !== undefined) body.languages = languageIds(body.languages);
+  if (body.gender !== undefined) validGender(body.gender);
+  if (body.move_in !== undefined) validMoveIn(body.move_in);
   const cols = PROFILE_COLUMNS.filter((c) => body[c] !== undefined);
   if (!cols.length) throw new BadRequest('empty profile');
   const names = ['id', 'owner_user_id', 'is_demo', ...cols];
@@ -79,6 +94,8 @@ api.put('/profile', handle(async (q, user, req) => {
      on conflict (id) do update set ${cols.map((c) => `${c} = excluded.${c}`).join(', ')}, updated_at = now()`,
     values,
   );
+  // `details`: this backend stores gender and move_in (an older one accepts the request and drops them).
+  return { ok: true, details: true };
 }));
 
 async function createMatch(q: Query, a: string, b: string) {

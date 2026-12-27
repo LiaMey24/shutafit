@@ -6,6 +6,15 @@ export function monthKey(offset: number, from = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 }
 
+/**
+ * The month a profile still means: a "YYYY-MM" from this month on. A month that has passed (or anything malformed)
+ * is undefined, which is "flexible". Applied when a profile is loaded and saved, so the form, the cards and other
+ * people agree.
+ */
+export function currentMoveIn(key: unknown, from = new Date()): string | undefined {
+  return typeof key === 'string' && /^[0-9]{4}-(0[1-9]|1[0-2])$/.test(key) && key >= monthKey(0, from) ? key : undefined;
+}
+
 /** Months from `from` to a "YYYY-MM" key; past months clamp to 0 ("ready now"). */
 export function monthsFromNow(key: string, from = new Date()): number {
   const [y, m] = key.split('-').map(Number);

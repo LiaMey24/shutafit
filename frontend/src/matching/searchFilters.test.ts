@@ -94,7 +94,7 @@ describe('move-in modes', () => {
     expect(setMoveInMode(month, 'flexible').moveIn).toEqual([MOVE_IN_RANGE.min, MOVE_IN_RANGE.max]);
   });
 
-  it('hides profiles without a move-in month once a window is chosen (existing behaviour)', () => {
-    expect(matchesSearch(makeProfile(), setMoveInMode(EMPTY_FILTERS, 'soon'))).toBe(false);
+  it('keeps flexible profiles (no move-in month) once a window is chosen', () => {
+    expect(matchesSearch(makeProfile(), setMoveInMode(EMPTY_FILTERS, 'soon'))).toBe(true);
   });
 });
