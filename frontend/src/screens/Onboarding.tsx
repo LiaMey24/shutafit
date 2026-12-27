@@ -230,10 +230,9 @@ export default function Onboarding() {
 
         {step === 2 && (
           <>
-            <Section title={t('preferences.title')}>
-              <p className="text-xs text-slate-600">{t('preferences.hint')}</p>
+            <div className="rounded-2xl bg-white p-4 shadow-sm">
               <PreferenceScales value={d} update={setD} />
-            </Section>
+            </div>
           </>
         )}
 

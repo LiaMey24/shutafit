@@ -4,7 +4,7 @@ import { buildDeckFrom } from '../store/deck';
 import { fromRow, toRow } from '../store/cloud';
 import type { Profile } from '../types';
 import { conditionState } from './conditions';
-import { isMandatory, passesDealBreakers, preferenceLevel, withMandatory, withPreference } from './preferences';
+import { isMandatory, matchPercent, passesDealBreakers, preferenceLevel, withMandatory, withPreference } from './preferences';
 
 const person = (id: string, patch: Partial<Profile> = {}): Profile => {
   const p = emptyProfile();
@@ -37,10 +37,13 @@ describe('step 3 preference scales', () => {
     expect(passesDealBreakers(withPreference(me, 'veganKitchen', 1), person('veg', { lifestyle: ['vegetarian'] })).ok).toBe(true);
   });
 
-  it('"prefer not" moves a profile down the deck without hiding it or changing its score', () => {
+  it('"prefer not" takes 5 points off each clash, for both people, without hiding anyone', () => {
     const pool = [person('host', { hostsPartners: true }), person('other', { habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, partner: 3, noise: 4 } })];
     const deck = buildDeckFrom(pool, withPreference(me, 'hosting', 2), {});
-    expect(deck.map((c) => [c.profile.id, c.score])).toEqual([['other', 95], ['host', 100]]);
+    expect(deck.map((c) => [c.profile.id, c.score])).toEqual([['host', 95], ['other', 95]]);
+    const host = person('host', { hostsPartners: true, filters: { ...me.filters, hasPet: true } });
+    const picky = withPreference(withPreference(me, 'hosting', 2), 'pets', 2);
+    expect([matchPercent(picky, host), matchPercent(host, picky)]).toEqual([90, 90]);
   });
 
   it('can require kosher, and drops the requirement when the answer changes', () => {

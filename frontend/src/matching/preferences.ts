@@ -1,15 +1,16 @@
 import type { PreferenceLevel, PreferenceId, Profile } from '../types';
 import { conditionState, withConditionState, type ConditionId } from './conditions';
 import { passesHardFilters, type FilterResult } from './hardFilters';
+import { livingScore } from './score';
 
 /**
  * Step 3 of the questionnaire: how I feel about each of these in a shared flat, on four levels.
- * 1 not for me (never matched) · 2 prefer not (ranked lower) · 3 neutral · 4 suits me.
+ * 1 not for me (never matched) · 2 prefer not (lowers the percentage) · 3 neutral · 4 suits me.
  */
 export const PREFERENCE_IDS = ['smoking', 'pets', 'shabbat', 'kosher', 'hosting', 'vegetarianKitchen', 'veganKitchen'] as const;
 export const PREFERENCE_LEVELS: readonly PreferenceLevel[] = [1, 2, 3, 4];
-/** How far down the deck each "prefer not" clash moves a profile. The displayed score does not change. */
-export const PREFER_NOT_RANK_PENALTY = 10;
+/** Points each "prefer not" clash takes off the match percentage. */
+export const PREFER_NOT_PENALTY = 5;
 
 const isCondition = (id: PreferenceId): id is ConditionId => id !== 'vegetarianKitchen' && id !== 'veganKitchen';
 
@@ -84,4 +85,9 @@ export function preferNotCount(a: Profile, b: Profile): number {
     (n, id) => n + Number(preferenceLevel(a, id) === 2 && does(b, id)) + Number(preferenceLevel(b, id) === 2 && does(a, id)),
     0,
   );
+}
+
+/** The percentage shown everywhere: living-habit similarity, less the "prefer not" clashes. The same for both people. */
+export function matchPercent(a: Profile, b: Profile): number {
+  return Math.max(0, livingScore(a, b) - PREFER_NOT_PENALTY * preferNotCount(a, b));
 }

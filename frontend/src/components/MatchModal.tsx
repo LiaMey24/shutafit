@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useDialog } from '../a11y/useDialog';
 import { useT } from '../i18n';
 import { buildInsights } from '../matching/insights';
-import { livingScore } from '../matching/score';
+import { matchPercent } from '../matching/preferences';
 import type { Profile } from '../types';
 import { Avatar } from './ui';
 import { CheckIcon, LikeIcon, SendIcon, SparklesIcon } from './icons';
@@ -34,7 +34,7 @@ export default function MatchModal({ me, other, onClose }: { me: Profile; other:
   const titleId = useId();
   const descId = useId();
   useDialog(ref, onClose);
-  const score = useMemo(() => livingScore(me, other), [me, other]);
+  const score = useMemo(() => matchPercent(me, other), [me, other]);
   const shared = useMemo(() => buildInsights(me, other, lang).shared.slice(0, 2), [me, other, lang]);
   return (
     <motion.div
