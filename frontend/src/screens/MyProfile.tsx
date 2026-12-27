@@ -334,7 +334,7 @@ export default function MyProfile() {
             <button
               type="button"
               onClick={() => {
-                void signOut().then(() => navigate('/login'));
+                void signOut().then(() => navigate('/welcome'));
               }}
               className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800"
             >
@@ -346,6 +346,12 @@ export default function MyProfile() {
           <ProfileSection title={t('profile.demoSection')}>
             <p className="mb-3 text-xs text-slate-600">{t('profile.demoNote')}</p>
             <div className="flex flex-col gap-2">
+              {/* No account offline: logging out leaves for the landing page and keeps the demo data on this device. */}
+              <button type="button" onClick={() => navigate('/welcome')} className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold text-slate-800">
+                <LogOutIcon size={18} />
+                {t('profile.signOut')}
+              </button>
+              <p className="-mt-1 mb-1 text-xs text-slate-600">{t('profile.demoLogoutNote')}</p>
               <button type="button" onClick={() => setConfirming('restore')} className="min-h-[44px] rounded-xl border border-brand-200 bg-brand-50 px-3 text-sm font-bold text-brand-700">
                 {t('profile.restoreDemo')}
               </button>
