@@ -619,7 +619,7 @@ export const en: Messages = {
       s3Hint: 'You can continue without choosing any conditions.',
       s4Title: 'Life at home',
       s4Sub: 'Everyday scenarios. There is no right answer, only an honest one.',
-      s4Hint: 'To finish, answer the five living-habit questions. Hobbies and personality are optional and can be added later in My Profile.',
+      s4Hint: 'To finish, answer the five living-habit questions. Hobbies are optional and can also be added later in My Profile.',
     },
     fields: {
       firstName: 'First name (required)',
@@ -653,7 +653,8 @@ export const en: Messages = {
     step4: {
       weekend: 'What does a typical weekend look like?',
       hobbies: 'What are your hobbies?',
-      hobbiesHint: 'You can choose up to 5',
+      optional: 'Optional',
+    hobbiesHint: 'You can choose up to 5',
       shows: 'What do you watch on TV?',
       music: "What's playing in the background?",
     },
