@@ -1,5 +1,7 @@
-import { Router, type Request, type Response } from 'express';
-import { asUser, type Query, type User } from './db.js';
+import { Router } from 'express';
+import type { Query, User } from './db.js';
+import { groups } from './groups.js';
+import { BadRequest, handle, text } from './http.js';
 
 /** Profile columns a user may write. id / owner / is_demo always come from the token. */
 export const PROFILE_COLUMNS = [
@@ -8,29 +10,8 @@ export const PROFILE_COLUMNS = [
   'cleanliness', 'sleep', 'presence', 'guests', 'noise', 'social_battery', 'weekend', 'hobbies', 'shows', 'music',
 ] as const;
 
-export class BadRequest extends Error {}
-
-export function text(value: unknown, max: number): string {
-  if (typeof value !== 'string' || !value || value.length > max) throw new BadRequest('invalid text');
-  return value;
-}
-
 export const api = Router();
-
-/** Wraps a handler: runs it as the signed-in user and sends its return value as JSON. */
-const handle = (fn: (q: Query, user: User, req: Request) => Promise<unknown>) => async (req: Request, res: Response) => {
-  const user = res.locals.user as User;
-  try {
-    res.json((await asUser(user, (q) => fn(q, user, req))) ?? { ok: true });
-  } catch (e) {
-    const code = (e as { code?: string }).code ?? '';
-    // 42501: blocked by RLS. Classes 22 and 23: bad data or a broken constraint.
-    if (code === '42501') return void res.status(403).json({ error: 'forbidden' });
-    if (e instanceof BadRequest || /^2[23]/.test(code)) return void res.status(400).json({ error: 'bad request' });
-    console.error('[api]', req.method, req.path, e);
-    res.status(500).json({ error: 'server error' });
-  }
-};
+api.use('/groups', groups);
 
 /** Identification row: created on first login, last_login_at refreshed on each login. */
 api.put('/me', handle(async (q, user, req) => {
