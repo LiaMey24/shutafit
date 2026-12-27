@@ -622,7 +622,7 @@ export const en: Messages = {
     steps: {
       s1Title: 'Nice to meet you',
       s1Sub: 'Your profile shows the person, not the apartment.',
-      s1Hint: 'To continue, enter your first name and age ({min}–{max}).',
+      s1Hint: 'To continue, enter your first name and age ({min}+).',
       s2Title: 'What are you looking for?',
       s2Sub: "Anything that doesn't fit here won't be shown to you at all.",
       s2Hint: 'To continue, choose at least one area.',
@@ -634,8 +634,8 @@ export const en: Messages = {
       s4Hint: 'Answer every scenario to finish.',
     },
     fields: {
-      firstName: 'First name (required)',
-      age: 'Age (required, {min}–{max})',
+      firstName: 'First name',
+      age: 'Age ({min}+)',
       ageError: 'Shutafit is for ages {min} to {max}. Enter your age as a whole number.',
       gender: 'Gender',
       woman: 'Woman',
@@ -644,7 +644,7 @@ export const en: Messages = {
       moveInAny: 'Flexible',
       occupation: 'Occupation',
       occupationPlaceholder: 'e.g. Design student',
-      bioPlaceholder: 'Would you like to add something about yourself?',
+      bioPlaceholder: 'A few words about yourself',
     },
     step2: {
       budgetAndAreas: 'Budget and area',

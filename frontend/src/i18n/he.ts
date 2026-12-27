@@ -624,7 +624,7 @@ export const he = {
     steps: {
       s1Title: 'נעים להכיר',
       s1Sub: 'הפרופיל שלך מציג את האדם, לא את הדירה.',
-      s1Hint: 'כדי להמשיך יש למלא שם פרטי וגיל ({min}–{max}).',
+      s1Hint: 'כדי להמשיך יש למלא שם פרטי וגיל ({min}+).',
       s2Title: 'מה מחפשים?',
       s2Sub: 'מה שלא מתאים כאן, לא יוצג לך בכלל.',
       s2Hint: 'כדי להמשיך יש לבחור לפחות אזור אחד.',
@@ -636,8 +636,8 @@ export const he = {
       s4Hint: 'כדי לסיים יש לענות על כל התרחישים.',
     },
     fields: {
-      firstName: 'שם פרטי (חובה)',
-      age: 'גיל (חובה, {min}–{max})',
+      firstName: 'שם פרטי',
+      age: 'גיל ({min}+)',
       ageError: 'השימוש ב-Shutafit הוא מגיל {min} עד {max}. יש להזין גיל במספר שלם.',
       gender: 'מגדר',
       woman: 'אישה',
@@ -646,7 +646,7 @@ export const he = {
       moveInAny: 'גמיש',
       occupation: 'עיסוק',
       occupationPlaceholder: 'למשל: סטודנט/ית לעיצוב',
-      bioPlaceholder: 'רוצה להוסיף משהו על עצמך?',
+      bioPlaceholder: 'כמה מילים על עצמך',
     },
     step2: {
       budgetAndAreas: 'תקציב ואזור',
