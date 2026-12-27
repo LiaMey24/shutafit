@@ -33,6 +33,8 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
   const [facing, setFacing] = useState<Facing>('user');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  /** Asks inside the dialog before removing: native confirm() is blocked in some browsers and silently answers "cancel". */
+  const [askRemove, setAskRemove] = useState(false);
   /** Number of the latest load; an older one, or one that ends after closing, is thrown away. */
   const job = useRef(0);
   const shown = useRef({ step, source });
@@ -58,6 +60,7 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
   }, [error]);
 
   function go(next: Step) {
+    setAskRemove(false);
     job.current++;
     setLoading(false);
     setError('');
@@ -146,16 +149,22 @@ function PhotoDialog({ photo, onSave, onClose }: { photo?: string; onSave: OnSav
             {step === 'view' && photo && (
               <>
                 <img src={photo} alt={t('photo.view')} className="mx-auto aspect-square rounded-3xl object-cover" style={{ width: 'min(100%, 60vh)' }} />
-                <PrimaryButton type="button" className="w-full" onClick={() => go('choose')}>{t('photo.replace')}</PrimaryButton>
-                <button
-                  type="button"
-                  className={secondary}
-                  onClick={() => {
-                    if (confirm(t('photo.removeConfirm'))) save(undefined, t('photo.removed'));
-                  }}
-                >
-                  {t('photo.remove')}
-                </button>
+                {askRemove ? (
+                  <div role="group" aria-label={t('photo.removeConfirm')} className="space-y-3 rounded-2xl border border-slate-200 p-4 text-center">
+                    <p className="font-bold">{t('photo.removeConfirm')}</p>
+                    <div className="flex gap-2">
+                      <button type="button" className={`${secondary} flex-1`} onClick={() => setAskRemove(false)}>{t('photo.keep')}</button>
+                      <button type="button" className="min-h-[44px] flex-1 rounded-2xl bg-coral-700 px-5 py-3 font-medium text-white" onClick={() => save(undefined, t('photo.removed'))}>{t('photo.removeYes')}</button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <PrimaryButton type="button" className="w-full" onClick={() => go('choose')}>{t('photo.replace')}</PrimaryButton>
+                    <button type="button" className={secondary} onClick={() => setAskRemove(true)}>
+                      {t('photo.remove')}
+                    </button>
+                  </>
+                )}
               </>
             )}
 

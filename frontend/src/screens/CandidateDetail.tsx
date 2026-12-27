@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import MatchModal from '../components/MatchModal';
 import HabitScale, { HabitScaleLegend } from '../components/HabitScale';
-import { PersonalityView } from '../components/Personality';
+import { HobbyTags, PersonalityView, hasPersonalityAnswers } from '../components/Personality';
 import { ConditionSubsections, hasConditions, LifestyleTags, PracticeTags } from '../components/ConditionUI';
 import { Hero, InsightsView, ScoreRing, Section } from '../components/ui';
 import { areaLabel } from '../data/areas';
@@ -13,7 +13,7 @@ import { passesHardFilters } from '../matching/hardFilters';
 import { cardConditions, cardLifestyle, categoryScores, type CategoryKey } from '../matching/cardData';
 import { monthLabel } from '../data/moveIn';
 import { buildInsights } from '../matching/insights';
-import { matchScore } from '../matching/score';
+import { SHOW_PERSONALITY_SCORE, livingScore, personalityCompat } from '../matching/score';
 import { getProfile, useApp } from '../store/useApp';
 import type { SwipeDir } from '../types';
 import { ArrowIcon, CalendarIcon, CloseIcon, LikeIcon, MapPinIcon, MessageIcon, WalletIcon } from '../components/icons';
@@ -48,7 +48,10 @@ export default function CandidateDetail() {
   const other = getProfile(id);
   if (!other) return <Navigate to="/discover" replace />;
 
-  const score = matchScore(me, other);
+  // The one score on this screen is LIVING compatibility (the five living habits). The separate personality percentage stays hidden
+  // (SHOW_PERSONALITY_SCORE) until the team agrees on the minimum number of comparable answers.
+  const living = livingScore(me, other);
+  const personalityMatch = SHOW_PERSONALITY_SCORE ? personalityCompat(me.personality, other.personality) : null;
   const insights = buildInsights(me, other, lang);
   const categories = categoryScores(me, other);
   const conditions = cardConditions(other);
@@ -69,7 +72,7 @@ export default function CandidateDetail() {
           <ArrowIcon width={16} height={16} className="me-1 inline-block ltr:rotate-180" />{t('detail.back')}
         </button>
         <div className="absolute top-16 end-4 rounded-full bg-white p-1 shadow-lg">
-          <ScoreRing score={score.total} size={76} />
+          <ScoreRing score={living} size={76} />
         </div>
       </div>
 
@@ -78,12 +81,14 @@ export default function CandidateDetail() {
           <h1 className="text-2xl font-extrabold"><bdi>{other.name}</bdi>, {other.age}</h1>
           <div className="text-slate-600"><bdi>{other.occupation}</bdi></div>
           <p className="mt-2 text-sm text-slate-700"><bdi>{other.bio}</bdi></p>
+          {/* Hobbies the person chose, as plain tags under the bio (full profile only, not on cards). */}
+          <div className="mt-3 empty:hidden"><HobbyTags profile={other} /></div>
         </div>
 
         <Section title={t('detail.breakdown')}>
           <div className="mb-3 space-y-3 border-b border-slate-100 pb-3">
-            <Bar label={t('detail.habitsShare')} value={score.habits} />
-            <Bar label={t('detail.personalityShare')} value={score.personality} />
+            <Bar label={t('detail.habitsShare')} value={living} />
+            {personalityMatch?.percent != null && <Bar label={t('detail.personalityShare')} value={personalityMatch.percent} />}
           </div>
           <div className="space-y-3">
             {categories.map((c) => <Bar key={c.key} label={t(CAT_LABEL[c.key])} value={c.percent} />)}
@@ -142,9 +147,11 @@ export default function CandidateDetail() {
           </div>
         </Section>
 
-        <Section title={t('vibe.title')}>
-          <PersonalityView profile={other} />
-        </Section>
+        {hasPersonalityAnswers(other) && (
+          <Section title={t('vibe.title')}>
+            <PersonalityView profile={other} />
+          </Section>
+        )}
       </div>
 
       <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[430px] gap-3 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent dark:from-[#12141f] dark:via-[#12141f] px-4 pt-6 pb-4">

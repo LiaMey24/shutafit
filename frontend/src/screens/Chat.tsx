@@ -8,7 +8,7 @@ import { Avatar } from '../components/ui';
 import { useT } from '../i18n';
 import { buildInsights } from '../matching/insights';
 import { chatDayLabel, outgoingText, withDaySeparators } from '../matching/chatList';
-import { matchScore } from '../matching/score';
+import { livingScore } from '../matching/score';
 import { getProfile, isRealUser, randomReply, useApp } from '../store/useApp';
 import { CHAT_POLL_MS, refreshChat } from '../store/sync';
 import type { Message } from '../types';
@@ -112,7 +112,7 @@ export default function Chat() {
           <Avatar photo={other.photo} id={other.id} className="h-10 w-10" />
           <div className="min-w-0">
             <h1 className="truncate font-bold"><bdi>{other.name}</bdi></h1>
-            <div className="text-xs text-slate-600">{t('chat.profileLink', { n: matchScore(me, other).total })}</div>
+            <div className="text-xs text-slate-600">{t('chat.profileLink', { n: livingScore(me, other) })}</div>
           </div>
         </Link>
         <OptionsMenu

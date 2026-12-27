@@ -14,6 +14,9 @@ export interface Group {
   id: string;
   name: string;
   members: GroupMember[];
+  createdAt: number;
+  /** Latest message (the Chats list sorts and previews with it); undefined while the group has none. */
+  last?: { ts: number; text: string; senderId: string };
 }
 
 export interface GroupMessage {
@@ -46,6 +49,8 @@ export async function refreshGroups() {
       groups: data.groups.map((g) => ({
         id: g.id,
         name: g.name,
+        createdAt: new Date(g.created_at).getTime(),
+        last: g.last_at ? { ts: new Date(g.last_at).getTime(), text: g.last_body, senderId: g.last_sender } : undefined,
         members: data.members
           .filter((m) => m.group_id === g.id)
           .map((m) => ({ profileId: m.profile_id, status: m.status as GroupMember['status'], invitedBy: m.invited_by })),

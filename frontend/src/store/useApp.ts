@@ -7,7 +7,7 @@ import { normalizeLanguages } from '../data/languages';
 import { demoProfile } from '../data/demoProfile';
 import { cloudConfigured } from '../lib/neon';
 import { translate, type Lang, type MessageKey } from '../i18n';
-import { matchScore } from '../matching/score';
+import { livingScore } from '../matching/score';
 import { cloudUser, pushMatch, pushMessage, pushProfileChecked, pushSwipe, type CloudState } from './cloud';
 import { buildDeckFrom, isMutualLike, mergeMatches, mergeMessages, mergePool, missingMatches, type Candidate } from './deck';
 import { lastWriteOk, safeStorage } from './safeStorage';
@@ -31,6 +31,9 @@ interface AppState {
   seenMatches: string[];
   messages: Record<string, Message[]>;
   swipeDay: { date: string; count: number };
+  /** The "add hobbies and personality" prompt after sign-up was dismissed (device-local). */
+  personalityPromptDismissed: boolean;
+  dismissPersonalityPrompt: () => void;
   premium: boolean;
   /** Other real users' profiles (from the database). */
   others: Profile[];
@@ -82,7 +85,7 @@ interface AppState {
 
 /** Demo users like back more often when the match score is high. */
 function demoLikesBack(me: Profile, other: Profile): boolean {
-  const score = matchScore(me, other).total;
+  const score = livingScore(me, other);
   const chance = Math.min(0.9, Math.max(0.15, (score - 40) / 50));
   return Math.random() < chance;
 }
@@ -128,6 +131,8 @@ export const useApp = create<AppState>()(
       seenMatches: [],
       messages: {},
       swipeDay: { date: today(), count: 0 },
+      personalityPromptDismissed: false,
+      dismissPersonalityPrompt: () => set({ personalityPromptDismissed: true }),
       premium: false,
       others: [],
       likedMe: [],
