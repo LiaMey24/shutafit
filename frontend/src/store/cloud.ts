@@ -101,7 +101,7 @@ export function toRow(p: Profile): Row {
     music: p.personality.music,
     // Column added by backend/db/migrations/008_profile_languages.sql.
     languages: normalizeLanguages(p.languages),
-    // Columns added by 010_profile_gender_move_in.sql. An explicit null clears; a malformed value would be refused.
+    // Columns added by 011_profile_gender_move_in.sql. An explicit null clears; a malformed value would be refused.
     gender: toGender(p.gender) ?? null,
     move_in: currentMoveIn(p.moveIn) ?? null,
   };

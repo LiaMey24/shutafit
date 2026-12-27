@@ -1,4 +1,4 @@
--- 010_profile_gender_move_in.sql
+-- 011_profile_gender_move_in.sql
 -- Gender and desired move-in month, so they survive a sign-out and other users can see and filter by them.
 --
 -- Both are optional. NULL gender means "did not say"; NULL move_in means "flexible". A month is stored as

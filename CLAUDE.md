@@ -116,7 +116,7 @@ Ages are whole numbers from 18 to 99. `src/data/age.ts` (`MIN_AGE`, `MAX_AGE`, `
 
 ## Gender and move-in month
 
-- Columns `profiles.gender` ('f' / 'm') and `profiles.move_in` ('YYYY-MM') come from `010_profile_gender_move_in.sql`, both nullable (no month = Flexible). The API accepts null or a valid value (`validGender`, `validMoveIn`), and `toRow` always sends both, so clearing works. The migration must run before the new backend.
+- Columns `profiles.gender` ('f' / 'm') and `profiles.move_in` ('YYYY-MM') come from `011_profile_gender_move_in.sql`, both nullable (no month = Flexible). The API accepts null or a valid value (`validGender`, `validMoveIn`), and `toRow` always sends both, so clearing works. The migration must run before the new backend.
 - A month that has passed counts as Flexible: `currentMoveIn` (`src/data/moveIn.ts`) is applied when a profile is loaded (database and localStorage) and saved. The database keeps the old value until the next save, and has no rule tying it to today.
 - Login sync (`hydrate`, flag `detailsAware`): while the columns are absent the local values are kept. The first time a device sees them, the database value wins, else the local one is kept and uploaded through the outbox. After that the database wins, including empty.
 - My Profile shows the move-in month but has no gender line; gender is seen and changed in "edit profile". Demo profiles take both from `seedProfiles.ts`; their database rows are empty.

@@ -9,7 +9,7 @@ const nextMonth = (page: Page) =>
   });
 
 // Answers given in the real screens must come back from the database after the local cache is gone.
-test('questionnaire answers survive a login on another device', async ({ page, browser }) => {
+test('questionnaire answers survive a login on another device', async ({ page, browser, request }) => {
   const login = () => page.evaluate(() => localStorage.setItem('e2e-user', JSON.stringify({ id: 'u-pet', email: 'pet@example.test', name: 'pet' })));
   await page.goto('/#/login');
   await login();
@@ -60,24 +60,20 @@ test('questionnaire answers survive a login on another device', async ({ page, b
   await page.goto('/#/onboarding');
   await expect(page.getByRole('button', { name: 'אישה' })).toHaveAttribute('aria-pressed', 'true');
 
-  // Another user sees the move-in month.
+  // Another user sees the move-in month. Their profile is made through the API: putting one on the device would race
+  // the login sync, which saves its own state over it.
+  const token = await request.post('http://127.0.0.1:3199/token', { data: { id: 'u-viewer', email: 'viewer@example.test' } });
+  const headers = { Authorization: `Bearer ${(await token.json()).token}` };
+  const call = (path: string, data: unknown) => request.put(`http://127.0.0.1:3198/api${path}`, { headers, data });
+  await call('/me', { name: 'viewer' });
+  const viewer = { name: 'Viewer', age: 25, occupation: '', bio: '', max_budget: 3000, areas: ['tlv'], cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3, social_battery: 3, weekend: ['trips'], hobbies: ['gaming'] };
+  expect((await call('/profile', viewer)).status()).toBe(200);
   const other = await (await browser.newContext()).newPage();
   await other.goto('/#/login');
   await other.evaluate(() => localStorage.setItem('e2e-user', JSON.stringify({ id: 'u-viewer', email: 'viewer@example.test', name: 'viewer' })));
-  await other.goto('/#/onboarding');
-  await other.reload();
-  await expect(other.getByLabel('שם פרטי (חובה)')).toBeVisible();
-  // A profile is needed to open other profiles; put one on the device.
-  await other.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem('shutafit-v1')!);
-    const filters = { maxBudget: 3000, areas: ['tlv'], smokes: false, okWithSmoker: false, hasPet: false, okWithPet: true, keepsKosher: false, kosherIsDealBreaker: false, keepsShabbat: false, shabbatIsDealBreaker: false };
-    saved.state.me = { id: 'me', name: 'Viewer', age: 25, occupation: '', bio: '', filters, habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3 }, personality: { socialBattery: 3, weekend: ['trips'], hobbies: ['gaming'], shows: [], music: [] } };
-    localStorage.setItem('shutafit-v1', JSON.stringify(saved));
-  });
-  const social = other.waitForResponse((r) => r.url().endsWith('/api/social'));
+  // Load the page from scratch: a reload here can race the redirect to /login.
+  await other.goto('about:blank');
   await other.goto('/#/profile/u-pet');
-  await other.reload();
-  await social;
   await expect(other.getByText(month.he)).toBeVisible();
 
   await page.goto('/#/me');
