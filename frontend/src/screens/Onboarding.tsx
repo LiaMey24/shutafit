@@ -1,9 +1,9 @@
 import { monthKey, monthLabel } from '../data/moveIn';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HABIT_QUESTIONS, HOBBIES, MUSIC, PET_ATTITUDES, PET_TYPES, SHOWS, SOCIAL_QUESTION, WEEKENDS } from '../data/questions';
+import { HABIT_QUESTIONS, HOBBIES, MUSIC, PET_ATTITUDES, PET_TYPES, SHOWS, SOCIAL_QUESTION, WEEKENDS, pickShows } from '../data/questions';
 import { useApp } from '../store/useApp';
-import type { Profile } from '../types';
+import type { Profile, Weekend } from '../types';
 import AreaPicker from '../components/AreaPicker';
 import PhotoPicker from '../photo/PhotoPicker';
 import { ChipSelect, PillRadio, PrimaryButton, ScalePicker, Section, YesNo } from '../components/ui';
@@ -12,7 +12,7 @@ const STEPS = [
   { title: 'נעים להכיר', sub: 'הפרופיל שלך מציג את האדם, לא את הדירה.', hint: 'כדי להמשיך יש למלא שם פרטי וגיל (16–99).' },
   { title: 'תנאי סף', sub: 'נראה לך רק התאמות שעומדות בתנאים אלה.', hint: 'כדי להמשיך יש לבחור לפחות אזור אחד.' },
   { title: 'הרגלי מגורים', sub: 'תרחישים מהיומיום. אין תשובה נכונה, רק כנה.', hint: 'כדי להמשיך יש לענות על כל השאלות.' },
-  { title: 'אישיות ו-Vibe', sub: 'על מה נדבר בסלון?', hint: 'כדי לסיים יש לענות על שאלת האנרגיה החברתית, לבחור סגנון סופ״ש ולפחות תחביב אחד.' },
+  { title: 'עוד קצת עליך, כדי שנמצא התאמה בול', sub: '', hint: 'כדי לסיים יש לבחור לפחות תשובה אחת על סופ״ש ולפחות תחביב אחד.' },
 ];
 
 function emptyProfile(): Profile {
@@ -35,7 +35,7 @@ function emptyProfile(): Profile {
       shabbatIsDealBreaker: false,
     },
     habits: { cleanliness: 0, sleep: 0, presence: 0, guests: 0, noise: 0 },
-    personality: { socialBattery: 0, weekend: '' as Profile['personality']['weekend'], hobbies: [], shows: [], music: [] },
+    personality: { socialBattery: 0, weekend: [], hobbies: [], shows: [], music: [] },
   };
 }
 
@@ -67,8 +67,8 @@ export default function Onboarding() {
   const valid = [
     d.name.trim().length > 0 && d.age >= 16 && d.age <= 99,
     d.filters.areas.length > 0,
-    Object.values(d.habits).every((v) => v > 0),
-    d.personality.socialBattery > 0 && !!d.personality.weekend && d.personality.hobbies.length > 0,
+    Object.values(d.habits).every((v) => v > 0) && d.personality.socialBattery > 0,
+    d.personality.weekend.length > 0 && d.personality.hobbies.length > 0,
   ][step];
 
   function next() {
@@ -116,7 +116,7 @@ export default function Onboarding() {
         <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-2xl font-extrabold">
           {STEPS[step].title}
         </h1>
-        <p className="text-sm text-slate-600">{STEPS[step].sub}</p>
+        {STEPS[step].sub && <p className="text-sm text-slate-600">{STEPS[step].sub}</p>}
       </header>
 
       <div className="flex-1 space-y-4 px-5 pb-6">
@@ -224,26 +224,30 @@ export default function Onboarding() {
           </>
         )}
 
-        {step === 2 &&
-          HABIT_QUESTIONS.map((q) => (
-            <Section key={q.key} title={q.topic}>
-              <ScalePicker question={q.question} options={q.options} value={d.habits[q.key]} onChange={(v) => setH({ [q.key]: v })} />
-            </Section>
-          ))}
-
-        {step === 3 && (
+        {step === 2 && (
           <>
+            {HABIT_QUESTIONS.map((q) => (
+              <Section key={q.key} title={q.topic}>
+                <ScalePicker question={q.question} options={q.options} value={d.habits[q.key]} onChange={(v) => setH({ [q.key]: v })} />
+              </Section>
+            ))}
             <Section title={SOCIAL_QUESTION.topic}>
               <ScalePicker question={SOCIAL_QUESTION.question} options={SOCIAL_QUESTION.options} value={d.personality.socialBattery} onChange={(socialBattery) => setP({ socialBattery })} />
             </Section>
+          </>
+        )}
+
+        {step === 3 && (
+          <>
             <Section title="איך נראה סופ״ש טיפוסי?">
-              <ChipSelect single label="איך נראה סופ״ש טיפוסי?" options={WEEKENDS} value={[d.personality.weekend]} onChange={(v) => setP({ weekend: (v[v.length - 1] ?? d.personality.weekend) as Profile['personality']['weekend'] })} />
+              <ChipSelect label="איך נראה סופ״ש טיפוסי?" options={WEEKENDS} value={d.personality.weekend} onChange={(weekend) => setP({ weekend: weekend as Weekend[] })} />
             </Section>
-            <Section title="תחביבים ופנאי (עד 5)">
-              <ChipSelect label="תחביבים ופנאי (עד 5)" options={HOBBIES} value={d.personality.hobbies} max={5} onChange={(hobbies) => setP({ hobbies })} />
+            <Section title="מה התחביבים שלך?">
+              <p className="mb-2 text-xs text-slate-600">אפשר לבחור עד 5</p>
+              <ChipSelect label="מה התחביבים שלך? אפשר לבחור עד 5" options={HOBBIES} value={d.personality.hobbies} max={5} onChange={(hobbies) => setP({ hobbies })} />
             </Section>
-            <Section title="סדרות וסרטים">
-              <ChipSelect label="סדרות וסרטים" options={SHOWS} value={d.personality.shows} onChange={(shows) => setP({ shows })} />
+            <Section title="מה רואים בטלוויזיה?">
+              <ChipSelect label="מה רואים בטלוויזיה?" options={SHOWS} value={d.personality.shows} onChange={(shows) => setP({ shows: pickShows(d.personality.shows, shows) })} />
             </Section>
             <Section title="מה מתנגן ברקע?">
               <ChipSelect label="מה מתנגן ברקע?" options={MUSIC} value={d.personality.music} onChange={(music) => setP({ music })} />

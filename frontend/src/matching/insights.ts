@@ -1,4 +1,4 @@
-import { HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS, labelOf } from '../data/questions';
+import { HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, labelOf, weekendLabels } from '../data/questions';
 import type { Profile } from '../types';
 
 /** A habit gap of this many scale points or more is shown as a friction point. */
@@ -39,15 +39,14 @@ export function buildInsights(me: Profile, other: Profile): Insights {
   if (hobbies.length) shared.push(`תחביבים: ${hobbies.map((h) => labelOf(HOBBIES, h)).join(', ')}`);
 
   const shows = common(me.personality.shows, other.personality.shows);
-  if (shows.length) shared.push(`בינג׳ משותף: ${shows.map((s) => labelOf(SHOWS, s)).join(', ')}`);
+  if (shows.includes('none')) shared.push('שניכם לא רואים טלוויזיה');
+  else if (shows.length && !shows.includes('any')) shared.push(`בינג׳ משותף: ${shows.map((s) => labelOf(SHOWS, s)).join(', ')}`);
 
   const music = common(me.personality.music, other.personality.music);
   if (music.length) shared.push(`מוזיקה: ${music.map((m) => labelOf(MUSIC, m)).join(', ')}`);
 
-  if (me.personality.weekend === other.personality.weekend) {
-    const w = WEEKENDS.find((x) => x.id === me.personality.weekend)!;
-    shared.push(`סופ״ש: ${w.label}`);
-  }
+  const weekend = me.personality.weekend.filter((w) => other.personality.weekend.includes(w));
+  if (weekend.length) shared.push(`סופ״ש: ${weekendLabels(weekend)}`);
 
   for (const q of scaleQuestions) {
     const a = valueOf(me, q.key);

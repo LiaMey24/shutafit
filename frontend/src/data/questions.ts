@@ -22,7 +22,7 @@ export const HOBBIES: Option[] = [
   { id: 'sports', label: '🏃 ספורט' },
   { id: 'reading', label: '📚 קריאה' },
   { id: 'instrument', label: '🎸 נגינה' },
-  { id: 'cocktails', label: '🍸 מיקסולוגיה' },
+  { id: 'writing', label: '✍️ כתיבה' },
   { id: 'hiking', label: '🥾 טיולים' },
   { id: 'yoga', label: '🧘 יוגה' },
   { id: 'art', label: '🎨 אמנות' },
@@ -31,35 +31,73 @@ export const HOBBIES: Option[] = [
   { id: 'dancing', label: '💃 ריקוד' },
 ];
 
+/** Drops saved answers that are no longer offered. */
+export function toHobbies(value: unknown): string[] {
+  const list: unknown[] = Array.isArray(value) ? value : [];
+  return HOBBIES.map((o) => o.id).filter((id) => list.includes(id));
+}
+
 export const SHOWS: Option[] = [
-  { id: 'drama', label: 'דרמה' },
-  { id: 'comedy', label: 'קומדיה' },
-  { id: 'reality', label: 'ריאליטי' },
-  { id: 'scifi', label: 'מדע בדיוני ופנטזיה' },
-  { id: 'crime', label: 'מתח ופשע' },
-  { id: 'anime', label: 'אנימה' },
+  { id: 'reality', label: 'ריאליטי וטראש' },
+  { id: 'news', label: 'חדשות' },
+  { id: 'sporttv', label: 'ספורט' },
   { id: 'docu', label: 'דוקו' },
-  { id: 'sporttv', label: 'ספורט בטלוויזיה' },
+  { id: 'scifi', label: 'מדע בדיוני/פנטזיה' },
+  { id: 'comedy', label: 'קומדיה' },
+  { id: 'drama', label: 'דרמה' },
+  { id: 'none', label: 'לא רואה טלוויזיה' },
+  { id: 'any', label: 'לא אכפת לי' },
 ];
 
+/** These two answers replace the genres rather than adding to them. */
+const EXCLUSIVE_SHOWS = ['none', 'any'];
+
+export function pickShows(before: string[], after: string[]): string[] {
+  const added = after.find((id) => !before.includes(id));
+  if (!added) return after;
+  return EXCLUSIVE_SHOWS.includes(added) ? [added] : after.filter((id) => !EXCLUSIVE_SHOWS.includes(id));
+}
+
+/** Drops saved answers that are no longer offered. */
+export function toShows(value: unknown): string[] {
+  const list: unknown[] = Array.isArray(value) ? value : [];
+  return SHOWS.map((o) => o.id).filter((id) => list.includes(id));
+}
+
 export const MUSIC: Option[] = [
-  { id: 'indie', label: 'אינדי' },
   { id: 'pop', label: 'פופ' },
   { id: 'rock', label: 'רוק' },
   { id: 'mizrahi', label: 'מזרחית' },
   { id: 'hiphop', label: 'היפ הופ' },
   { id: 'electronic', label: 'אלקטרוני' },
-  { id: 'classical', label: 'קלאסית' },
-  { id: 'silence', label: 'שקט מוחלט' },
+  { id: 'israeli', label: 'ישראלי' },
+  { id: 'mainstream', label: 'כל מה שמיינסטרים' },
 ];
 
+/** Drops saved answers that are no longer offered. */
+export function toMusic(value: unknown): string[] {
+  const list: unknown[] = Array.isArray(value) ? value : [];
+  return MUSIC.map((o) => o.id).filter((id) => list.includes(id));
+}
+
 export const WEEKENDS: { id: Weekend; label: string }[] = [
-  { id: 'trips', label: '🌄 טיול מוקדם בבוקר' },
-  { id: 'parties', label: '🎉 יציאות עד השעות הקטנות' },
-  { id: 'couch', label: '🛋️ פיג׳מה ונטפליקס' },
-  { id: 'family', label: '🍲 ארוחות משפחה' },
-  { id: 'mixed', label: '🔀 קצת מהכל' },
+  { id: 'trips', label: 'נוסע/ת לטייל' },
+  { id: 'couch', label: 'נטפליקס אנד צ׳יל' },
+  { id: 'family', label: 'נוסע/ת למשפחה' },
+  { id: 'hosting', label: 'מארח/ת אצלי בבית' },
+  { id: 'work', label: 'לימודים/עבודה מהבית' },
+  { id: 'sleep', label: 'משלים/ה שעות שינה' },
 ];
+
+/** Saved profiles may hold the old single answer; values that are no longer offered are dropped. */
+export function toWeekends(value: unknown): Weekend[] {
+  const list: unknown[] = Array.isArray(value) ? value : [value];
+  return WEEKENDS.map((w) => w.id).filter((id) => list.includes(id));
+}
+
+export function weekendLabels(ids: Weekend[]): string {
+  return WEEKENDS.filter((w) => ids.includes(w.id)).map((w) => w.label).join(', ');
+}
 
 /**
  * Behavioral anchoring: each habit is asked as an everyday scenario.

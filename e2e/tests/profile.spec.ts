@@ -26,8 +26,7 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await next.click();
   for (const g of await page.getByRole('radiogroup').all()) await g.getByRole('radio').nth(2).click();
   await next.click();
-  await page.getByRole('radiogroup').first().getByRole('radio').nth(2).click();
-  await page.getByRole('radiogroup').nth(1).getByRole('radio').first().click();
+  await page.getByRole('button', { name: 'נוסע/ת לטייל' }).click();
   await page.getByRole('button', { name: /גיימינג/ }).click();
   const saved = page.waitForResponse((r) => r.url().endsWith('/api/profile') && r.request().method() === 'PUT');
   await page.getByRole('button', { name: 'בואו נמצא שותפים' }).click();
