@@ -27,7 +27,7 @@ export default function Landing() {
   const [noLogin, setNoLogin] = useState(false);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#fcfaff] px-6 pb-5 pt-5 text-[#24143d]">
+    <div className="flex min-h-[calc(100dvh-var(--save-banner,0px))] flex-col bg-[#fcfaff] px-6 pb-5 pt-5 text-[#24143d]">
       {/* The end corner is left free for the floating accessibility button. */}
       <header className="flex flex-wrap items-center gap-2.5 pe-14">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#6b3fa0]">

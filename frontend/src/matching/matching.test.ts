@@ -194,7 +194,7 @@ describe('search filters', () => {
     expect(matchesSearch(soon, f({ moveIn: [0, 2] }))).toBe(true);
     expect(matchesSearch(soon, f({ moveIn: [3, 6] }))).toBe(false);
     expect(matchesSearch(makeProfile({ moveIn: monthKey(11) }), f({ moveIn: [5, 11] }))).toBe(true);
-    expect(matchesSearch(makeProfile(), f({ moveIn: [0, 3] }))).toBe(false);
+    expect(matchesSearch(makeProfile(), f({ moveIn: [0, 3] }))).toBe(true); // flexible fits any month
     expect(matchesSearch(makeProfile(), f({}))).toBe(true);
   });
 

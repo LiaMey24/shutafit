@@ -1,12 +1,15 @@
 import { toHobbies, toMusic, toShows, toWeekends } from '../data/questions';
 import { api } from '../lib/api';
 import { normalizeLanguages } from '../data/languages';
-import type { Match, Message, Profile, SwipeDir } from '../types';
+import { currentMoveIn } from '../data/moveIn';
+import type { Gender, Match, Message, Profile, SwipeDir } from '../types';
+import { addWrite, configureOutbox, saveNow, type Write } from './outbox';
 
 /**
  * Database sync for the logged-in user (through our backend; the database enforces RLS).
  * The local profile id is always 'me'; in the database a user's profile id is their auth user id.
- * Writes are fire-and-forget: the localStorage store stays the source of truth for rendering.
+ * Screens render from the localStorage store and don't wait for writes. Every write goes through outbox.ts,
+ * which keeps it until the database has it, retries, and tells the user (SaveStatus.tsx).
  */
 
 let uid: string | null = null;
@@ -19,15 +22,52 @@ function warn(what: string, error: unknown) {
   if (error) console.warn(`[cloud] ${what} failed`, error);
 }
 
-/** Writes run strictly in order (a swipe needs its profile row, a match needs its swipe row). */
-let queue: Promise<unknown> = Promise.resolve();
-function enqueue(fn: () => Promise<void>): Promise<void> {
-  const next = queue.then(fn).catch((e) => warn('queued write', e));
-  queue = next;
-  return next;
+/**
+ * Reads the current profile from useApp, which imports this file, and tells it what the database accepted:
+ * the spoken languages, and whether it stored gender and move-in.
+ */
+let myProfile: () => Profile | null = () => null;
+let profileSaved: (languages: string[], details: boolean) => void = () => {};
+export function setProfileSource(get: typeof myProfile, saved: typeof profileSaved) {
+  myProfile = get;
+  profileSaved = saved;
 }
 
+/** Without a login there is nothing to save to. */
+const push = (w: Write): Promise<unknown> => (cloudUser() ? addWrite(w) : Promise.resolve());
+
+async function send(w: Write, owner: string): Promise<unknown> {
+  switch (w.kind) {
+    case 'login':
+      return api('PUT', '/me', { name: w.name }, owner);
+    case 'profile': {
+      const me = myProfile();
+      if (!me) return;
+      const row = toRow(me);
+      const answer = await api('PUT', '/profile', row, owner);
+      // Not after a sign-out or account change: the local data is no longer this request's.
+      if (cloudUser() === owner) profileSaved(row.languages as string[], (answer as { details?: boolean } | undefined)?.details === true);
+      return answer;
+    }
+    case 'swipe':
+      return api('PUT', `/swipes/${encodeURIComponent(w.profileId)}`, { direction: w.dir, matched: w.matched, checkMutual: w.checkMutual }, owner);
+    case 'match':
+      return api('PUT', `/matches/${encodeURIComponent(w.profileId)}`, undefined, owner);
+    case 'message':
+      return api('POST', '/messages', {
+        id: w.msg.id,
+        peerId: w.profileId,
+        fromPeer: w.msg.from !== 'me',
+        body: w.msg.text,
+        sentAt: new Date(w.msg.ts).toISOString(),
+      }, owner);
+  }
+}
+configureOutbox({ user: cloudUser, send });
+
 type Row = Record<string, unknown>;
+
+const toGender = (v: unknown): Gender | undefined => (v === 'f' || v === 'm' ? v : undefined);
 
 export function toRow(p: Profile): Row {
   return {
@@ -62,6 +102,9 @@ export function toRow(p: Profile): Row {
     music: p.personality.music,
     // Column added by backend/db/migrations/008_profile_languages.sql.
     languages: normalizeLanguages(p.languages),
+    // Columns added by 012_profile_gender_move_in.sql. An explicit null clears; a malformed value would be refused.
+    gender: toGender(p.gender) ?? null,
+    move_in: currentMoveIn(p.moveIn) ?? null,
   };
 }
 
@@ -75,6 +118,9 @@ export function fromRow(r: Row, id = 'me'): Profile {
     photo: (r.photo as string | null) ?? undefined,
     // Absent until the languages column exists in the database.
     languages: r.languages === undefined ? undefined : normalizeLanguages(r.languages),
+    // The keys are left out entirely until the columns exist, which hydrate tells apart from "empty".
+    ...(r.gender === undefined ? {} : { gender: toGender(r.gender) }),
+    ...(r.move_in === undefined ? {} : { moveIn: currentMoveIn(r.move_in) }),
     filters: {
       maxBudget: r.max_budget as number,
       areas: r.areas as string[],
@@ -109,8 +155,8 @@ export function fromRow(r: Row, id = 'me'): Profile {
 }
 
 /** Identification row (public.app_users): created on first login, last_login_at refreshed on each login. */
-export async function registerLogin(name: string) {
-  await api('PUT', '/me', { name }).catch((e) => warn('register login', e));
+export function registerLogin(name: string) {
+  return push({ kind: 'login', name });
 }
 
 const toMatches = (rows: Row[], userId: string): Match[] =>
@@ -148,10 +194,7 @@ export async function loadIncoming(fromId: string): Promise<Message[]> {
 
 /** Creates the match row (both sides may try; duplicates are ignored). */
 export function pushMatch(profileId: string) {
-  if (!cloudUser()) return Promise.resolve();
-  return enqueue(async () => {
-    await api('PUT', `/matches/${encodeURIComponent(profileId)}`);
-  });
+  return push({ kind: 'match', profileId });
 }
 
 export async function loadCloudState(userId: string): Promise<CloudState> {
@@ -184,22 +227,17 @@ export async function loadCloudState(userId: string): Promise<CloudState> {
   return { me: data.profile ? fromRow(data.profile) : null, swipes, matches, messages, others, likedMe };
 }
 
-/**
- * Like pushProfile, but the promise REJECTS when the write fails (onboarding shows an error with a
- * retry button). Still runs in order with the other writes, and a failure does not block the queue.
- */
-export function pushProfileChecked(p: Profile): Promise<void> {
-  if (!cloudUser()) return Promise.resolve();
-  const run = queue.then(() => api('PUT', '/profile', toRow(p))).then(() => undefined);
-  queue = run.catch((e) => warn('profile write', e));
-  return run;
+/** Saves the current profile (whatever it is when the request is sent). */
+export function pushProfile() {
+  return push({ kind: 'profile' });
 }
 
-export function pushProfile(p: Profile) {
-  if (!cloudUser()) return Promise.resolve();
-  return enqueue(async () => {
-    await api('PUT', '/profile', toRow(p));
-  });
+/**
+ * Like pushProfile, but the promise REJECTS when the database did not accept it yet (onboarding waits for this).
+ * The write stays queued and is retried like any other.
+ */
+export function pushProfileChecked(): Promise<void> {
+  return cloudUser() ? saveNow({ kind: 'profile' }) : Promise.resolve();
 }
 
 /**
@@ -207,23 +245,11 @@ export function pushProfile(p: Profile) {
  * (they may have liked me since the last refresh) and the promise resolves true when that
  * created a match the UI did not know about yet.
  */
-export function pushSwipe(profileId: string, dir: SwipeDir, matched: boolean, checkMutual = false): Promise<boolean> {
-  if (!cloudUser()) return Promise.resolve(false);
-  let late = false;
-  return enqueue(async () => {
-    ({ late } = await api<{ late: boolean }>('PUT', `/swipes/${encodeURIComponent(profileId)}`, { direction: dir, matched, checkMutual }));
-  }).then(() => late);
+export async function pushSwipe(profileId: string, dir: SwipeDir, matched: boolean, checkMutual = false): Promise<boolean> {
+  const answer = await push({ kind: 'swipe', profileId, dir, matched, checkMutual });
+  return !!(answer as { late?: boolean } | undefined)?.late;
 }
 
 export function pushMessage(profileId: string, msg: Message) {
-  if (!cloudUser()) return Promise.resolve();
-  return enqueue(async () => {
-    await api('POST', '/messages', {
-      id: msg.id,
-      peerId: profileId,
-      fromPeer: msg.from !== 'me',
-      body: msg.text,
-      sentAt: new Date(msg.ts).toISOString(),
-    });
-  });
+  return push({ kind: 'message', profileId, msg });
 }

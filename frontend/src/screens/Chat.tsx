@@ -103,7 +103,10 @@ export default function Chat() {
   const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/chats'));
 
   return (
-    <div className="flex h-dvh flex-col bg-slate-50" style={viewportH ? { height: viewportH } : undefined}>
+    <div
+      className="flex h-[calc(100dvh-var(--save-banner,0px))] flex-col bg-slate-50"
+      style={viewportH ? { height: `calc(${viewportH}px - var(--save-banner, 0px))` } : undefined}
+    >
       <header className="flex items-center gap-2 border-b border-slate-200 bg-white py-2 ps-16 pe-14">
         <button type="button" onClick={goBack} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-700 hover:bg-slate-100" aria-label={t('chat.back')}>
           <ArrowIcon className="ltr:rotate-180" />
@@ -207,6 +210,7 @@ export default function Chat() {
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
+          maxLength={4000}
           onFocus={() => setComposing(true)}
           onBlur={() => setComposing(false)}
           aria-label={t('chat.write')}

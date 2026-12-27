@@ -26,6 +26,7 @@ import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
+import SaveStatus from './components/SaveStatus';
 import BrandSplash from './components/brand/BrandSplash';
 import { ChatIcon, CompassIcon, HeartIcon, PersonIcon } from './components/icons';
 import { useT } from './i18n';
@@ -96,7 +97,7 @@ function BottomNav() {
 function WithNav({ children }: { children: ReactNode }) {
   return (
     <RequireProfile>
-      <div className="flex min-h-dvh flex-col">
+      <div className="flex min-h-[calc(100dvh-var(--save-banner,0px))] flex-col">
         <div className="flex-1">{children}</div>
         <BottomNav />
       </div>
@@ -130,6 +131,7 @@ export default function App() {
         <BrandSplash />
         <SkipLink />
         <A11yToolbar />
+        <SaveStatus />
         <main id="main" tabIndex={-1} className="min-h-full">
           <Routes>
             <Route path="/" element={<Start />} />

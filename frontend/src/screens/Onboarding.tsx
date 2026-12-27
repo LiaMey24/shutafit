@@ -61,6 +61,8 @@ export default function Onboarding() {
   const loadDemoProfile = useApp((s) => s.loadDemoProfile);
   const navigate = useNavigate();
   const { t } = useT();
+  // Fixed for the visit: a save that fails still leaves a local profile behind, which does not turn this into an edit.
+  const [editingExisting] = useState(!!existing);
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Profile>(existing ?? emptyProfile());
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle');
@@ -107,7 +109,9 @@ export default function Onboarding() {
         setStatus('idle');
         return;
       }
-      setStatus('error'); // the answers are already saved on the device; the user can retry the upload
+      // The answers are saved on the device and the upload stays queued. Say it here as well as in the save banner: the
+      // banner's text doesn't change on a second failure, so pressing Finish again would seem to do nothing.
+      setStatus('error');
     }
   }
 
@@ -124,7 +128,7 @@ export default function Onboarding() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <header ref={headerRef} className={`${pinned ? 'sticky top-0 z-10' : ''} bg-slate-50/95 px-5 pt-5 pb-3 backdrop-blur`}>
+      <header ref={headerRef} className={`${pinned ? 'sticky top-[var(--save-banner,0px)] z-10' : ''} bg-slate-50/95 px-5 pt-5 pb-3 backdrop-blur`}>
         {/* The spacer keeps the floating buttons' corner free. When there is no room beside it (large text), it goes above the name. */}
         <div className="mb-3 flex flex-wrap-reverse items-center gap-x-2">
           <div className="flex min-w-0 flex-1 basis-[7rem] flex-wrap items-center justify-between gap-2 break-words">
@@ -157,7 +161,7 @@ export default function Onboarding() {
             </div>
           ))}
         </div>
-        <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-2xl font-extrabold">
+        <h1 ref={headingRef} tabIndex={-1} aria-describedby={step === 0 && ageError ? 'age-error' : undefined} className="mt-4 text-2xl font-extrabold">
           {title}
         </h1>
         <p className="text-sm text-slate-600">{sub}</p>
@@ -295,7 +299,7 @@ export default function Onboarding() {
             ) : status === 'error' ? (
               t('onboarding.retry')
             ) : step === STEP_COUNT - 1 ? (
-              existing ? t('common.save') : t('onboarding.finish')
+              editingExisting ? t('common.save') : t('onboarding.finish')
             ) : (
               t('common.next')
             )}

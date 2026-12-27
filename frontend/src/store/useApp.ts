@@ -4,17 +4,21 @@ import { demoMatches } from '../data/demoMatches';
 import { toHobbies, toMusic, toShows, toWeekends } from '../data/questions';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import { normalizeLanguages } from '../data/languages';
+import { currentMoveIn } from '../data/moveIn';
 import { demoProfile } from '../data/demoProfile';
 import { cloudConfigured } from '../lib/neon';
 import { translate, type Lang, type MessageKey } from '../i18n';
 import { livingScore } from '../matching/score';
-import { cloudUser, pushMatch, pushMessage, pushProfileChecked, pushSwipe, type CloudState } from './cloud';
+import { cloudUser, pushMatch, pushMessage, pushProfile, pushProfileChecked, pushSwipe, setProfileSource, type CloudState } from './cloud';
 import { buildDeckFrom, isMutualLike, mergeMatches, mergeMessages, mergePool, missingMatches, type Candidate } from './deck';
+import { configureOutbox, hasUnsavedOf } from './outbox';
 import { lastWriteOk, safeStorage } from './safeStorage';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
 /** Free tier: swipes per day (spec §9). */
 export const FREE_SWIPES_PER_DAY = 10;
+
+const STORAGE_KEY = 'shutafit-v1';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -50,10 +54,13 @@ interface AppState {
    */
   languagesDirty: boolean;
   languagesAware: boolean;
+  /** The database already has this device's gender and move-in: it has been read from, or written to (see hydrate). */
+  detailsAware: boolean;
 
   /**
    * Called at login, before the sync: clears local data that belongs to another account. Data without an owner is
-   * kept only for a session that was already open (`resumed`); after typing a password it could be anyone's.
+   * kept only for a session that was already open (`resumed`), or when this account has unsaved changes; otherwise,
+   * after typing a password, it could be anyone's. Never touches the unsaved writes (see outbox.ts).
    */
   claim: (userId: string, resumed: boolean) => void;
   /** Replaces local state with what the database holds for the logged-in user. */
@@ -67,7 +74,8 @@ interface AppState {
   /** Offline demo mode only: replace the profile with the sample demo profile (also used to restore it). */
   loadDemoProfile: () => void;
   /**
-   * Saves locally first, then waits for the database; rejects when the write fails (the local copy is kept).
+   * Saves locally first, then waits for the database; rejects when it did not accept the write (the local copy is kept
+   * and the write stays queued).
    * Rejects with StorageFullError, and keeps the previous profile, when the profile could be stored nowhere.
    */
   saveProfileChecked: (p: Profile) => Promise<void>;
@@ -97,6 +105,9 @@ function migrateAnswers(persisted: unknown): AppState {
   return { ...state, me: state.me && fix(state.me), others: (state.others ?? []).map(fix) };
 }
 
+/** A move-in month that has passed means "flexible" (see currentMoveIn). */
+const dropPastMoveIn = (p: Profile): Profile => (p.moveIn === currentMoveIn(p.moveIn) ? p : { ...p, moveIn: undefined });
+
 /** The browser storage is full and there is no login, so nothing was saved. */
 export class StorageFullError extends Error {}
 
@@ -106,19 +117,17 @@ const stored = () => lastWriteOk() || cloudUser() !== null;
 const sameLanguages = (a: string[] | undefined, b: string[] | undefined) => JSON.stringify(normalizeLanguages(a)) === JSON.stringify(normalizeLanguages(b));
 
 /**
- * Saves a profile: locally first, then to the database (rejects if that fails; the local copy stays).
- * A changed spoken-languages selection is marked unconfirmed until the database accepted it.
+ * The local half of saving a profile; the database write goes through the outbox. A changed spoken-languages selection
+ * is marked unconfirmed until the database accepted it (see setProfileSource below), even after a reload.
+ * False, and nothing changes, when the profile could be stored nowhere.
  */
-async function writeProfile(set: (p: Partial<AppState>) => void, get: () => AppState, p: Profile): Promise<void> {
+function saveLocally(set: (p: Partial<AppState>) => void, get: () => AppState, p: Profile): boolean {
   const { me: before, languagesDirty } = get();
   const changed = !sameLanguages(before?.languages, p.languages);
-  set({ me: p, ...(changed ? { languagesDirty: true } : {}) });
-  if (!stored()) {
-    set({ me: before, languagesDirty });
-    throw new StorageFullError();
-  }
-  await pushProfileChecked(p);
-  if (sameLanguages(get().me?.languages, p.languages)) set({ languagesDirty: false });
+  set({ me: dropPastMoveIn(p), ...(changed ? { languagesDirty: true } : {}) });
+  if (stored()) return true;
+  set({ me: before, languagesDirty });
+  return false;
 }
 
 export const useApp = create<AppState>()(
@@ -140,16 +149,18 @@ export const useApp = create<AppState>()(
       unmatched: [],
       languagesDirty: false,
       languagesAware: false,
+      detailsAware: false,
 
       claim: (userId, resumed) => {
         const { owner, reset } = get();
         if (owner === userId) return;
-        if (owner || !resumed) reset();
+        // Data without an owner is this account's when it still has unsaved changes: clearing it would lose them.
+        if (owner || (!resumed && !hasUnsavedOf(userId))) reset();
         set({ owner: userId });
       },
 
       hydrate: (c) => {
-        const { unmatched, me: local, languagesDirty, languagesAware } = get();
+        const { unmatched, me: local, languagesDirty, languagesAware, detailsAware } = get();
         const cloudLangs = c.me?.languages; // undefined: the database has no languages column yet
         let languages = local?.languages;
         let dirty = languagesDirty;
@@ -167,12 +178,30 @@ export const useApp = create<AppState>()(
           }
           aware = true;
         }
-        // gender / moveIn / conditionPrefs / hostsPartners / lifestyle are local-only fields (no DB column yet): keep them across the login sync.
+        // Gender and move-in month. Only reached with nothing unsaved in the outbox (see useAuth), so the database is current.
+        let gender = local?.gender;
+        let moveIn = currentMoveIn(local?.moveIn);
+        let knowsDetails = detailsAware;
+        let uploadDetails = false;
+        if (c.me && 'gender' in c.me) {
+          if (detailsAware) {
+            gender = c.me.gender; // the database is the source of truth, including "empty" (cleared elsewhere)
+            moveIn = c.me.moveIn;
+          } else {
+            // First time this device sees the columns: values the database lacks exist only locally. Upload them.
+            uploadDetails = (!c.me.gender && !!gender) || (!c.me.moveIn && !!moveIn);
+            gender = c.me.gender ?? gender;
+            moveIn = c.me.moveIn ?? moveIn;
+          }
+          knowsDetails = true;
+        }
+        // conditionPrefs / hostsPartners / lifestyle are local-only fields (no DB column yet): keep them across the login sync.
         const me = c.me
-          ? { ...c.me, gender: c.me.gender ?? local?.gender, moveIn: c.me.moveIn ?? local?.moveIn, conditionPrefs: local?.conditionPrefs, hostsPartners: local?.hostsPartners, lifestyle: local?.lifestyle, languages }
+          ? { ...c.me, gender, moveIn, conditionPrefs: local?.conditionPrefs, hostsPartners: local?.hostsPartners, lifestyle: local?.lifestyle, languages }
           : null;
-        set({ me, languagesDirty: dirty, languagesAware: aware, swipes: c.swipes, matches: c.matches.filter((m) => !unmatched.includes(m.profileId)), messages: c.messages, others: c.others, likedMe: c.likedMe, pendingMatchId: null });
-        if (me && dirty) get().saveProfile(me); // retry the upload of the unconfirmed selection
+        set({ me, languagesDirty: dirty, languagesAware: aware, detailsAware: knowsDetails, swipes: c.swipes, matches: c.matches.filter((m) => !unmatched.includes(m.profileId)), messages: c.messages, others: c.others, likedMe: c.likedMe, pendingMatchId: null });
+        // Upload local-only details, or retry the unconfirmed languages selection.
+        if (me && (dirty || uploadDetails)) get().saveProfile(me);
       },
 
       applySocial: (s) => {
@@ -202,7 +231,8 @@ export const useApp = create<AppState>()(
       clearPendingMatch: () => set({ pendingMatchId: null }),
 
       saveProfileChecked: async (p) => {
-        await writeProfile(set, get, p);
+        if (!saveLocally(set, get, p)) throw new StorageFullError();
+        await pushProfileChecked();
       },
 
       loadDemoProfile: () => {
@@ -222,9 +252,9 @@ export const useApp = create<AppState>()(
       },
 
       saveProfile: (p) => {
-        // The local part of writeProfile runs synchronously, so the result is known here.
-        void writeProfile(set, get, p).catch((e) => console.warn('[cloud] profile write failed', e));
-        return get().me === p;
+        if (!saveLocally(set, get, p)) return false;
+        void pushProfile();
+        return true;
       },
 
       swipe: (profileId, dir) => {
@@ -282,11 +312,52 @@ export const useApp = create<AppState>()(
       setPremium: (v) => set({ premium: v }),
 
       reset: () =>
-        set({ owner: null, me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false, personalityPromptDismissed: false }),
+        set({ owner: null, me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false, detailsAware: false, personalityPromptDismissed: false }),
     }),
-    { name: 'shutafit-v1', storage: createJSONStorage(() => safeStorage(localStorage)), version: 1, migrate: migrateAnswers },
+    {
+      name: STORAGE_KEY,
+      storage: createJSONStorage(() => safeStorage(localStorage)),
+      version: 1,
+      migrate: migrateAnswers,
+      // On every load (not only on a version change): a saved move-in month may have passed since.
+      merge: (persisted, current) => {
+        const state = { ...current, ...(persisted as Partial<AppState> | undefined) };
+        return { ...state, me: state.me && dropPastMoveIn(state.me), others: state.others.map(dropPastMoveIn) };
+      },
+    },
   ),
 );
+
+/** The state in the shared storage: another tab may have saved it after this one was loaded. */
+const storedState = () => (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as { state?: Partial<AppState> } | null)?.state;
+/** The stored profile, only when it belongs to the same account as the data in this tab. */
+const storedProfile = () => {
+  const saved = storedState();
+  return (saved?.owner ?? null) === useApp.getState().owner ? saved?.me : null;
+};
+setProfileSource(
+  () => useApp.getState().me ?? storedProfile() ?? null,
+  (languages, details) => {
+    // Once stored, a later empty value in the database means "cleared elsewhere": never upload the old one again.
+    if (details) useApp.setState({ detailsAware: true });
+    const { me, languagesDirty } = useApp.getState();
+    if (languagesDirty && sameLanguages(me?.languages, languages)) useApp.setState({ languagesDirty: false });
+  },
+);
+configureOutbox({
+  reloadProfile: () => {
+    const saved = storedState();
+    if (saved?.me) useApp.setState({ me: dropPastMoveIn(saved.me), languagesDirty: !!saved.languagesDirty, languagesAware: !!saved.languagesAware, detailsAware: !!saved.detailsAware });
+  },
+});
+
+// Signed out (e.g. an expired login), another tab may sign someone else in and replace the stored data. Follow it, so
+// this tab never carries the previous account's data into the next login made here.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY && !cloudUser()) void useApp.persist.rehydrate();
+  });
+}
 
 export type { Candidate };
 

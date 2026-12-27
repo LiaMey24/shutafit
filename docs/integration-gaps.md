@@ -15,7 +15,7 @@ Each item below was **left out of the UI on purpose** instead of being faked. "O
 | Housing type (shared apartment / room in an apartment / shared studio, onboarding step 2). | No field. | `Profile.housingType` + DB column. |
 | Budget range (the design has min and max). | Only `filters.maxBudget`. | `filters.minBudget` if a minimum matters. |
 | Spoken languages (multi-select in onboarding and My Profile). | **Built on this branch** (see "Spoken languages" below). Needs migration `008` applied before the new backend is deployed. | Apply `backend/db/migrations/008_profile_languages.sql` on the team's database (NOT applied by this branch). |
-| `gender`, `moveIn` | Local-only (no DB column), already documented in CLAUDE.md. Real users without them are hidden by gender / move-in filters. | DB columns + cloud mapping. |
+| `gender`, `moveIn` | **Saved to the database** (`012_profile_gender_move_in.sql`; see CLAUDE.md). A gender filter hides people who did not say; a move-in filter keeps Flexible people. | Apply migration `012` before deploying the new backend. |
 
 ## Conditions and lifestyle
 
@@ -85,7 +85,7 @@ Still Hebrew in the English UI (data, not UI chrome): demo profile names, occupa
 
 **Purely UI (done):** the three-section step 3, shared chip components, filter sections, dark-mode label contrast, translations (`conditionNames.*`, `lifestyleNames.*`, `filters.languages*`, `onboarding.step3.*`).
 
-**New profile fields, local-only for now:** `conditionPrefs`, `hostsPartners`, `lifestyle` are saved on the device and kept across the login sync (like `gender` / `moveIn`), but **not sent to the database**, because that needs a migration. A proposal is in `docs/proposed-migrations/NNN_profile_conditions_lifestyle.sql` (deliberately outside `backend/db/migrations`; syntax-checked on a throwaway database; not applied anywhere). To adopt it: move it, add the three columns to `PROFILE_COLUMNS` with validation in `backend/src/routes.ts`, and to `toRow`/`fromRow` in `cloud.ts`; deploy migration → backend → frontend.
+**New profile fields, local-only for now:** `conditionPrefs`, `hostsPartners`, `lifestyle` are saved on the device and kept across the login sync, but **not sent to the database**, because that needs a migration. A proposal is in `docs/proposed-migrations/NNN_profile_conditions_lifestyle.sql` (deliberately outside `backend/db/migrations`; syntax-checked on a throwaway database; not applied anywhere). To adopt it: move it, add the three columns to `PROFILE_COLUMNS` with validation in `backend/src/routes.ts`, and to `toRow`/`fromRow` in `cloud.ts`; deploy migration → backend → frontend.
 
 **Needs Michelle (matching is untouched):**
 1. States the engine does **not** enforce yet: required smoking, required pets, excluded kosher, excluded Shabbat, and both hosting states. They show on profiles and work in the Discover filters, but a "required" there does not remove people from the deck. Decide whether `hardFilters.ts` should enforce them (that changes who sees whom) and how.
