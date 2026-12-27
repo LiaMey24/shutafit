@@ -25,7 +25,6 @@ export default function Landing() {
   const loadDemoProfile = useApp((s) => s.loadDemoProfile);
   const loggedOut = useAuth((s) => s.status === 'out');
   const [noLogin, setNoLogin] = useState(false);
-  const cta = hasProfile ? { to: '/discover', label: t('landing.continue') } : { to: '/onboarding', label: t('landing.start') };
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#fcfaff] px-6 pb-5 pt-5 text-[#24143d]">
@@ -59,8 +58,8 @@ export default function Landing() {
       </div>
 
       <div className="space-y-2.5">
-        <Link to={cta.to} className={primary}>
-          {cta.label}
+        <Link to={hasProfile ? '/discover' : '/onboarding'} className={primary}>
+          {t('landing.start')}
           <ArrowIcon width={18} height={18} className="rtl:-scale-x-100" />
         </Link>
         {cloudConfigured ? (

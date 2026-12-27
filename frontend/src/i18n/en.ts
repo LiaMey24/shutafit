@@ -50,7 +50,6 @@ export const en: Messages = {
     title: 'Roommates who match your rhythm',
     lead: 'Meet roommates by living habits, interests and deal-breakers, and form a group before you look for a place.',
     start: 'Get started',
-    continue: 'Keep discovering',
     signIn: 'I already have an account, sign in',
     noLogin: 'The local demo has no accounts, so signing in is not available here.',
   },
