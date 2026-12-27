@@ -54,7 +54,7 @@ Branch `feat/mary-ui-languages` (local, not pushed). Your matching code is **unc
 - `lifestyle` undefined: the five traits derived from habit answers are shown/filtered; the three new chips (LGBTQ+, vegetarian, vegan) are simply absent, so a filter on them hides such profiles.
 - `languages` missing/empty: hidden while a language filter is on.
 - `conditionPrefs` undefined = all neutral. `normalize()`-style safety: every reader tolerates `undefined`.
-- Gender/move-in (existing local-only fields) behave the same way.
+- Gender and move-in are saved in the database since migration `012`; `detailsAware` in `useApp` is an example of moving local-only values there.
 
 ## 7. Lifestyle conflicts
 

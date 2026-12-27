@@ -21,7 +21,7 @@ import { languageLabel } from '../i18n/labels';
 import { useApp } from '../store/useApp';
 import { useTheme } from '../store/useTheme';
 import { cloudConfigured } from '../lib/neon';
-import { useAuth } from '../auth/useAuth';
+import { resetLocal, useAuth } from '../auth/useAuth';
 import {
   AccessibilityIcon,
   ChevronRightIcon,
@@ -120,12 +120,11 @@ export default function MyProfile() {
   const matchCount = useApp((s) => s.matches.length);
   const premium = useApp((s) => s.premium);
   const setPremium = useApp((s) => s.setPremium);
-  const reset = useApp((s) => s.reset);
   const saveProfile = useApp((s) => s.saveProfile);
   const loadDemoProfile = useApp((s) => s.loadDemoProfile);
   const [editing, setEditing] = useState<SectionId | null>(null);
   const [draft, setDraft] = useState<Profile>(me);
-  const [confirming, setConfirming] = useState<'reset' | 'restore' | null>(null);
+  const [confirming, setConfirming] = useState<'reset' | 'restore' | 'signOut' | null>(null);
   const email = useAuth((s) => s.user?.email);
   const signOut = useAuth((s) => s.signOut);
 
@@ -148,6 +147,8 @@ export default function MyProfile() {
     setEditing(null);
   };
   const cancel = () => setEditing(null);
+  // Without `discardUnsaved`, unsaved changes keep the user signed in and open the question instead.
+  const leave = (discardUnsaved = false) => void signOut(discardUnsaved).then((out) => (out ? navigate('/welcome') : setConfirming('signOut')));
   const common = (id: SectionId) => ({ editing: editing === id, onEdit: () => edit(id), onSave: () => save(), onCancel: cancel });
 
   return (
@@ -333,9 +334,7 @@ export default function MyProfile() {
             <p className="mb-2 text-sm text-slate-700">{t('profile.signedInAs')}<bdi dir="ltr">{email}</bdi></p>
             <button
               type="button"
-              onClick={() => {
-                void signOut().then(() => navigate('/welcome'));
-              }}
+              onClick={() => leave()}
               className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800"
             >
               <LogOutIcon size={18} />
@@ -371,8 +370,22 @@ export default function MyProfile() {
           cancelLabel={t('profile.confirmNo')}
           onCancel={() => setConfirming(null)}
           onConfirm={() => {
-            reset();
+            resetLocal();
             navigate('/onboarding');
+          }}
+        />
+      )}
+      {confirming === 'signOut' && (
+        <ConfirmDialog
+          danger
+          title={t('profile.signOutTitle')}
+          body={t('profile.signOutBody')}
+          confirmLabel={t('profile.signOutYes')}
+          cancelLabel={t('profile.confirmNo')}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            setConfirming(null);
+            leave(true);
           }}
         />
       )}

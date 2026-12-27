@@ -9,7 +9,7 @@ import { MoonIcon, SunIcon } from './icons';
  * setting as the Appearance control in My Profile > Settings, so the two always agree and survive a reload.
  * Pinned beside the accessibility button at the end side (top-left in Hebrew, top-right in English); Home is at the start side.
  * Screen headers reserve `THEME_CLEARANCE` (`pe-28`) so no title runs under it. */
-const SCREENS = ['/login', '/onboarding', '/discover', '/matches', '/chats', '/me', '/me/card'];
+export const THEME_SCREENS = ['/login', '/onboarding', '/discover', '/matches', '/chats', '/me', '/me/card'];
 
 export default function ThemeToggle() {
   const theme = useTheme((s) => s.theme);
@@ -17,7 +17,7 @@ export default function ThemeToggle() {
   const dark = theme === 'dark';
   const { t } = useT();
   const { pathname } = useLocation();
-  if (!SCREENS.includes(pathname)) return null;
+  if (!THEME_SCREENS.includes(pathname)) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] mx-auto max-w-[430px]">
       <button

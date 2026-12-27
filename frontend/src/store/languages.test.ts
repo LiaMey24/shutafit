@@ -5,23 +5,29 @@ import { SEED_PROFILES } from '../data/seedProfiles';
 const mem: Record<string, string> = {};
 globalThis.localStorage = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => void (mem[k] = v), removeItem: (k: string) => void delete mem[k] } as unknown as Storage;
 
-// The database write is mocked, so we can make it fail (offline / server error) and then succeed (retry).
-vi.mock('./cloud', async (importOriginal) => {
-  const real = await importOriginal<typeof import('./cloud')>();
-  return { ...real, pushProfileChecked: vi.fn(() => Promise.resolve()) };
-});
+// The backend is mocked, so we can make a write fail (offline / server error) and then succeed (retry).
+const { api } = vi.hoisted(() => ({ api: vi.fn() }));
+vi.mock('../lib/api', () => ({ api }));
+vi.mock('../lib/neon', () => ({ cloudConfigured: true }));
 
 const base = { ...SEED_PROFILES[0], id: 'me' };
 const cloudState = (languages: string[] | undefined) => ({ me: { ...base, languages }, swipes: {}, matches: [], messages: {}, others: [], likedMe: [] });
 
 async function setup() {
   const { useApp } = await import('./useApp');
-  const { pushProfileChecked } = await import('./cloud');
-  const push = vi.mocked(pushProfileChecked);
-  push.mockReset();
-  push.mockResolvedValue(undefined);
-  return { useApp, push };
+  const { setCloudUser } = await import('./cloud');
+  const { clearOutbox, openOutbox } = await import('./outbox');
+  openOutbox('u1');
+  clearOutbox(); // nothing left over from the previous test
+  setCloudUser('u1');
+  api.mockReset();
+  api.mockResolvedValue({});
+  return { useApp };
 }
+
+/** The bodies of the profile writes sent to the backend. */
+const profileWrites = () => api.mock.calls.filter((c) => c[1] === '/profile').map((c) => c[2] as { languages: string[] });
+const lastWrite = () => profileWrites()[profileWrites().length - 1];
 
 describe('spoken languages in the database row', () => {
   it('maps languages to the row and back, as stable ids', async () => {
@@ -54,11 +60,11 @@ describe('spoken languages: saving, clearing and login sync', () => {
   });
 
   it('clearing every language saves an empty list to the database', async () => {
-    const { useApp, push } = await setup();
+    const { useApp } = await setup();
     useApp.setState({ me: { ...base, languages: ['he', 'en'] }, languagesAware: true });
     await useApp.getState().saveProfileChecked({ ...base, languages: [] });
-    expect(push).toHaveBeenCalledOnce();
-    expect(push.mock.calls[0][0].languages).toEqual([]);
+    expect(profileWrites()).toHaveLength(1);
+    expect(profileWrites()[0].languages).toEqual([]);
     expect(useApp.getState().me?.languages).toEqual([]);
     expect(useApp.getState().languagesDirty).toBe(false);
   });
@@ -72,16 +78,16 @@ describe('spoken languages: saving, clearing and login sync', () => {
   });
 
   it('a clear that never reached the database survives the login sync and is uploaded again', async () => {
-    const { useApp, push } = await setup();
+    const { useApp } = await setup();
     useApp.setState({ me: { ...base, languages: ['he', 'en'] }, languagesAware: true });
-    push.mockRejectedValueOnce(new Error('offline'));
+    api.mockRejectedValueOnce(new Error('offline'));
     await expect(useApp.getState().saveProfileChecked({ ...base, languages: [] })).rejects.toThrow('offline');
     expect(useApp.getState().languagesDirty).toBe(true);
 
     useApp.getState().hydrate(cloudState(['he', 'en'])); // the database still has the old selection
     expect(useApp.getState().me?.languages).toEqual([]);
     await vi.waitFor(() => expect(useApp.getState().languagesDirty).toBe(false)); // retry succeeded
-    expect(push.mock.calls[push.mock.calls.length - 1][0].languages).toEqual([]);
+    expect(lastWrite().languages).toEqual([]);
   });
 
   it('a device that already knows the column adopts a selection cleared elsewhere', async () => {
@@ -92,13 +98,13 @@ describe('spoken languages: saving, clearing and login sync', () => {
   });
 
   it('the first sync after the migration uploads selections that only existed locally', async () => {
-    const { useApp, push } = await setup();
+    const { useApp } = await setup();
     useApp.setState({ me: { ...base, languages: ['he'] }, languagesAware: false });
     useApp.getState().hydrate(cloudState([]));
     expect(useApp.getState().me?.languages).toEqual(['he']);
     expect(useApp.getState().languagesAware).toBe(true);
-    await vi.waitFor(() => expect(push).toHaveBeenCalled());
-    expect(push.mock.calls[push.mock.calls.length - 1][0].languages).toEqual(['he']);
+    await vi.waitFor(() => expect(profileWrites()).not.toHaveLength(0));
+    expect(lastWrite().languages).toEqual(['he']);
   });
 
   it('adopts the database selection when there is one, and keeps the local one when the column is missing', async () => {
@@ -116,22 +122,21 @@ describe('spoken languages: saving, clearing and login sync', () => {
 
 describe('profile save failure and retry (onboarding)', () => {
   it('keeps the answers on the device when the save fails and succeeds on retry', async () => {
-    const { useApp, push } = await setup();
+    const { useApp } = await setup();
     useApp.setState({ me: null, languagesDirty: false, languagesAware: false });
     const profile = { ...base, languages: ['he'] };
 
-    push.mockRejectedValueOnce(new Error('network down'));
+    api.mockRejectedValueOnce(new Error('network down'));
     await expect(useApp.getState().saveProfileChecked(profile)).rejects.toThrow('network down');
     expect(useApp.getState().me).toEqual(profile); // saved locally, so nothing is lost
 
     await expect(useApp.getState().saveProfileChecked(profile)).resolves.toBeUndefined(); // "Try again"
-    expect(push).toHaveBeenCalledTimes(2);
+    expect(profileWrites()).toHaveLength(2);
     expect(useApp.getState().languagesDirty).toBe(false);
   });
 
   it('keeps the local-only condition and lifestyle choices across the login sync', async () => {
-    const { useApp, push } = await setup();
-    void push;
+    const { useApp } = await setup();
     const local = { ...base, conditionPrefs: { hosting: 'required' as const }, hostsPartners: true, lifestyle: ['vegan'], languages: [] as string[] };
     useApp.setState({ me: local, languagesAware: true, languagesDirty: false });
     useApp.getState().hydrate(cloudState([]));

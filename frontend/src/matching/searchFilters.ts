@@ -194,8 +194,8 @@ export function matchesSearch(p: Profile, f: SearchFilters): boolean {
   if (bMax < BUDGET_RANGE.max && p.filters.maxBudget > bMax) return false;
 
   const [mMin, mMax] = f.moveIn;
-  if (mMin !== MOVE_IN_RANGE.min || mMax !== MOVE_IN_RANGE.max) {
-    if (!p.moveIn) return false;
+  // Flexible people (no month) fit any month, so the filter only narrows those who named one.
+  if (p.moveIn && (mMin !== MOVE_IN_RANGE.min || mMax !== MOVE_IN_RANGE.max)) {
     const m = monthsFromNow(p.moveIn);
     if (m < mMin || (mMax < MOVE_IN_RANGE.max && m > mMax)) return false;
   }

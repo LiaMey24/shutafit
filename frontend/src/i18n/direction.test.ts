@@ -110,7 +110,7 @@ describe('layout: balanced margins, shared page titles, floating buttons', () =>
   });
   it('My Profile, Matches and Chats share one page-title component (same type, start-aligned, sticky)', () => {
     for (const f of ['MyProfile.tsx', 'Matches.tsx', 'Chats.tsx']) expect(src(f)).toContain('<PageTitle>');
-    expect(src('ui.tsx')).toMatch(/sticky top-0 z-30 flex h-16 items-center bg-slate-50 ps-16 pe-28/); // pe-28 clears the accessibility and theme buttons
+    expect(src('ui.tsx')).toMatch(/sticky top-\[var\(--save-banner,0px\)\] z-30 flex h-16 items-center bg-slate-50 ps-16 pe-28/); // pe-28 clears the accessibility and theme buttons
     expect(src('ui.tsx')).toMatch(/<h1 className="text-2xl font-extrabold">\{children\}<\/h1>/);
   });
 });

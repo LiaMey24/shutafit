@@ -14,7 +14,7 @@ export default function ProfileCardPreview() {
   const navigate = useNavigate();
   const me = useApp((s) => s.me)!;
   return (
-    <div className="flex h-[calc(100dvh-58px)] flex-col px-4 pt-14 pb-3">
+    <div className="flex h-[calc(100dvh-58px-var(--save-banner,0px))] flex-col px-4 pt-14 pb-3">
       <h1 className="sr-only">{t('profile.previewTitle')}</h1>
       <article aria-labelledby={`card-${me.id}`} className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-slate-200">
         <ProfileCardHead profile={me} />
