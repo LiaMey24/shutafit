@@ -73,6 +73,8 @@ test("a new account in the same browser gets nothing of the previous person's da
   await expect(page.getByLabel('שם פרטי (חובה)')).toBeVisible();
 
   // The first person's profile and chat are on the device; then the session ends without a logout.
+  // Done from a page without the app, whose polling would write its own copy over this.
+  await page.goto('/icon.svg');
   await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('shutafit-v1')!);
     const filters = { maxBudget: 3000, areas: ['tlv'], smokes: false, okWithSmoker: false, hasPet: false, okWithPet: true, keepsKosher: false, kosherIsDealBreaker: false, keepsShabbat: false, shabbatIsDealBreaker: false };
@@ -81,10 +83,8 @@ test("a new account in the same browser gets nothing of the previous person's da
     localStorage.setItem('shutafit-v1', JSON.stringify(saved));
     localStorage.removeItem('e2e-user');
   });
-  await page.reload();
-  expect(await stored()).toContain('FirstSecret');
-
   await page.goto('/#/login');
+  expect(await stored()).toContain('FirstSecret');
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
   await page.getByLabel('שם').fill('second');
   await page.getByLabel('אימייל').fill('second@example.test');
