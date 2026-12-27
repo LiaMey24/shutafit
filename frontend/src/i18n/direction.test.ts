@@ -110,7 +110,7 @@ describe('layout: balanced margins, shared page titles, floating buttons', () =>
   });
   it('My Profile, Matches and Chats share one page-title component (same type, start-aligned, sticky)', () => {
     for (const f of ['MyProfile.tsx', 'Matches.tsx', 'Chats.tsx']) expect(src(f)).toContain('<PageTitle>');
-    expect(src('ui.tsx')).toMatch(/sticky top-0 z-30 flex h-16 items-center bg-slate-50 ps-16 pe-28/); // pe-28 clears the accessibility and theme buttons
+    expect(src('ui.tsx')).toMatch(/sticky top-0 z-30 flex h-16 items-center bg-slate-50 ps-16 pe-40/); // pe-40 clears the accessibility, theme and language buttons
     expect(src('ui.tsx')).toMatch(/<h1 className="text-2xl font-extrabold">\{children\}<\/h1>/);
   });
 });
@@ -137,6 +137,6 @@ describe('regressions found in the final acceptance run', () => {
   it('the accessibility statement starts below the floating accessibility button and Discover keeps clear of it', () => {
     expect(src('AccessibilityStatement.tsx')).toContain('pt-16 pb-8');
     expect(src('Discover.tsx')).toContain('flex-col px-4 pt-5 pb-3');
-    expect(src('Discover.tsx')).toContain('justify-between gap-1.5 ps-12 pe-24'); // title and swipe counter never touch, and clear both end buttons, at 360px
+    expect(src('Discover.tsx')).toContain('justify-between gap-1.5 ps-12 pe-36'); // title and swipe counter never touch, and clear both end buttons, at 360px
   });
 });

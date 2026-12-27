@@ -104,7 +104,7 @@ export default function Chat() {
 
   return (
     <div className="flex h-dvh flex-col bg-slate-50" style={viewportH ? { height: viewportH } : undefined}>
-      <header className="flex items-center gap-2 border-b border-slate-200 bg-white py-2 ps-16 pe-14">
+      <header className="flex items-center gap-2 border-b border-slate-200 bg-white px-2 pt-16 pb-2">
         <button type="button" onClick={goBack} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-700 hover:bg-slate-100" aria-label={t('chat.back')}>
           <ArrowIcon className="ltr:rotate-180" />
         </button>

@@ -1,7 +1,6 @@
-import { useState, type ReactNode } from 'react';
 import { CHIP_MARK, CHIP_NEUTRAL, CHIP_SELECTED, TAP_TARGET, type ChipVariant } from '../design/tokens';
-import { LANGS, useLang, useT, type Lang } from '../i18n';
 import { radioKeys } from './ui';
+import type { ReactNode } from 'react';
 
 /**
  * Toggle chip. Unselected = neutral gray; selected = the variant's colour (see design/tokens.ts).
@@ -103,30 +102,6 @@ export function SegmentedControl<V extends string>({
           </button>
         );
       })}
-    </div>
-  );
-}
-
-/** Hebrew / English switch. Changing it persists the choice and flips <html lang dir> immediately. */
-export function LanguageSwitch({ className = '' }: { className?: string }) {
-  const lang = useLang((s) => s.lang);
-  const setLang = useLang((s) => s.setLang);
-  const { t } = useT();
-  const [announce, setAnnounce] = useState('');
-  const options: SegmentOption<Lang>[] = LANGS.map((l) => ({ value: l, label: l === 'he' ? 'עברית' : 'English', lang: l }));
-  return (
-    <div className={className}>
-      <SegmentedControl
-        label={t('lang.interfaceLanguage')}
-        options={options}
-        value={lang}
-        onChange={(l) => {
-          if (l === lang) return;
-          setLang(l);
-          setAnnounce(l === 'he' ? 'השפה שונתה לעברית' : 'Language changed to English');
-        }}
-      />
-      <p role="status" className="sr-only">{announce}</p>
     </div>
   );
 }

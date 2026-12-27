@@ -11,7 +11,6 @@ import { PrimaryButton, Section } from '../components/ui';
 import { Chip } from '../components/design';
 import { tidyPets } from '../matching/conditions';
 import LanguageMultiSelect from '../components/LanguageMultiSelect';
-import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
 import { WarningIcon } from '../components/icons';
 import { emptyProfile } from '../data/newProfile';
 import { PreferenceScales } from '../components/PreferenceScales';
@@ -129,9 +128,8 @@ export default function Onboarding() {
         <div className="mb-3 flex flex-wrap-reverse items-center gap-x-2">
           <div className="flex min-w-0 flex-1 basis-[7rem] flex-wrap items-center justify-between gap-2 break-words">
             <span className="text-xl font-extrabold text-brand-600">{t('common.appName')}</span>
-            <InterfaceLanguageMenu buttonOnly />
           </div>
-          <span aria-hidden="true" className="ms-auto h-10 w-[7.5rem] max-w-full" />
+          <span aria-hidden="true" className="ms-auto h-10 w-[9rem] max-w-full" />
         </div>
         <div className="mb-2 flex justify-center">
           <span role="status" className="rounded-full border border-brand-200 bg-brand-100 px-3 py-0.5 text-xs font-bold text-brand-700">
