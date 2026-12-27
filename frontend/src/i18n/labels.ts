@@ -9,7 +9,7 @@ import { translate, type Lang, type MessageKey } from './index';
  */
 const EN_OPTIONS: Record<string, string> = {
   // Added by the questionnaire update (weekend, TV, music, hobbies, pets)
-  writing: '✍️ Writing', news: 'News', none: "Don't watch TV", any: "Don't care", israeli: 'Israeli', mainstream: 'Whatever is mainstream',
+  music: '🎵 Music', movies: '🎬 Movies and series', writing: '✍️ Writing', news: 'News', none: "Don't watch TV", any: "Don't care", israeli: 'Israeli', mainstream: 'Whatever is mainstream',
   hosting: 'Hosting at my place', work: 'Studying / working from home', sleep: 'Catching up on sleep',
   dog: 'Dog', cat: 'Cat', other: 'Other', preferNot: 'Prefer not', yes: 'Yes', no: 'No',
   // areas

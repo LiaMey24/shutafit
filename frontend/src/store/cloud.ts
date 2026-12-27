@@ -54,7 +54,7 @@ export function toRow(p: Profile): Row {
     presence: p.habits.presence,
     guests: p.habits.guests,
     noise: p.habits.noise,
-    social_battery: p.personality.socialBattery,
+    social_battery: p.personality.socialBattery > 0 ? p.personality.socialBattery : null,
     weekend: p.personality.weekend,
     hobbies: p.personality.hobbies,
     shows: p.personality.shows,
@@ -97,7 +97,7 @@ export function fromRow(r: Row, id = 'me'): Profile {
       noise: r.noise as number,
     },
     personality: {
-      socialBattery: r.social_battery as number,
+      socialBattery: (r.social_battery as number | null) ?? 0,
       weekend: toWeekends(r.weekend),
       hobbies: toHobbies(r.hobbies),
       shows: toShows(r.shows),

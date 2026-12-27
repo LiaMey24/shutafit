@@ -411,6 +411,7 @@ export const en: Messages = {
     flexible: 'Flexible',
     aboutTitle: 'About me',
     noBio: 'No description yet.',
+    hobbies: 'Hobbies',
     spokenLanguages: 'Languages',
     conditionsTitle: 'Conditions',
     lifestyleTitle: 'Lifestyle',
@@ -471,7 +472,7 @@ export const en: Messages = {
       s3Hint: 'You can continue without choosing any conditions.',
       s4Title: 'Life at home',
       s4Sub: 'Everyday scenarios. There is no right answer, only an honest one.',
-      s4Hint: 'To finish, answer all the habit questions and the social battery question, pick a weekend style and at least one hobby.',
+      s4Hint: 'To finish, answer all the habit questions and pick at least one hobby.',
     },
     fields: {
       changePhoto: 'Change photo',

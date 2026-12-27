@@ -10,7 +10,7 @@ import type { Profile } from '../types';
 import { passesHardFilters } from './hardFilters';
 import { buildInsights } from './insights';
 import { pickShows, toShows } from '../data/questions';
-import { jaccard, matchScore, showsSimilarity } from './score';
+import { jaccard, matchScore, personalityScore, showsSimilarity } from './score';
 import { monthKey } from '../data/moveIn';
 import { EMPTY_FILTERS, activeFilterCount, cycleArea, matchesSearch, resetSection, toggleTrait, type SearchFilters } from './searchFilters';
 import { filterMatches, sortMatches, type MatchRow } from './matchList';
@@ -245,5 +245,15 @@ describe('neighborhoods and typed areas', () => {
 
   it('knows every city of the filter sheet by the same id and name', () => {
     for (const a of AREAS) expect(areaLabel(a.id)).toBe(a.label);
+  });
+});
+
+describe('unanswered social energy (no longer asked at sign-up)', () => {
+  it('is neutral, never a negative similarity, and never changes the habit part', () => {
+    const a = makeProfile();
+    const b = makeProfile();
+    const none = { ...a, personality: { ...a.personality, socialBattery: 0 } };
+    expect(personalityScore(none.personality, b.personality)).toBeGreaterThanOrEqual(0);
+    expect(matchScore(none, b).habits).toBe(matchScore(a, b).habits);
   });
 });

@@ -13,6 +13,9 @@ const WORDS = {
   en: /hobb|vibe|music|binge|shows|series|weekend|personality|interests/i,
 };
 
+/** Hobbies are shown under the bio on the card's About tab (the only personality item shown on a screen). */
+const ALLOWED = new Set(['card.hobbies']);
+
 function strings(o: unknown, path = ''): [string, string][] {
   if (typeof o === 'string') return [[path, o]];
   if (typeof o !== 'object' || o === null) return [];
@@ -22,7 +25,7 @@ function strings(o: unknown, path = ''): [string, string][] {
 describe('no personality / vibe wording outside the questionnaire', () => {
   for (const [lang, dict] of [['he', he], ['en', en]] as const) {
     it(`${lang}: screens and insights are free of it`, () => {
-      const hits = SCREEN_GROUPS.flatMap((g) => strings((dict as Record<string, unknown>)[g], g)).filter(([, v]) => WORDS[lang].test(v));
+      const hits = SCREEN_GROUPS.flatMap((g) => strings((dict as Record<string, unknown>)[g], g)).filter(([key, v]) => !ALLOWED.has(key) && WORDS[lang].test(v));
       expect(hits).toEqual([]);
     });
   }

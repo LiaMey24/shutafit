@@ -51,7 +51,8 @@ export function personalityScore(a: Personality, b: Personality): number {
   const w = PERSONALITY_WEIGHTS;
   return (
     w.hobbies * jaccard(a.hobbies, b.hobbies) +
-    w.socialBattery * scaleSimilarity(a.socialBattery, b.socialBattery) +
+    // Not asked at sign-up any more: unanswered (0) is neutral, like an empty tag list, never a negative similarity.
+    w.socialBattery * (a.socialBattery > 0 && b.socialBattery > 0 ? scaleSimilarity(a.socialBattery, b.socialBattery) : 0.5) +
     w.shows * showsSimilarity(a.shows, b.shows) +
     w.music * jaccard(a.music, b.music) +
     w.weekend * jaccard(a.weekend, b.weekend)

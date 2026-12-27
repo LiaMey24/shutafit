@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS, pickShows, type Option } from '../data/questions';
+import { HOBBIES, type Option } from '../data/questions';
 import { normalizeLanguages } from '../data/languages';
 import { useApp } from '../store/useApp';
 import { cloudConfigured } from '../lib/neon';
 import { useT, type Lang } from '../i18n';
-import { habitQuestion, habitTopic, optionLabel } from '../i18n/labels';
-import type { Profile, Weekend } from '../types';
+import { optionLabel } from '../i18n/labels';
+import type { Profile } from '../types';
 import PhotoPicker from '../photo/PhotoPicker';
 import { lastWriteOk } from '../store/safeStorage';
 import { cloudUser } from '../store/cloud';
-import { ChipSelect, PrimaryButton, ScalePicker, Section } from '../components/ui';
+import { ChipSelect, PrimaryButton, Section } from '../components/ui';
 import { Chip } from '../components/design';
 import { ConditionGroup, LifestyleChips } from '../components/ConditionUI';
 import { conditionState, lifestyleOf, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
@@ -73,7 +73,7 @@ export default function Onboarding() {
     d.name.trim().length > 0 && d.age >= 16 && d.age <= 99,
     d.filters.areas.length > 0,
     true,
-    Object.values(d.habits).every((v) => v > 0) && d.personality.socialBattery > 0 && d.personality.weekend.length > 0 && d.personality.hobbies.length > 0,
+    Object.values(d.habits).every((v) => v > 0) && d.personality.hobbies.length > 0,
   ][step];
 
   async function finish() {
@@ -224,25 +224,8 @@ export default function Onboarding() {
         {step === 3 && (
           <>
             <HabitFields card value={d} update={setD} />
-            <Section title={habitTopic(lang, SOCIAL_QUESTION.key)}>
-              <ScalePicker
-                question={habitQuestion(lang, SOCIAL_QUESTION.key).question}
-                options={habitQuestion(lang, SOCIAL_QUESTION.key).options}
-                value={d.personality.socialBattery}
-                onChange={(socialBattery) => setP({ socialBattery })}
-              />
-            </Section>
-            <Section title={t('onboarding.step4.weekend')}>
-              <ChipSelect label={t('onboarding.step4.weekend')} options={localized(lang, WEEKENDS)} value={d.personality.weekend} onChange={(weekend) => setP({ weekend: weekend as Weekend[] })} />
-            </Section>
             <Section title={t('onboarding.step4.hobbies')}>
               <ChipSelect label={t('onboarding.step4.hobbies')} options={localized(lang, HOBBIES)} value={d.personality.hobbies} max={5} onChange={(hobbies) => setP({ hobbies })} />
-            </Section>
-            <Section title={t('onboarding.step4.shows')}>
-              <ChipSelect label={t('onboarding.step4.shows')} options={localized(lang, SHOWS)} value={d.personality.shows} onChange={(shows) => setP({ shows: pickShows(d.personality.shows, shows) })} />
-            </Section>
-            <Section title={t('onboarding.step4.music')}>
-              <ChipSelect label={t('onboarding.step4.music')} options={localized(lang, MUSIC)} value={d.personality.music} onChange={(music) => setP({ music })} />
             </Section>
           </>
         )}

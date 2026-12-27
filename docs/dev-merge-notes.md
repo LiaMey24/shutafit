@@ -27,3 +27,8 @@ Branch: `merge/dev-into-mary-ui` (local; nothing pushed, Dev untouched). Replace
 3. Questionnaire wording of PR #23 for hobbies/TV titles was not applied (my titles kept).
 4. Groups, group detail, picker dialogs and area suggestions are Hebrew only; the English interface shows Hebrew there.
 5. Migration numbers: Dev has 004 groups, 005 pets, 006 questionnaire, 007 grants; mine is `004_profile_languages`: renumber to 008 before applying anywhere.
+
+## Sign-up trimmed (after the merge)
+- The last step asks only the five living habits and the hobbies. Social energy, weekend style, TV and music are no longer asked; hobbies gained "Music" and "Movies and series". Hobbies show under the bio on the card's About tab (and the card preview); nothing else personality-related is shown.
+- Existing answers are kept in the database and in saved profiles (not shown, still used by the score). Unanswered social energy is neutral in the score.
+- **Needs migration `008_optional_social_energy.sql`** (drops NOT NULL on `profiles.social_battery`). Until Lia applies it, saving a profile without that answer is rejected by the database. Not applied by me.

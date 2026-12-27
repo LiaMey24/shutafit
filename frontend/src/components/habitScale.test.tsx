@@ -155,10 +155,11 @@ describe('HabitScaleInput (onboarding and My Profile editing)', () => {
     expect(html).not.toContain('aria-checked="true"');
     expect(Object.values(emptyProfile().habits).every((v) => v === 0)).toBe(true);
   });
-  it('the habits step still requires every habit before finishing, and the other questions keep their controls', () => {
-    expect(onboardingSource).toContain('Object.values(d.habits).every((v) => v > 0)');
+  it('the last sign-up step asks the five habits and the hobbies only (no social energy, weekend, TV or music)', () => {
+    expect(onboardingSource).toContain('Object.values(d.habits).every((v) => v > 0) && d.personality.hobbies.length > 0');
     expect(onboardingSource).toContain('<HabitFields card');
-    expect(onboardingSource).toMatch(/<ScalePicker[\s\S]*socialBattery/); // social battery keeps its own control, untouched
+    expect(onboardingSource).toContain("t('onboarding.step4.hobbies')");
+    for (const gone of ['socialBattery', 'step4.weekend', 'step4.shows', 'step4.music', 'WEEKENDS', 'SHOWS', 'MUSIC']) expect(onboardingSource).not.toContain(gone);
   });
   it('edited habit answers reach the comparison and the score through the same stored fields', () => {
     const base = emptyProfile();

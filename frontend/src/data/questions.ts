@@ -29,6 +29,8 @@ export const HOBBIES: Option[] = [
   { id: 'boardgames', label: '🎲 משחקי קופסה' },
   { id: 'photography', label: '📷 צילום' },
   { id: 'dancing', label: '💃 ריקוד' },
+  { id: 'music', label: '🎵 מוזיקה' },
+  { id: 'movies', label: '🎬 סרטים וסדרות' },
 ];
 
 /** Drops saved answers that are no longer offered. */
