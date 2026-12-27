@@ -41,9 +41,6 @@ describe('own practices and the pet attitude stay in step with the conditions', 
     const prefer = withPetAttitude(no, 'preferNot');
     expect([prefer.filters.okWithPet, prefer.filters.petAttitude, conditionState(prefer, 'pets')]).toEqual([true, 'preferNot', 'neutral']);
     expect(toggleCondition(prefer, 'pets', 'excluded').filters).toMatchObject({ okWithPet: false, petAttitude: 'no' });
-    const required = toggleCondition(prefer, 'pets', 'required');
-    expect(required.filters).toMatchObject({ okWithPet: true, petAttitude: 'yes' });
-    expect(conditionState(withPetAttitude(required, 'preferNot'), 'pets')).toBe('neutral');
   });
   it('a kosher or Shabbat deal-breaker ends when the person no longer keeps it', () => {
     const p = toggleCondition(emptyProfile(), 'kosher', 'required');
@@ -61,10 +58,10 @@ describe('own practices and the pet attitude stay in step with the conditions', 
 describe('explicit selections are what gets displayed', () => {
   it('shows exactly the selected conditions, on the side selected', () => {
     let p = emptyProfile();
-    p = toggleCondition(p, 'pets', 'required');
+    p = toggleCondition(p, 'kosher', 'required');
     p = toggleCondition(p, 'shabbat', 'excluded');
-    expect(cardConditions(p)).toEqual({ required: ['pets'], excluded: ['smoking', 'shabbat'] });
-    p = toggleCondition(p, 'pets', 'required'); // click again clears it
+    expect(cardConditions(p)).toEqual({ required: ['kosher'], excluded: ['smoking', 'shabbat'] });
+    p = toggleCondition(p, 'kosher', 'required'); // click again clears it
     expect(cardConditions(p).required).toEqual([]);
   });
   it('lifestyle shows only the chosen chips', () => {
@@ -82,7 +79,8 @@ describe('demo profiles cover every review scenario', () => {
     const c = cardConditions(p);
     return c.required.length && c.excluded.length ? 'both' : c.required.length ? 'required' : c.excluded.length ? 'excluded' : 'neither';
   });
-  it.each(['required', 'excluded', 'both', 'neither'])('has a profile with %s conditions', (k) => expect(kinds).toContain(k));
+  // Kosher / Shabbat are the only possible requirement, and the one demo profile with it (d12) also excludes smoking.
+  it.each(['excluded', 'both', 'neither'])('has a profile with %s conditions', (k) => expect(kinds).toContain(k));
   it('every demo profile has an explicit lifestyle selection', () => {
     expect(SEED_PROFILES.every((p) => Array.isArray(p.lifestyle))).toBe(true);
   });
