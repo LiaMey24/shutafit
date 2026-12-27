@@ -12,8 +12,8 @@ async function join(browser: Browser, name: string): Promise<Page> {
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
 
   await expect(page).toHaveURL(/onboarding/); // a new account goes straight to the questionnaire, not back to the landing page
-  await page.getByLabel('שם פרטי (חובה)').fill(name);
-  const age = page.getByLabel('גיל (חובה, 18–99)');
+  await page.getByLabel('שם פרטי', { exact: true }).fill(name);
+  const age = page.getByLabel('גיל (18+)');
   const next = page.getByRole('button', { name: 'המשך' });
   await age.fill('17');
   await expect(next).toBeDisabled();

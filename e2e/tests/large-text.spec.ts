@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test';
 // Text at 200% on a narrow phone (WCAG resize text, and the largest size in the accessibility menu): every sign-up
 // step stays within the screen and usable, in both languages.
 const WORDS = {
-  he: { next: 'המשך', name: 'שם פרטי (חובה)', age: 'גיל (חובה, 18–99)', area: 'חיפוש עיר או שכונה', hasPet: 'יש לי חיית מחמד', yes: 'כן' },
-  en: { next: 'Continue', name: 'First name (required)', age: 'Age (required, 18–99)', area: 'Search for a city or neighborhood', hasPet: 'I have a pet', yes: 'Yes' },
+  he: { next: 'המשך', name: 'שם פרטי', age: 'גיל (18+)', area: 'חיפוש עיר או שכונה', hasPet: 'יש לי חיית מחמד', yes: 'כן' },
+  en: { next: 'Continue', name: 'First name', age: 'Age (18+)', area: 'Search for a city or neighborhood', hasPet: 'I have a pet', yes: 'Yes' },
 };
 
 for (const [lang, words] of Object.entries(WORDS)) test(`sign-up fits a narrow screen at 200% text (${lang})`, async ({ page }) => {

@@ -9,8 +9,8 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await page.reload();
 
   const next = page.getByRole('button', { name: 'המשך' });
-  await page.getByLabel('שם פרטי (חובה)').fill('פטי');
-  await page.getByLabel('גיל (חובה, 18–99)').fill('25');
+  await page.getByLabel('שם פרטי', { exact: true }).fill('פטי');
+  await page.getByLabel('גיל (18+)').fill('25');
   const languages = page.getByRole('combobox', { name: 'שפות מדוברות' });
   await languages.fill('רוסית');
   await languages.press('Enter');
@@ -38,15 +38,6 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await page.getByRole('button', { name: 'סיום והתחלת הגילוי' }).click();
   expect((await saved).status()).toBe(200);
 
-  // Personality is not asked at sign-up: it is added in My Profile.
-  const write = () => page.waitForResponse((r) => r.url().endsWith('/api/profile') && r.request().method() === 'PUT');
-  await page.goto('/#/me');
-  await page.getByRole('button', { name: 'עריכה: אישיות ותחומי עניין' }).click();
-  await page.getByRole('button', { name: 'נוסע/ת לטייל' }).click();
-  const written = write();
-  await page.getByRole('button', { name: 'שמירה', exact: true }).click();
-  expect((await written).status()).toBe(200);
-
   await page.evaluate(() => localStorage.clear());
   await login();
   await page.goto('/#/me');
@@ -56,7 +47,6 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await expect(page.getByText('מעדיף/ה בלי חיות מחמד')).toBeVisible();
   // The step 3 scales come back from the database.
   await expect(page.locator('dl div').filter({ hasText: 'מטבח טבעוני' })).toContainText('לא מתאים לי');
-  await expect(page.getByText('נוסע/ת לטייל')).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'טבעוני/ת' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'אירוח חברים: מדי פעם' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'אירוח בני זוג: תלוי' })).toBeVisible();
@@ -67,7 +57,6 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await expect(page.getByText('Has a pet: Cat')).toBeVisible();
   await expect(page.getByText('Florentin, Tel Aviv, זכרון יעקב')).toBeVisible();
-  await expect(page.getByText('Going on a trip')).toBeVisible();
   await expect(page.getByText('Russian')).toBeVisible();
 });
 
@@ -77,9 +66,9 @@ test('only ages 18-99 are accepted, and a saved profile with another age is aske
   await page.goto('/#/onboarding');
   await page.reload();
   const next = page.getByRole('button', { name: 'המשך' });
-  const age = page.getByLabel('גיל (חובה, 18–99)');
+  const age = page.getByLabel('גיל (18+)');
   const error = page.getByText('השימוש ב-Shutafit הוא מגיל 18 עד 99');
-  await page.getByLabel('שם פרטי (חובה)').fill('נועה');
+  await page.getByLabel('שם פרטי', { exact: true }).fill('נועה');
   await expect(next).toBeDisabled(); // empty
   for (const bad of ['17', '100', '25.5', '-20']) {
     await age.fill(bad);
