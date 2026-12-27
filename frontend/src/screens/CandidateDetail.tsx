@@ -9,7 +9,7 @@ import { areaLabel } from '../data/areas';
 import { HABIT_QUESTIONS } from '../data/questions';
 import { useT, type MessageKey } from '../i18n';
 import { languageLabel, reasonLabels } from '../i18n/labels';
-import { passesHardFilters } from '../matching/hardFilters';
+import { passesDealBreakers } from '../matching/preferences';
 import { cardConditions, cardLifestyle, categoryScores, type CategoryKey } from '../matching/cardData';
 import { monthLabel } from '../data/moveIn';
 import { buildInsights } from '../matching/insights';
@@ -57,7 +57,7 @@ export default function CandidateDetail() {
   const conditions = cardConditions(other);
   const traits = cardLifestyle(other);
   const spoken = other.languages ?? [];
-  const filter = passesHardFilters(me.filters, other.filters);
+  const filter = passesDealBreakers(me, other);
 
   function act(dir: SwipeDir) {
     if (swipe(id, dir)) setShowMatch(true);

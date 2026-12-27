@@ -9,12 +9,12 @@ import type { Profile } from '../types';
 import PhotoPicker from '../photo/PhotoPicker';
 import { PrimaryButton, Section } from '../components/ui';
 import { Chip } from '../components/design';
-import { ConditionGroup, LifestyleChips } from '../components/ConditionUI';
-import { conditionState, lifestyleOf, tidyPets, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
+import { tidyPets } from '../matching/conditions';
 import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
 import { WarningIcon } from '../components/icons';
 import { emptyProfile } from '../data/newProfile';
+import { PreferenceScales } from '../components/PreferenceScales';
 import { HabitFields, HousingFields, PracticeFields } from '../components/ProfileFields';
 import { HobbyFields } from '../components/Personality';
 
@@ -28,7 +28,7 @@ const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 
  * Onboarding and "edit profile" (Stitch "Final UI", four steps):
  *  1 details (photo, name, age, gender, occupation, bio, spoken languages)
  *  2 what I'm looking for (move-in month, budget, areas)
- *  3 about me and what matters to me (own practices, required / not for me chips, lifestyle)
+ *  3 about me and what matters to me (own practices, four-level preference scales)
  *  4 life at home (the existing habit scenarios and personality questions)
  * Every question of the original questionnaire is kept. The answers live in one state object, so they
  * survive Back / Continue. The last step saves; the app only moves on after the save succeeded.
@@ -208,16 +208,9 @@ export default function Onboarding() {
         {step === 2 && (
           <>
             <PracticeFields card value={d} update={setD} />
-            <Section title={`✓ ${t('onboarding.step3.requiredTitle')}`}>
-              <p className="mb-3 text-xs text-slate-600">{t('onboarding.step3.conditionsHint')}</p>
-              <ConditionGroup side="required" label={t('onboarding.step3.requiredTitle')} stateOf={(id) => conditionState(d, id)} onToggle={(id, side) => setD((cur) => toggleCondition(cur, id, side))} />
-            </Section>
-            <Section title={`✕ ${t('onboarding.step3.excludedTitle')}`}>
-              <ConditionGroup side="excluded" label={t('onboarding.step3.excludedTitle')} stateOf={(id) => conditionState(d, id)} onToggle={(id, side) => setD((cur) => toggleCondition(cur, id, side))} />
-            </Section>
-            <Section title={t('onboarding.step3.lifestyle')}>
-              <p className="mb-3 text-xs text-slate-600">{t('onboarding.step3.lifestyleHint')}</p>
-              <LifestyleChips label={t('onboarding.step3.lifestyle')} selected={lifestyleOf(d)} onToggle={(id) => setD((cur) => toggleLifestyleOf(cur, id))} />
+            <Section title={t('preferences.title')}>
+              <p className="text-xs text-slate-600">{t('preferences.hint')}</p>
+              <PreferenceScales value={d} update={setD} />
             </Section>
           </>
         )}

@@ -61,6 +61,10 @@ export function toRow(p: Profile): Row {
     music: p.personality.music,
     // Column added by backend/db/migrations/008_profile_languages.sql.
     languages: normalizeLanguages(p.languages),
+    // Columns added by backend/db/migrations/012_roommate_preferences.sql.
+    roommate_prefs: p.roommatePrefs ?? {},
+    hosts_partners: p.hostsPartners ?? null,
+    lifestyle: p.lifestyle ?? null,
   };
 }
 
@@ -74,6 +78,9 @@ export function fromRow(r: Row, id = 'me'): Profile {
     photo: (r.photo as string | null) ?? undefined,
     // Absent until the languages column exists in the database.
     languages: r.languages === undefined ? undefined : normalizeLanguages(r.languages),
+    roommatePrefs: r.roommate_prefs && Object.keys(r.roommate_prefs).length ? (r.roommate_prefs as Profile['roommatePrefs']) : undefined,
+    hostsPartners: (r.hosts_partners as boolean | null) ?? undefined,
+    lifestyle: (r.lifestyle as string[] | null) ?? undefined,
     filters: {
       maxBudget: r.max_budget as number,
       areas: r.areas as string[],

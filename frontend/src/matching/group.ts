@@ -1,6 +1,6 @@
 import { HABIT_QUESTIONS } from '../data/questions';
 import type { HabitKey, Profile } from '../types';
-import { passesHardFilters } from './hardFilters';
+import { passesDealBreakers } from './preferences';
 import { buildInsights } from './insights';
 import { livingScore } from './score';
 import type { Lang } from '../i18n';
@@ -35,7 +35,7 @@ export function groupCompatibility(members: Profile[], lang: Lang = 'he'): Group
       b,
       score: livingScore(a, b),
       gapTopics: buildInsights(a, b, lang).gaps.map((g) => g.topic),
-      clashes: reasonLabels(lang, passesHardFilters(a.filters, b.filters).reasons),
+      clashes: reasonLabels(lang, passesDealBreakers(a, b).reasons),
     })),
   );
   pairs.sort((x, y) => x.score - y.score);

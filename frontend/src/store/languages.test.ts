@@ -129,12 +129,13 @@ describe('profile save failure and retry (onboarding)', () => {
     expect(useApp.getState().languagesDirty).toBe(false);
   });
 
-  it('keeps the local-only condition and lifestyle choices across the login sync', async () => {
+  it('keeps this device\'s condition and lifestyle choices when the database has none', async () => {
     const { useApp, push } = await setup();
     void push;
     const local = { ...base, conditionPrefs: { hosting: 'required' as const }, hostsPartners: true, lifestyle: ['vegan'], languages: [] as string[] };
     useApp.setState({ me: local, languagesAware: true, languagesDirty: false });
-    useApp.getState().hydrate(cloudState([]));
+    const cloud = cloudState([]);
+    useApp.getState().hydrate({ ...cloud, me: { ...cloud.me, conditionPrefs: undefined, hostsPartners: undefined, lifestyle: undefined } });
     const me = useApp.getState().me!;
     expect(me.conditionPrefs).toEqual({ hosting: 'required' });
     expect(me.hostsPartners).toBe(true);
