@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import EmbeddedPostgres from 'embedded-postgres';
+import pg from '../backend/node_modules/pg/lib/index.js';
 import express from '../backend/node_modules/express/index.js';
 import { generateKeyPair, SignJWT } from '../backend/node_modules/jose/dist/webapi/index.js';
 
@@ -14,6 +15,12 @@ await db.initialise();
 await db.start();
 await db.createDatabase('e2e');
 process.env.DATABASE_URL = 'postgresql://postgres:local-test-only@127.0.0.1:54329/e2e';
+// Neon's Data API grants `authenticated` full access to every new table by default. Do the same here,
+// so the tests catch a migration that forgets to take the extra privileges away.
+const admin = new pg.Client({ connectionString: process.env.DATABASE_URL });
+await admin.connect();
+await admin.query('create role authenticated nologin; alter default privileges in schema public grant select, insert, update, delete on tables to authenticated');
+await admin.end();
 execFileSync('node', [fileURLToPath(new URL('../backend/scripts/migrate.js', import.meta.url))], { stdio: 'inherit' });
 
 const { createApp } = await import('../backend/src/app.js');

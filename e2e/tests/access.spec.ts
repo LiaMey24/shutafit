@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import pg from '../../backend/node_modules/pg/lib/index.js';
 
 // Calls the API directly, as a hostile client would, to check what the database refuses.
 async function user(request: APIRequestContext, name: string) {
@@ -59,6 +60,39 @@ test('group access rules hold against direct API calls', async ({ request }) => 
   // Bad input is refused, not a server error.
   expect((await a('POST', '/groups/not-a-uuid/messages', { id: crypto.randomUUID(), body: 'x' })).status()).toBeLessThan(500);
   expect((await a('POST', '/groups', { name: '   ', memberIds: ['u-b1'] })).status()).toBe(400);
+});
+
+// Signed-in users can also reach the tables through Neon's Data API, without our backend, so the grants must hold by themselves.
+test('a membership row cannot be moved to another group, even with direct SQL', async ({ request }) => {
+  const [a, b, c, d] = [await user(request, 'a2'), await user(request, 'b2'), await user(request, 'c2'), await user(request, 'd2')];
+  await matchUp(a, 'u-a2', b, 'u-b2');
+  await matchUp(c, 'u-c2', d, 'u-d2');
+  const target = (await (await a('POST', '/groups', { name: 'target', memberIds: ['u-b2'] })).json()).id;
+  await c('POST', '/groups', { name: 'own', memberIds: ['u-d2'] });
+
+  const db = new pg.Client({ connectionString: 'postgresql://postgres:local-test-only@127.0.0.1:54329/e2e' });
+  await db.connect();
+  const asC = async (sql: string, values: unknown[] = []) => {
+    await db.query('begin');
+    try {
+      await db.query('set local role authenticated');
+      await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: 'u-c2' })]);
+      await db.query(sql, values);
+      return 'ok';
+    } catch (e) {
+      return (e as { code?: string }).code;
+    } finally {
+      await db.query('rollback');
+    }
+  };
+  try {
+    expect(await asC("update group_members set group_id = $1 where profile_id = 'u-c2'", [target])).toBe('42501');
+    expect(await asC('update group_members set group_id = $1', [target])).toBe('42501');
+    expect(await asC("update group_members set invited_by = 'u-a2' where profile_id = 'u-c2'")).toBe('42501');
+    expect(await asC("update group_members set status = 'accepted' where profile_id = 'u-c2'")).toBe('ok');
+  } finally {
+    await db.end();
+  }
 });
 
 /** Ids of seeded demo profiles. */

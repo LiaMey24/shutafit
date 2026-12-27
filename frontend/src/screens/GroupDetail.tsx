@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Avatar, ScoreRing, Section } from '../components/ui';
+import { cloudConfigured } from '../lib/neon';
 import { groupCompatibility, MAX_GROUP_SIZE } from '../matching/group';
 import { cloudUser } from '../store/cloud';
 import { getProfile, useApp } from '../store/useApp';
@@ -20,7 +21,8 @@ export default function GroupDetail() {
   const thread = useGroups((s) => s.messages[id] ?? EMPTY);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
-  const endRef = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState(false);
+  const logRef = useRef<HTMLDivElement>(null);
   const uid = cloudUser();
   const joined = group?.members.some((m) => m.profileId === uid && m.status === 'accepted') ?? false;
 
@@ -32,9 +34,12 @@ export default function GroupDetail() {
   }, [id, joined]);
 
   useEffect(() => {
-    if (thread.length) endRef.current?.scrollIntoView({ block: 'nearest' });
+    // Scroll the chat box only: scrollIntoView would also move the page away from the members and scores.
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
   }, [thread.length]);
 
+  if (!cloudConfigured) return <Navigate to="/groups" replace />;
   if (!loaded) return <p role="status" className="p-8 text-center text-slate-700">טוען...</p>;
   if (!group || !joined) return <Navigate to="/groups" replace />;
 
@@ -48,11 +53,16 @@ export default function GroupDetail() {
     .flatMap((pid) => getProfile(pid) ?? []);
 
   async function run(action: () => Promise<unknown>) {
+    // One action at a time: a double tap must not send a message or an invitation twice.
+    if (busy) return;
+    setBusy(true);
     setError('');
     try {
       await action();
     } catch {
       setError('הפעולה לא הצליחה. כדאי לנסות שוב.');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -93,7 +103,7 @@ export default function GroupDetail() {
         {invitable.length > 0 && group.members.length < MAX_GROUP_SIZE && (
           <div className="mt-3 flex flex-wrap gap-2">
             {invitable.map((p) => (
-              <button key={p.id} type="button" onClick={() => void run(() => inviteMember(id, p.id))} className="rounded-full border border-brand-500 px-3 py-1 text-xs font-semibold text-brand-600">
+              <button key={p.id} type="button" disabled={busy} onClick={() => void run(() => inviteMember(id, p.id))} className="rounded-full border border-brand-500 px-3 py-1 text-xs font-semibold text-brand-600">
                 הזמנת {p.name}
               </button>
             ))}
@@ -126,7 +136,7 @@ export default function GroupDetail() {
       </Section>
 
       <Section title="צ׳אט קבוצתי">
-        <div role="log" aria-live="polite" aria-label={`הודעות בקבוצה ${group.name}`} className="max-h-72 space-y-2 overflow-y-auto">
+        <div ref={logRef} tabIndex={0} role="log" aria-live="polite" aria-label={`הודעות בקבוצה ${group.name}`} className="max-h-72 space-y-2 overflow-y-auto">
           {thread.length === 0 && <p className="text-sm text-slate-600">עוד אין הודעות.</p>}
           {thread.map((m) => (
             <div key={m.id} className={`rounded-2xl px-3 py-2 text-sm ${m.senderId === uid ? 'bg-brand-500 text-white' : 'bg-slate-100 text-slate-800'}`}>
@@ -134,11 +144,10 @@ export default function GroupDetail() {
               {m.text}
             </div>
           ))}
-          <div ref={endRef} />
         </div>
         <form onSubmit={onSubmit} className="mt-3 flex gap-2">
           <input value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} aria-label="הודעה לקבוצה" placeholder="הודעה לקבוצה…" className="min-w-0 flex-1 rounded-full border border-slate-300 bg-slate-50 px-4 py-2" />
-          <button type="submit" disabled={!text.trim()} className="rounded-full bg-brand-500 px-5 font-bold text-white disabled:opacity-40">
+          <button type="submit" disabled={busy || !text.trim()} className="rounded-full bg-brand-500 px-5 font-bold text-white disabled:opacity-40">
             שליחה
           </button>
         </form>

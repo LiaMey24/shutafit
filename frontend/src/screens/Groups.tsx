@@ -39,7 +39,12 @@ export default function Groups() {
   }
 
   if (!cloudConfigured) {
-    return <p className="px-4 pt-16 text-center text-slate-600">קבוצות זמינות רק כשמחוברים לחשבון.</p>;
+    return (
+      <div className="space-y-4 px-4 pt-5 pb-4">
+        <h1 className="ps-12 text-2xl font-extrabold">הקבוצות שלי</h1>
+        <p className="text-slate-600">קבוצות זמינות רק כשמחוברים לחשבון.</p>
+      </div>
+    );
   }
 
   return (
