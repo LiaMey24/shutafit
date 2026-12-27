@@ -3,11 +3,6 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../store/useApp';
 import { ArrowIcon } from '../components/icons';
 
-/** Placeholder marker for details the team still has to fill in. */
-function Todo({ children }: { children: ReactNode }) {
-  return <mark className="rounded bg-amber-100 px-1 text-amber-900">[להשלמה: {children}]</mark>;
-}
-
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2 rounded-2xl bg-white p-4 text-sm leading-relaxed text-slate-800 shadow-sm">
@@ -27,7 +22,7 @@ export default function AccessibilityStatement() {
       </Link>
       <h1 className="text-2xl font-extrabold">הצהרת נגישות</h1>
       <p className="text-sm text-slate-600">
-        עודכנה לאחרונה: <time dateTime="2026-12-07">7 בדצמבר 2026</time>
+        עודכנה לאחרונה: <time dateTime="2026-12-27">27 בדצמבר 2026</time>
       </p>
 
       <Block title="על ההצהרה והתקן">
@@ -73,8 +68,8 @@ export default function AccessibilityStatement() {
       <Block title="מגבלות ידועות ודרכים חלופיות">
         <ul className="list-disc space-y-1 ps-5">
           <li>
-            Shutafit היא אב-טיפוס אוניברסיטאי. המשתמשים האחרים הם פרופילי הדגמה, אין שרת, וכל הנתונים נשמרים רק בדפדפן שלך. התשובות בצ׳אט
-            נשלחות אוטומטית לצורך הדגמה.
+            Shutafit היא אב-טיפוס אוניברסיטאי. חלק מהמשתמשים הם פרופילי הדגמה, והתשובות שלהם בצ׳אט נשלחות אוטומטית. כשמתחברים לחשבון, הנתונים
+            נשמרים בשרת ובמסד נתונים בענן, וגם בדפדפן שלך.
           </li>
           <li>אין באפליקציה תוכן שמע או וידאו, ולכן אין צורך בכתוביות או בתמלול.</li>
           <li>
@@ -82,7 +77,7 @@ export default function AccessibilityStatement() {
             נוסף.
           </li>
           <li>חלק מהסמלים (אימוג׳י) בתוך הטקסט עשויים להיות מוקראים בשמם על ידי קורא המסך.</li>
-          <li>אישור איפוס נתוני ההדגמה משתמש בחלון האישור המובנה של הדפדפן, שעיצובו אינו מושפע מתפריט הנגישות.</li>
+          <li>אישור איפוס נתוני ההדגמה ואישור עזיבת קבוצה משתמשים בחלון האישור המובנה של הדפדפן, שעיצובו אינו מושפע מתפריט הנגישות.</li>
           <li>האפליקציה עוצבה למסך טלפון. בהגדלת טקסט גבוהה, חלק מהמסכים ידרשו גלילה אנכית.</li>
           <li>
             האפליקציה טרם נבדקה בבדיקת נגישות מקצועית או עם משתמשים עם מוגבלות. אם נתקלת בבעיה, נשמח לקבל פנייה ולספק את המידע בדרך חלופית,
@@ -93,26 +88,12 @@ export default function AccessibilityStatement() {
 
       <Block title="פנייה בנושא נגישות">
         <p>נתקלת בבעיית נגישות או שיש לך הצעה לשיפור? נשמח לשמוע ולטפל בהקדם.</p>
-        <dl className="space-y-1">
-          <div>
-            <dt className="inline font-medium">רכז/ת נגישות: </dt>
-            <dd className="inline">
-              <Todo>שם ותפקיד</Todo>
-            </dd>
-          </div>
-          <div>
-            <dt className="inline font-medium">דוא״ל: </dt>
-            <dd className="inline">
-              <Todo>כתובת דוא״ל</Todo>
-            </dd>
-          </div>
-          <div>
-            <dt className="inline font-medium">טלפון: </dt>
-            <dd className="inline">
-              <Todo>מספר טלפון</Todo>
-            </dd>
-          </div>
-        </dl>
+        <p>
+          <span className="font-medium">דוא״ל: </span>
+          <a href="mailto:michelle.mor@mail.huji.ac.il" className="text-brand-700 underline">
+            <bdi>michelle.mor@mail.huji.ac.il</bdi>
+          </a>
+        </p>
         <p>כדי שנוכל לטפל בפנייה, כדאי לציין באיזה מסך נתקלת בבעיה, מה ניסית לעשות, ובאיזה דפדפן או טכנולוגיה מסייעת השתמשת.</p>
       </Block>
     </div>

@@ -23,6 +23,8 @@ function titleFor(path: string, hasProfile: boolean, lang: Lang): string | null 
       return t('titles.chats');
     case 'chat':
       return name ? t('titles.chatWith', { name }) : t('titles.chat');
+    case 'groups':
+      return id ? t('titles.group') : t('titles.groups');
     case 'me':
       return id === 'card' ? t('titles.cardPreview') : t('titles.me');
     case 'accessibility':

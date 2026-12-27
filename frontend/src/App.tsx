@@ -1,9 +1,9 @@
 import { Suspense, lazy, useEffect, type ReactNode } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useApp } from './store/useApp';
 import { useAuth } from './auth/useAuth';
-import { useSocialSync } from './store/sync';
+import { SOCIAL_POLL_MS, useSocialSync } from './store/sync';
 import A11yToolbar from './a11y/A11yToolbar';
 import { SkipLink, useRouteA11y } from './a11y/RouteA11y';
 import { useA11y, useApplyA11y } from './a11y/useA11y';
@@ -15,6 +15,10 @@ import Chat from './screens/Chat';
 import MyProfile from './screens/MyProfile';
 import Chats from './screens/Chats';
 import ProfileCardPreview from './screens/ProfileCardPreview';
+import Groups from './screens/Groups';
+import GroupDetail from './screens/GroupDetail';
+import { cloudUser } from './store/cloud';
+import { useGroups, useGroupsSync } from './store/useGroups';
 import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
@@ -51,19 +55,23 @@ function BottomNav() {
   const { t } = useT();
   // Unseen matches: matches not yet seen by opening the Matches screen. Not the total, not unread messages, not the 48 h "New" label.
   const unseen = useApp((s) => s.matches.filter((m) => !s.seenMatches.includes(m.profileId)).length);
-  const item = (to: string, icon: ReactElement, label: string, badge = 0) => (
+  // Pending group invitations (consent-based groups): shown as the badge on the Chats tab (group chats live inside Chats).
+  const invites = useGroups((s) => s.groups.filter((g) => g.members.some((m) => m.profileId === cloudUser() && m.status === 'invited')).length);
+  const { pathname } = useLocation();
+  const item = (to: string, icon: ReactElement, label: string, badge = 0, badgeLabel = t('nav.newBadge'), alsoActive = false) => (
     <NavLink
       to={to}
-      className={({ isActive }) =>
-        `flex min-h-[48px] flex-1 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-xs transition ${isActive ? 'bg-brand-100 font-bold text-brand-600' : 'text-slate-600'}`
-      }
+      className={({ isActive: on }) => {
+        const isActive = on || alsoActive;
+        return `flex min-h-[48px] flex-1 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-xs transition ${isActive ? 'bg-brand-100 font-bold text-brand-600' : 'text-slate-600'}`;
+      }}
     >
       <span className="relative">
         {icon}
         {badge > 0 && (
           <span className="absolute -top-1.5 -end-3 rounded-full bg-coral-700 px-1.5 text-[0.625rem] font-bold leading-4 text-white">
             {badge}
-            <span className="sr-only">{t('nav.newBadge')}</span>
+            <span className="sr-only">{badgeLabel}</span>
           </span>
         )}
       </span>
@@ -76,7 +84,7 @@ function BottomNav() {
           so Profile sits at the start edge in both. The DOM order is the visual order: no row-reverse. */}
       {item('/me', <PersonIcon />, t('nav.profile'))}
       {item('/matches', <HeartIcon />, t('nav.matches'), unseen)}
-      {item('/chats', <ChatIcon />, t('nav.chats'))}
+      {item('/chats', <ChatIcon />, t('nav.chats'), invites, t('nav.invitesBadge'), pathname.startsWith('/groups'))}
       {item('/discover', <CompassIcon />, t('nav.discover'))}
     </nav>
   );
@@ -103,6 +111,7 @@ export default function App() {
   }, [initAuth]);
   useRouteA11y();
   useSocialSync();
+  useGroupsSync(SOCIAL_POLL_MS);
   return (
     <MotionConfig reducedMotion={stopAnimations ? 'always' : 'user'}>
       <div className="mx-auto min-h-full max-w-[430px] bg-slate-50 sm:my-0 sm:shadow-2xl">
@@ -123,6 +132,8 @@ export default function App() {
             <Route path="/chats" element={<RequireAuth><WithNav><Chats /></WithNav></RequireAuth>} />
             <Route path="/chat/:id" element={<RequireAuth><RequireProfile><Chat /></RequireProfile></RequireAuth>} />
             <Route path="/me/card" element={<RequireAuth><WithNav><ProfileCardPreview /></WithNav></RequireAuth>} />
+            <Route path="/groups" element={<RequireAuth><WithNav><Groups /></WithNav></RequireAuth>} />
+            <Route path="/groups/:id" element={<RequireAuth><WithNav><GroupDetail /></WithNav></RequireAuth>} />
             <Route path="/me" element={<RequireAuth><WithNav><MyProfile /></WithNav></RequireAuth>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

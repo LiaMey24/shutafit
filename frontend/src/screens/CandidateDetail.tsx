@@ -4,16 +4,18 @@ import MatchModal from '../components/MatchModal';
 import HabitScale, { HabitScaleLegend } from '../components/HabitScale';
 import { ConditionSubsections, hasConditions, LifestyleTags } from '../components/ConditionUI';
 import { Hero, ScoreRing, Section } from '../components/ui';
-import { AREAS, HABIT_QUESTIONS } from '../data/questions';
+import { HABIT_QUESTIONS } from '../data/questions';
+import { areaText } from '../data/areaText';
+import { petSummary } from '../data/petSummary';
 import { useT, type MessageKey } from '../i18n';
-import { languageLabel, optionLabel } from '../i18n/labels';
+import { languageLabel } from '../i18n/labels';
 import { passesHardFilters } from '../matching/hardFilters';
 import { cardConditions, cardLifestyle, categoryScores, type CategoryKey } from '../matching/cardData';
 import { monthLabel } from '../data/moveIn';
 import { matchScore } from '../matching/score';
 import { getProfile, useApp } from '../store/useApp';
 import type { SwipeDir } from '../types';
-import { ArrowIcon, CalendarIcon, CloseIcon, LikeIcon, MapPinIcon, MessageIcon, WalletIcon } from '../components/icons';
+import { ArrowIcon, CalendarIcon, CloseIcon, LikeIcon, MapPinIcon, MessageIcon, PetsIcon, WalletIcon } from '../components/icons';
 import { formatShekel } from '../data/format';
 
 function Bar({ label, value }: { label: string; value: number }) {
@@ -111,7 +113,8 @@ export default function CandidateDetail() {
           <div className="space-y-3 text-sm">
             <div className="space-y-1">
               <div className="flex items-center gap-2"><WalletIcon size={18} className="shrink-0 text-brand-600" />{t('detail.upTo', { amount: formatShekel(other.filters.maxBudget, locale) })}</div>
-              <div className="flex items-center gap-2"><MapPinIcon size={18} className="shrink-0 text-brand-600" />{other.filters.areas.map((a) => optionLabel(lang, AREAS, a)).join(', ')}</div>
+              <div className="flex items-center gap-2"><MapPinIcon size={18} className="shrink-0 text-brand-600" />{other.filters.areas.map((a) => areaText(lang, a)).join(', ')}</div>
+              {other.filters.hasPet && petSummary(other.filters, lang) && <div className="flex items-center gap-2"><PetsIcon size={18} className="shrink-0 text-brand-600" /><bdi>{petSummary(other.filters, lang)}</bdi></div>}
               {other.moveIn && <div className="flex items-center gap-2"><CalendarIcon size={18} className="shrink-0 text-brand-600" />{monthLabel(other.moveIn, locale)}</div>}
             </div>
             {spoken.length > 0 && (

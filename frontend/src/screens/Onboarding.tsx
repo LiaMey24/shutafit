@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS, type Option } from '../data/questions';
+import { HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS, pickShows, type Option } from '../data/questions';
 import { normalizeLanguages } from '../data/languages';
 import { useApp } from '../store/useApp';
 import { cloudConfigured } from '../lib/neon';
 import { useT, type Lang } from '../i18n';
 import { habitQuestion, habitTopic, optionLabel } from '../i18n/labels';
-import type { Profile } from '../types';
-import { Avatar, ChipSelect, PrimaryButton, ScalePicker, Section } from '../components/ui';
+import type { Profile, Weekend } from '../types';
+import PhotoPicker from '../photo/PhotoPicker';
+import { lastWriteOk } from '../store/safeStorage';
+import { cloudUser } from '../store/cloud';
+import { ChipSelect, PrimaryButton, ScalePicker, Section } from '../components/ui';
 import { Chip } from '../components/design';
 import { ConditionGroup, LifestyleChips } from '../components/ConditionUI';
 import { conditionState, lifestyleOf, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
@@ -45,6 +48,7 @@ export default function Onboarding() {
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Profile>(existing ?? emptyProfile());
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle');
+  const [photoError, setPhotoError] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstStep = useRef(true);
 
@@ -69,31 +73,21 @@ export default function Onboarding() {
     d.name.trim().length > 0 && d.age >= 16 && d.age <= 99,
     d.filters.areas.length > 0,
     true,
-    Object.values(d.habits).every((v) => v > 0) && d.personality.socialBattery > 0 && !!d.personality.weekend && d.personality.hobbies.length > 0,
+    Object.values(d.habits).every((v) => v > 0) && d.personality.socialBattery > 0 && d.personality.weekend.length > 0 && d.personality.hobbies.length > 0,
   ][step];
-
-  function onPhoto(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    // Downscale so the photo fits comfortably in localStorage.
-    const img = new Image();
-    img.onload = () => {
-      const size = 320;
-      const canvas = document.createElement('canvas');
-      const scale = size / Math.min(img.width, img.height);
-      canvas.width = canvas.height = size;
-      const ctx = canvas.getContext('2d')!;
-      ctx.drawImage(img, (size - img.width * scale) / 2, (size - img.height * scale) / 2, img.width * scale, img.height * scale);
-      setD((cur) => ({ ...cur, photo: canvas.toDataURL('image/jpeg', 0.8) }));
-      URL.revokeObjectURL(img.src);
-    };
-    img.src = URL.createObjectURL(file);
-  }
 
   async function finish() {
     setStatus('saving');
     try {
       await saveProfileChecked({ ...d, name: d.name.trim(), languages: normalizeLanguages(d.languages) });
+      if (!lastWriteOk() && cloudUser() === null && d.photo !== existing?.photo) {
+        // Not enough room in the browser for the new picture: go back to the old one, so saving again can work.
+        useApp.setState({ me: existing });
+        setD({ ...d, photo: existing?.photo });
+        setPhotoError(t('onboarding.photoNoRoom'));
+        setStatus('idle');
+        return;
+      }
       navigate('/discover');
     } catch {
       setStatus('error'); // the answers are already saved on the device; the user can retry the upload
@@ -145,7 +139,7 @@ export default function Onboarding() {
         <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-2xl font-extrabold">
           {title}
         </h1>
-        <p className="text-sm text-slate-600">{sub}</p>
+        {sub && <p className="text-sm text-slate-600">{sub}</p>}
       </header>
 
       <fieldset disabled={saving} className="min-w-0 flex-1 space-y-4 border-0 px-5 pb-6">
@@ -166,13 +160,16 @@ export default function Onboarding() {
                 <p className="mt-1 text-xs text-slate-600">{t('onboarding.useDemoHint')}</p>
               </div>
             )}
-            <div className="flex items-center gap-4">
-              <Avatar name={d.name || '?'} photo={d.photo} id="me" className="h-20 w-20 text-3xl" />
-              <label className="cursor-pointer rounded-xl border border-dashed border-brand-400 px-4 py-2 text-sm font-medium text-brand-600 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-brand-700">
-                {d.photo ? t('onboarding.fields.changePhoto') : t('onboarding.fields.addPhoto')}
-                <input type="file" accept="image/*" className="sr-only" onChange={onPhoto} />
-              </label>
-            </div>
+            {/* Lia's picker: gallery or camera, then reposition and zoom inside a circle before saving. */}
+            <PhotoPicker
+              showLabel
+              photo={d.photo}
+              onSave={(photo) => {
+                setPhotoError('');
+                setD((cur) => ({ ...cur, photo }));
+                return true;
+              }}
+            />
             <label className="block space-y-1">
               <span className="text-sm font-medium">{t('onboarding.fields.firstName')}</span>
               <input className={input} required aria-required="true" autoComplete="given-name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
@@ -236,13 +233,13 @@ export default function Onboarding() {
               />
             </Section>
             <Section title={t('onboarding.step4.weekend')}>
-              <ChipSelect single label={t('onboarding.step4.weekend')} options={localized(lang, WEEKENDS)} value={[d.personality.weekend]} onChange={(v) => setP({ weekend: (v[v.length - 1] ?? d.personality.weekend) as Profile['personality']['weekend'] })} />
+              <ChipSelect label={t('onboarding.step4.weekend')} options={localized(lang, WEEKENDS)} value={d.personality.weekend} onChange={(weekend) => setP({ weekend: weekend as Weekend[] })} />
             </Section>
             <Section title={t('onboarding.step4.hobbies')}>
               <ChipSelect label={t('onboarding.step4.hobbies')} options={localized(lang, HOBBIES)} value={d.personality.hobbies} max={5} onChange={(hobbies) => setP({ hobbies })} />
             </Section>
             <Section title={t('onboarding.step4.shows')}>
-              <ChipSelect label={t('onboarding.step4.shows')} options={localized(lang, SHOWS)} value={d.personality.shows} onChange={(shows) => setP({ shows })} />
+              <ChipSelect label={t('onboarding.step4.shows')} options={localized(lang, SHOWS)} value={d.personality.shows} onChange={(shows) => setP({ shows: pickShows(d.personality.shows, shows) })} />
             </Section>
             <Section title={t('onboarding.step4.music')}>
               <ChipSelect label={t('onboarding.step4.music')} options={localized(lang, MUSIC)} value={d.personality.music} onChange={(music) => setP({ music })} />
@@ -252,6 +249,9 @@ export default function Onboarding() {
       </fieldset>
 
       <footer className="sticky bottom-0 bg-slate-50/95 px-5 py-4 backdrop-blur">
+        <div role="alert" className="w-full empty:hidden">
+          {photoError && <p className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{photoError}</p>}
+        </div>
         {status === 'error' && (
           <div role="alert" className="mb-3 rounded-xl border-2 border-no-600 bg-no-50 p-3 text-no-800">
             <p className="font-bold"><WarningIcon size={18} className="me-1.5 inline-block align-[-3px]" />{t('onboarding.errorTitle')}</p>

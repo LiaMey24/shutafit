@@ -1,19 +1,22 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { Avatar, PageTitle } from '../components/ui';
+import { PageTitle } from '../components/ui';
+import PhotoPicker from '../photo/PhotoPicker';
+import { areaText } from '../data/areaText';
+import { petSummary } from '../data/petSummary';
 import InterfaceLanguageMenu from '../components/InterfaceLanguageMenu';
 import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import HabitScale from '../components/HabitScale';
 import { HabitFields, HousingFields } from '../components/ProfileFields';
-import { AREAS, HABIT_QUESTIONS } from '../data/questions';
+import { HABIT_QUESTIONS } from '../data/questions';
 import { monthLabel } from '../data/moveIn';
 import { normalizeLanguages } from '../data/languages';
 import { cardConditions, cardLifestyle } from '../matching/cardData';
 import { ConditionSections, ConditionSubsections, hasConditions, LifestyleChips, LifestyleTags } from '../components/ConditionUI';
 import { conditionState, lifestyleOf, toggleCondition, toggleLifestyleOf } from '../matching/conditions';
 import { useT } from '../i18n';
-import { languageLabel, optionLabel } from '../i18n/labels';
+import { languageLabel } from '../i18n/labels';
 import { useApp } from '../store/useApp';
 import { useTheme } from '../store/useTheme';
 import { cloudConfigured } from '../lib/neon';
@@ -116,9 +119,9 @@ export default function MyProfile() {
   const swiped = useApp((s) => Object.keys(s.swipes).length);
   const matchCount = useApp((s) => s.matches.length);
   const premium = useApp((s) => s.premium);
+  const saveProfile = useApp((s) => s.saveProfile);
   const setPremium = useApp((s) => s.setPremium);
   const reset = useApp((s) => s.reset);
-  const saveProfile = useApp((s) => s.saveProfile);
   const loadDemoProfile = useApp((s) => s.loadDemoProfile);
   const [editing, setEditing] = useState<SectionId | null>(null);
   const [draft, setDraft] = useState<Profile>(me);
@@ -130,7 +133,7 @@ export default function MyProfile() {
   const conditions = cardConditions(me);
   const traits = cardLifestyle(me);
   const spoken = me.languages ?? [];
-  const areas = f.areas.map((a) => optionLabel(lang, AREAS, a)).join(', ');
+  const areas = f.areas.map((a) => areaText(lang, a)).join(', ');
   const dark = theme === 'dark';
 
   // One draft for whichever section is being edited; opening another section discards the previous, unsaved one.
@@ -143,6 +146,12 @@ export default function MyProfile() {
     setEditing(null);
   };
   const cancel = () => setEditing(null);
+  // Photo: view, adjust (reposition and zoom in a circle), replace or remove. Saved at once; false when it could not be stored.
+  function savePhoto(photo: string | undefined) {
+    if (saveProfile({ ...me, photo })) return true;
+    saveProfile(me);
+    return false;
+  }
   const common = (id: SectionId) => ({ editing: editing === id, onEdit: () => edit(id), onSave: () => save(), onCancel: cancel });
 
   return (
@@ -151,7 +160,7 @@ export default function MyProfile() {
 
       <div className="space-y-4 px-4 pt-1">
         <div className="flex items-center gap-4">
-          <Avatar name={me.name} photo={me.photo} id="me" className="h-20 w-20 shrink-0 text-3xl" />
+          <PhotoPicker photo={me.photo} onSave={savePhoto} />
           <div className="min-w-0">
             <h2 className="break-words text-2xl font-extrabold"><bdi>{me.name}</bdi>, {me.age}</h2>
             {me.occupation && <div className="break-words text-slate-600"><bdi>{me.occupation}</bdi></div>}
@@ -208,6 +217,7 @@ export default function MyProfile() {
         >
           <dl className="divide-y divide-slate-100 text-sm">
             <Row label={t('profile.area')}>{areas || t('profile.notSet')}</Row>
+            {petSummary(f, lang) && <Row label={t('profile.pet')}><bdi>{petSummary(f, lang)}</bdi></Row>}
             <Row label={t('profile.budget')}>{t('profile.upTo')} {formatShekel(f.maxBudget, locale)}</Row>
             <Row label={t('profile.moveIn')}>{me.moveIn ? monthLabel(me.moveIn, locale) : t('card.flexible')}</Row>
           </dl>

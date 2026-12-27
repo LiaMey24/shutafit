@@ -8,6 +8,10 @@ import { translate, type Lang, type MessageKey } from './index';
  * (ids are unique across the lists). Hebrew stays in questions.ts as the source of truth.
  */
 const EN_OPTIONS: Record<string, string> = {
+  // Added by the questionnaire update (weekend, TV, music, hobbies, pets)
+  writing: '✍️ Writing', news: 'News', none: "Don't watch TV", any: "Don't care", israeli: 'Israeli', mainstream: 'Whatever is mainstream',
+  hosting: 'Hosting at my place', work: 'Studying / working from home', sleep: 'Catching up on sleep',
+  dog: 'Dog', cat: 'Cat', other: 'Other', preferNot: 'Prefer not', yes: 'Yes', no: 'No',
   // areas
   tlv: 'Tel Aviv',
   ramatgan: 'Ramat Gan / Givatayim',

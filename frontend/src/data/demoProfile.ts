@@ -31,6 +31,6 @@ export function demoProfile(): Profile {
     hostsPartners: false,
     lifestyle: ['quiet', 'earlyBird', 'vegetarian'],
     habits: { cleanliness: 4, sleep: 2, presence: 3, guests: 2, noise: 2 },
-    personality: { socialBattery: 3, weekend: 'trips', hobbies: ['cooking', 'yoga', 'reading'], shows: ['drama', 'docu'], music: ['indie', 'pop'] },
+    personality: { socialBattery: 3, weekend: ['trips'], hobbies: ['cooking', 'yoga', 'reading'], shows: ['drama', 'docu'], music: ['indie', 'pop'] },
   };
 }

@@ -134,6 +134,11 @@ html.a11y-contrast #root img {
 html.a11y-contrast :focus-visible {
   outline-color: #0ff !important;
 }
+/* Transparent layers drawn on top of a photo (src/photo/) must not turn into a black sheet. */
+html.a11y-contrast #root .photo-overlay,
+html.a11y-contrast #root .photo-overlay * {
+  background-color: transparent !important;
+}
 /* Dual-thumb range slider: two stacked inputs, only the thumbs take pointer events. */
 .range-input {
   pointer-events: none;
@@ -190,7 +195,8 @@ html.dark {
 /* surfaces */
 .dark .bg-slate-50 { background-color: #12141f; }
 .dark .bg-slate-50\/95 { background-color: rgb(18 20 31 / 0.95); }
-.dark .bg-slate-100 { background-color: #2a2e45; }
+.dark .bg-slate-100,
+.dark .hover\:bg-slate-100:hover { background-color: #2a2e45; }
 .dark .bg-slate-200 { background-color: #3a3f5c; }
 .dark .bg-white { background-color: #1c1f30; }
 .dark .bg-white\/95 { background-color: rgb(28 31 48 / 0.95); }
@@ -226,7 +232,8 @@ html.dark {
 .dark .text-emerald-700,
 .dark .text-emerald-600 { color: #5eead4; }
 .dark .text-mint-700 { color: #b8f0d8; }
-.dark .text-coral-500 { color: #ff8a7a; }
+.dark .text-coral-500,
+.dark .text-coral-700 { color: #ff8a7a; }
 
 /* keep white text on filled brand buttons readable on hover/dark */
 .dark .bg-brand-500 { background-color: #7a4bb8; }

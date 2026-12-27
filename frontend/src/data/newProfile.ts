@@ -28,6 +28,6 @@ export function emptyProfile(): Profile {
       shabbatIsDealBreaker: false,
     },
     habits: { cleanliness: 0, sleep: 0, presence: 0, guests: 0, noise: 0 },
-    personality: { socialBattery: 0, weekend: '' as Profile['personality']['weekend'], hobbies: [], shows: [], music: [] },
+    personality: { socialBattery: 0, weekend: [], hobbies: [], shows: [], music: [] },
   };
 }

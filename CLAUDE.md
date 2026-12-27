@@ -25,13 +25,15 @@ Node.js was installed via winget during setup. Shells started before that instal
 
 The product spec's "3-layer questionnaire" drives the whole data model and matching engine:
 
-- **Layer 1, hard filters** (`Profile.filters`): budget, areas, smoking, pets, kosher, Shabbat. `src/matching/hardFilters.ts` applies them **symmetrically**: each side's deal-breakers are checked against the other. A clash means the profiles never see each other. Kosher/Shabbat only block when the user marks them as a deal-breaker.
+- **Layer 1, hard filters** (`Profile.filters`): budget, areas, smoking, pets, kosher, Shabbat. Pets have three answers (`petAttitude`: yes / preferNot / no); only `no` sets `okWithPet: false` and blocks, the other two do not affect matching or score. Pet owners can add `petTypes` (`PET_TYPES`, multi-select) and `petDetails` (up to 100 chars), shown on profiles; the DB columns are added by `005_pet_details.sql`. `src/matching/hardFilters.ts` applies them **symmetrically**: each side's deal-breakers are checked against the other. A clash means the profiles never see each other. Kosher/Shabbat only block when the user marks them as a deal-breaker.
 - **Layer 2, living habits** (`Profile.habits`): five 1–5 scales.
-- **Layer 3, personality** (`Profile.personality`): social battery (1–5), weekend style, and tag lists (hobbies, shows, music).
+- **Layer 3, personality** (`Profile.personality`): social battery (1–5, asked with the living habits on onboarding step 3), weekend style (multi-select, scored by overlap like the tags; `toWeekends` in `questions.ts` reads old single answers), and tag lists (hobbies, shows, music).
 
 `src/matching/score.ts` computes the 0–100 score: 60% weighted habit similarity (`1 - |a-b|/4`) and 40% personality (Jaccard overlap on tags, neutral 0.5 when a list is empty). The weights are exported constants. `src/matching/insights.ts` produces "shared" strings and "gap" items (a habit difference of ≥ 2 points). These appear on the swipe card, the profile detail page and the chat header.
 
 `src/data/questions.ts` is the single source for every option list and Hebrew label. Each scale question has two label arrays: `options` (the long behavioral scenario answers shown in onboarding) and `levels` (short labels used on cards and in gap text). The option at index *i* is value *i + 1*. Adding a habit means updating the `Habits` type, `HABIT_QUESTIONS`, `HABIT_WEIGHTS` (keep the sum at 1), and the seed profiles.
+
+Areas (`src/data/areas.ts`) are stored as a city id, a `city:neighborhood` id, or free text typed by the user (`src/components/AreaPicker.tsx`, a free-text box with suggestions in onboarding). Matching treats a whole city as overlapping each of its neighborhoods (`areasOverlap`); free text matches only the identical text.
 
 `src/data/seedProfiles.ts` builds demo users with the compact helper `p(...)`. Habits are a 5-digit string, and deal-breakers are a flags string (`S/s` smoking, `P/p` pets, `k/K` kosher, `b/B` Shabbat, where the uppercase letter of kosher/Shabbat means deal-breaker). See the comment at the top of that file.
 
@@ -43,12 +45,14 @@ A mutual match opens `src/components/MatchModal.tsx`: the "It's a FIT!" screen (
 `src/components/HomeButton.tsx` is a global 🏠 button rendered once in `App.tsx`. It is pinned (`fixed`, `z-[60]`, above `MatchModal`) to the top-right of the 430px app column on every route except `/onboarding` and `/login`, and navigates to `/discover`. Screen headers reserve right padding (`ps-12`/`ps-16`) so they don't sit under it; keep that in mind when adding new screens or headers. `Discover.tsx` clears the match overlay when the location key changes, so tapping Home while on `/discover` dismisses it.
 Routing uses `HashRouter` (`src/App.tsx`). Routes other than `/onboarding` and `/accessibility` are wrapped in `RequireProfile`, which redirects to onboarding when there is no `me`. Onboarding also serves as "edit profile" (it starts from the existing `me`).
 
+When a questionnaire option is removed, the `to*` filters in `questions.ts` drop it from saved profiles (used in `cloud.ts` and the `useApp` persist `migrate`), and a migration must update the database rows. In the TV question, `none` and `any` are exclusive (`pickShows`), and `any` scores as neutral and is not shown on other people's profiles. Onboarding steps keep their hint: it is the only explanation of a disabled button.
+
 ## Database and login
 
 - Neon project `round-king-23647417` (owned by Lia's account; the team's database). Branches `dev` (Railway `dev` environment and local work) and `production` (Railway `production` only). Auth = Neon Auth, email+password, enabled on both branches. Each new site origin must be added with `neonctl neon-auth domain add <url> --project-id round-king-23647417 --branch <branch>`. (PR #13 was first built against a separate project, `snowy-frost-45468642`; that one is not used by the team setup.)
 - `public.schema_migrations` records which files of `backend/db/migrations/` are applied on each branch. 000–003 were already in effect on `round-king` before the runner existed, so they were registered there as applied (000's `grant authenticated to current_user` would fail there anyway: Neon's Data API created that role and already gave `neondb_owner` SET on it, without the ADMIN option needed to grant it again). The runner only applies newer files.
 - The browser logs in with Neon Auth and sends the JWT to the backend (`backend/src/routes.ts`). The backend verifies it and runs every query as the `authenticated` role (`backend/src/db.ts`), so **Row Level Security** decides access. No DB password ever goes to the browser or git.
-- Schema changes: add a new file in `backend/db/migrations/` (never edit an applied one), with RLS, policies and GRANTs. It is applied before each backend deploy.
+- Schema changes: add a new file in `backend/db/migrations/` (never edit an applied one), with RLS, policies and GRANTs. Neon's default privileges give `authenticated` select/insert/update/delete on every new table, and the Data API exposes the tables directly, so a new table needs `revoke all ... from authenticated` before its GRANTs. It is applied before each backend deploy.
 - Demo profiles live in both `frontend/src/data/seedProfiles.ts` and the database; a new one also needs a migration.
 - Frontend code: `src/lib/neon.ts` (auth client), `src/lib/api.ts` (backend calls), `src/store/cloud.ts` (row mapping, ordered writes). With no `.env.local` the app runs offline without login.
 
@@ -78,7 +82,7 @@ The app targets Israeli Standard IS 5568 part 1 (WCAG 2.0 AA, aiming for 2.1 AA)
 
 Link/button highlighting draws a solid black frame and bold text, and turns text links black and underlined. Buttons with a colored fill keep their text color for contrast, and the frame turns white in high-contrast mode.
 
-The legally required accessibility statement is `src/screens/AccessibilityStatement.tsx` at `/accessibility`. Its contact details are `[להשלמה]` placeholders the team must fill in, and its update date must change when the statement changes. When adding UI, keep to these rules:
+The legally required accessibility statement is `src/screens/AccessibilityStatement.tsx` at `/accessibility`. Its only contact detail is an email address (the team chose not to list a coordinator or phone number), and its update date must change when the statement changes. When adding UI, keep to these rules:
 - real buttons and links, with Hebrew `aria-label`s on icon-only controls
 - alt text on images
 - radiogroup semantics for option pickers
@@ -90,28 +94,57 @@ The legally required accessibility statement is `src/screens/AccessibilityStatem
 
 Done (phase 1): onboarding, hard filters, score, shared/friction insights, swipe deck, profile detail, mutual match (full-screen mint "MATCH!" screen), chat, a global Home button, and the simulated freemium limit of 10 swipes a day.
 
-Phase 2, planned and not built: roommate groups and a "house profile" (group compatibility = pairwise scores of all members; a house profile = members' habits averaged, so a candidate gets one score against it). Per the spec, auto-generated ice-breaker sentences, advanced pet profiles, and verification are out of scope.
+Roommate groups are built (see "Roommate groups"). Still phase 2: scoring a single candidate against a group's house profile, for existing apartments. Per the spec, auto-generated ice-breaker sentences, advanced pet profiles (beyond the kind of pet and a short note), and verification are out of scope.
 
 UI text is Hebrew, using slash forms for gender (`מחפש/ת`). Keep new strings consistent with that.
+
+## Roommate groups
+
+- Built from my mutual matches. A real person is only `invited` and must accept; demo profiles join at once. At most 5 members, invited included. Only accepted members read or post in the group chat or invite (their own matches). A group with no real member left is deleted.
+- The database enforces all of this (`backend/db/migrations/004_groups.sql`: RLS, column grants, triggers; `007_group_grants.sql` takes away the extra rights Neon grants by default); `backend/src/groups.ts` is the API. The backend's pre-deploy step applies both.
+- Frontend: `src/store/useGroups.ts` (server state, not persisted, polled), `src/screens/Groups.tsx` and `GroupDetail.tsx`, `src/matching/group.ts` (pairwise scores, deal-breaker clashes, averaged house profile). Offline (no login configured) the screens only explain that groups need an account.
+
+## End-to-end tests
+
+`cd e2e && npm install && npm test`: the real frontend, backend and migrations against a throwaway local Postgres, with the login service stubbed (`frontend/e2e/neon.stub.ts`). Uses the installed Chrome. It never touches Neon. `e2e/server.ts` copies Neon's default privileges, so the tests also catch missing revokes.
 
 ## Real-user deck, matching and chat
 
 - The deck (`buildDeck` in `src/store/useApp.ts`, pure logic in `src/store/deck.ts` with tests) merges the 20 demo profiles with real users (`profiles` rows with is_demo=false, not me), loaded into the store as `others`. Ids of real users are their auth user ids. `getProfile` looks in demo profiles first, then `others`.
 - `src/store/sync.ts`: `refreshSocial()` (other users, who liked me, matches) runs on login, when Discover opens, every 15 s and on tab focus; `refreshChat()` polls incoming messages every 3 s while a real-user chat is open (no Realtime). Messages from matched real users are also pulled in the 15 s refresh.
 - A like on a real user is a match when they already liked me (`likedMe`), or when the post-write DB check finds their like; the match is created in `matches` and the MATCH! screen shows (`pendingMatchId` also surfaces matches created from the other side). Demo users keep the simulated like-back and canned replies; real users never get canned replies.
-- DB changes live in `backend/db/migrations/` (`000_roles.sql` lets the backend act as `authenticated`, `001_initial_schema.sql` is the base schema, `002_real_user_deck.sql` tightens the matches INSERT policy: a match with a real user needs their like on record, `003_demo_profiles.sql` seeds the demo rows). The backend's pre-deploy step applies new files on each environment's branch.
+- DB changes live in `backend/db/migrations/` (`000_roles.sql` lets the backend act as `authenticated`, `001_initial_schema.sql` is the base schema, `002_real_user_deck.sql` tightens the matches INSERT policy: a match with a real user needs their like on record, `003_demo_profiles.sql` seeds the demo rows, `006_questionnaire_answers.sql` makes `weekend` a list and updates saved answers to the current options). The backend's pre-deploy step applies new files on each environment's branch.
 
 ## Subagents
 
 Project subagents live in `.claude/agents/`.
 
 - `accessability` (`.claude/agents/accessability.md`): audits and fixes accessibility against WCAG 2.1 AA / IS 5568, with a focus on Hebrew RTL, screen-reader labels, keyboard and focus (including the swipe deck and `MatchModal`), contrast and reduced motion. It works under the Dev workflow (feature branches off `Dev`) and runs `npm run build` and `npm test` after changes.
+- `PFP` (`.claude/agents/pfp.md`): owns the profile picture feature (see "Profile picture"). It works on feature branches off `Dev` and runs the builds and tests after changes.
+- `questionnaire-changes` (`.claude/agents/questionnaire-changes.md`): reviews and clarifies the onboarding questionnaire (`src/data/questions.ts`, `src/screens/Onboarding.tsx`) on feature branches off `Dev`. Wording rule: every question is about the person answering (the dishes question asks when they wash their own dishes), and its options must answer it. Option order, count and meaning are fixed, because answers are stored as values (option *i* = value *i + 1*). The kosher/Shabbat deal-breaker labels say "only with someone who keeps kosher/Shabbat" because that is what `hardFilters.ts` checks.
 
 ## Workflow
 
-`master` is protected. Never push directly to `master` (and do not use the admin bypass). Work on a feature branch, push that branch, and open a pull request into `master` for review and merge.
+`Dev` is the working branch: feature branches start from it and merge back into it. `master` is protected and is updated only by a pull request from `Dev`. Never push directly to `master` or `Dev` (and do not use the admin bypass).
+
+Every new feature goes through these steps in order:
+
+1. **New branch.** Build each feature on its own new branch, created from an up-to-date `origin/Dev`.
+2. **End-to-end and regression tests.** Once the feature is built, test it end-to-end in the running app, and run regression tests to confirm existing flows still work, including `npm test` and `npm run build` in both `frontend/` and `backend/`.
+3. **Security review.** Run Claude's built-in `security-review` skill (`/security-review`) on the branch's changes.
+4. **Pull request.** Only after steps 1–3 have all passed, push the branch and open a pull request into `Dev` on GitHub. If a step fails, fix the problem and repeat the checks first.
 
 Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
+
+## Profile picture
+
+- `src/photo/PhotoPicker.tsx` is the one picker, used in Onboarding (updates the draft) and MyProfile (saves at once). Its dialog has four steps: `view` (large picture, replace, remove), `choose` (gallery or camera), `camera` and `crop`. Nothing is saved before the crop step is confirmed. The dialog is `z-[65]`: above the Home and theme buttons, below the accessibility dialog.
+- `CameraStep.tsx` shows a live `getUserMedia` preview (needs HTTPS or localhost) and stops the stream whenever it unmounts. When the camera is missing, denied or busy it offers `<input capture="user">` and the gallery. The front camera preview is mirrored, the saved picture is not.
+- `CropStep.tsx`: drag, pinch, wheel, zoom slider, arrow buttons, and the keyboard (arrows, +, -). The geometry is pure code in `cropMath.ts`, with tests. A photo that was just taken also gets "צילום מחדש": after the live camera it reopens the same camera (front/back), after the device's camera app it reopens that app and keeps the current photo if the person cancels. Gallery photos don't show it.
+- `image.ts`: files up to 30MB are redrawn on a canvas of at most 2048px (upright per EXIF, metadata dropped). The result is a square JPEG data URL of up to 512px and about 160K characters in `Profile.photo`, saved through `saveProfile` to localStorage and `profiles.photo`. Photos are processed only in the browser.
+- `Avatar` and `Hero` (`src/components/ui.tsx`) show a silhouette on the person's gradient when there is no photo.
+- `src/store/safeStorage.ts` wraps localStorage for `useApp`: when it is full it drops the cached `others` and retries, and never throws. `saveProfile` returns false when the profile was stored nowhere (storage full and not logged in); the screens then restore the previous picture and say so.
+- Overlays drawn over a photo need the `photo-overlay` class, or high contrast paints them solid black.
 
 ## Search, filters, theme, splash
 
@@ -145,3 +178,5 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 - **Added dependency**: `lucide-react` (outline icons, wrapped in `components/icons.tsx`). It is the only new package on this branch.
 - **Final acceptance**: results, bugs found, persistence table, migrations/deploy order and open decisions are in `docs/final-acceptance-qa.md` (screenshots: `docs/qa-screenshots/index.html`).
 - **Habit wording**: the five living-habit questions ask about personal preferences and comfort (not reported behaviour); values, scale directions, validation and scoring are unchanged. Note for review: `docs/habit-question-wording.md`.
+
+- **Merged with Dev (branch `merge/dev-into-mary-ui`)**: Chats has two tabs under the heading, Private chats (default; mutual-match conversations) and Group chats (only groups I have joined; latest activity first; own search and empty state); the bottom bar stays at four pages (Profile, Matches, Chats, Discover) and group invitations are a badge on Chats, answered on `/groups`. The profile photo uses one picker (`src/photo/`: gallery or camera, then reposition and zoom in a circle; removal asks inside the dialog); one photo per person. Areas are free typed city/neighborhood ids (`data/areas.ts`, shown through `areaText`). Merge notes and open decisions: `docs/dev-merge-notes.md`.

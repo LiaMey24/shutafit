@@ -39,7 +39,7 @@ export const ArrowIcon = (p: SVGProps<SVGSVGElement>) => (
  */
 import { createElement, type ComponentType } from 'react';
 import {
-  Accessibility, ArrowUpDown, BedDouble, CalendarDays, Eye, LogOut, Pencil, Volume2, Cigarette, Check, Flame, PawPrint, Users, Utensils, ChevronDown, ChevronRight, ChevronUp, Crown, Flag, Heart, HeartHandshake, House, Languages, MapPin, MessageCircle,
+  Accessibility, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, Aperture, Camera, Image as ImageLucide, BedDouble, CalendarDays, Eye, LogOut, Pencil, Volume2, Cigarette, Check, Flame, PawPrint, Users, Utensils, ChevronDown, ChevronRight, ChevronUp, Crown, Flag, Heart, HeartHandshake, House, Languages, MapPin, MessageCircle,
   Moon, SearchX, Settings, SlidersHorizontal, Sparkles, Sun, TriangleAlert, Wallet, X, Zap,
   type LucideProps,
 } from 'lucide-react';
@@ -54,6 +54,15 @@ export const HouseIcon = ui(House);
 export const SettingsIcon = ui(Settings);
 export const MoonIcon = ui(Moon);
 export const SunIcon = ui(Sun);
+export const UsersIcon = ui(Users);
+export const GalleryIcon = ui(ImageLucide);
+export const CameraIcon = ui(Camera);
+export const ShutterIcon = ui(Aperture);
+// Physical directions (move the photo): they never mirror with the language.
+export const MoveLeftIcon = ui(ArrowLeft);
+export const MoveRightIcon = ui(ArrowRight);
+export const MoveUpIcon = ui(ArrowUp);
+export const MoveDownIcon = ui(ArrowDown);
 export const FiltersIcon = ui(SlidersHorizontal);
 export const CrownIcon = ui(Crown);
 export const MapPinIcon = ui(MapPin);

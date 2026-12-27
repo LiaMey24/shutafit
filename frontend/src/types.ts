@@ -1,3 +1,5 @@
+export type PetAttitude = 'yes' | 'preferNot' | 'no';
+
 /** Layer 1 — hard filters / deal-breakers (spec §5, §10 HardFilters). */
 export interface HardFilters {
   /** Max monthly rent per person, in ₪. */
@@ -7,6 +9,11 @@ export interface HardFilters {
   okWithSmoker: boolean;
   hasPet: boolean;
   okWithPet: boolean;
+  /** Finer answer behind okWithPet (false only for 'no'). Missing on older profiles. */
+  petAttitude?: PetAttitude;
+  /** Kinds of pets owned (PET_TYPES ids) and free-text details; set only when hasPet. */
+  petTypes?: string[];
+  petDetails?: string;
   keepsKosher: boolean;
   /** When true, a non-kosher roommate is a deal-breaker. */
   kosherIsDealBreaker: boolean;
@@ -30,13 +37,13 @@ export interface Habits {
 
 export type HabitKey = keyof Habits;
 
-export type Weekend = 'trips' | 'parties' | 'couch' | 'family' | 'mixed';
+export type Weekend = 'trips' | 'couch' | 'family' | 'hosting' | 'work' | 'sleep';
 
 /** Layer 3 — personality, interests and vibe. */
 export interface Personality {
   /** 1 = introvert, 5 = extrovert */
   socialBattery: number;
-  weekend: Weekend;
+  weekend: Weekend[];
   hobbies: string[];
   shows: string[];
   music: string[];
@@ -65,7 +72,7 @@ export interface Profile {
   hostsPartners?: boolean;
   /** Lifestyle chips the person selected (ids in matching/conditions.ts). Undefined = derive from habits. Local-only for now. */
   lifestyle?: string[];
-  /** Data URL of an uploaded photo; avatar falls back to initials. */
+  /** Data URL of the cropped square JPEG (see src/photo/); without it a silhouette is shown. */
   photo?: string;
   filters: HardFilters;
   habits: Habits;

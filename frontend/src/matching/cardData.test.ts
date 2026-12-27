@@ -28,7 +28,7 @@ function makeProfile(over: Partial<Profile> = {}): Profile {
       shabbatIsDealBreaker: false,
     },
     habits: { cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3 },
-    personality: { socialBattery: 3, weekend: 'couch', hobbies: ['gaming'], shows: [], music: [] },
+    personality: { socialBattery: 3, weekend: ['couch'], hobbies: ['gaming'], shows: [], music: [] },
     ...over,
   };
 }
@@ -87,7 +87,7 @@ describe('categoryScores', () => {
 describe('buildInsights language', () => {
   it('defaults to Hebrew and can produce English', () => {
     const a = makeProfile();
-    const b = makeProfile({ id: 'y', personality: { socialBattery: 3, weekend: 'couch', hobbies: ['gaming'], shows: [], music: [] } });
+    const b = makeProfile({ id: 'y', personality: { socialBattery: 3, weekend: ['couch'], hobbies: ['gaming'], shows: [], music: [] } });
     const he = buildInsights(a, b).shared;
     const en = buildInsights(a, b, 'en').shared;
     expect(he.length).toBeGreaterThan(0);

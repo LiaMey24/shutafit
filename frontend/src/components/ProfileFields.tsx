@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { AREAS, HABIT_QUESTIONS } from '../data/questions';
+import { HABIT_QUESTIONS } from '../data/questions';
 import { monthKey, monthLabel } from '../data/moveIn';
 import { useT, type MessageKey } from '../i18n';
-import { optionLabel } from '../i18n/labels';
 import type { Profile } from '../types';
 import { HabitScaleInput } from './HabitScale';
-import { ChipSelect, Section } from './ui';
+import { Section } from './ui';
+import AreaPicker from './AreaPicker';
 import { formatShekel } from '../data/format';
 
 /**
@@ -29,10 +29,9 @@ function Group({ card, title, children }: { card: boolean; title: string; childr
 }
 
 export function HousingFields({ value, update, card = false }: { value: Profile; update: Update; card?: boolean }) {
-  const { t, lang, locale } = useT();
+  const { t, locale } = useT();
   const f = value.filters;
   const setF = (patch: Partial<Profile['filters']>) => update((cur) => ({ ...cur, filters: { ...cur.filters, ...patch } }));
-  const areaOptions = AREAS.map((o) => ({ id: o.id, label: optionLabel(lang, AREAS, o.id) }));
   return (
     <div className={card ? 'space-y-4' : 'space-y-5'}>
       <Group card={card} title={t('onboarding.step2.moveInSection')}>
@@ -55,7 +54,7 @@ export function HousingFields({ value, update, card = false }: { value: Profile;
           <input type="range" min={1500} max={6000} step={100} value={f.maxBudget} aria-valuetext={formatShekel(f.maxBudget, locale)} onChange={(e) => setF({ maxBudget: Number(e.target.value) })} className="mt-2 w-full accent-brand-500" />
         </label>
         <div className="mt-3 mb-2 text-sm font-medium">{t('onboarding.step2.areas')}</div>
-        <ChipSelect label={t('onboarding.step2.areas')} options={areaOptions} value={f.areas} onChange={(areas) => setF({ areas })} />
+        <AreaPicker label={t('onboarding.step2.areas')} value={f.areas} onChange={(areas) => setF({ areas })} />
       </Group>
     </div>
   );

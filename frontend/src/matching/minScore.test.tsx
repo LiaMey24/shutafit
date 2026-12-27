@@ -23,7 +23,7 @@ const me: Profile = {
   ...SEED_PROFILES[0],
   id: 'me',
   habits: { cleanliness: 4, sleep: 2, presence: 3, guests: 2, noise: 2 },
-  personality: { socialBattery: 3, weekend: 'trips', hobbies: ['cooking', 'yoga', 'reading'], shows: ['drama', 'docu'], music: ['indie', 'pop'] },
+  personality: { socialBattery: 3, weekend: ['trips'], hobbies: ['cooking', 'yoga', 'reading'], shows: ['drama', 'docu'], music: ['indie', 'pop'] },
   filters: { maxBudget: 3200, areas: ['tlv', 'ramatgan'], smokes: false, okWithSmoker: false, hasPet: false, okWithPet: true, keepsKosher: false, kosherIsDealBreaker: false, keepsShabbat: false, shabbatIsDealBreaker: false },
 };
 const score = (id: string) => matchScore(me, SEED_PROFILES.find((p) => p.id === id)!).total;
@@ -83,9 +83,9 @@ describe('Discover deck with the minimum', () => {
 
 describe('demo data', () => {
   it('keeps the low-score examples unchanged', () => {
-    expect(score('d4')).toBe(35);
-    expect(score('d15')).toBe(35);
-    expect(score('d8')).toBe(45);
+    expect(score('d4')).toBe(34); // 35 before Dev's updated demo answers (weekend list, trimmed tags)
+    expect(score('d15')).toBe(34);
+    expect(score('d8')).toBe(42);
   });
   it('has highly compatible profiles (80 %+) that pass the hard filters', () => {
     const high = ['d21', 'd22', 'd23', 'd24'].map((id) => SEED_PROFILES.find((p) => p.id === id)).filter(Boolean) as Profile[];
