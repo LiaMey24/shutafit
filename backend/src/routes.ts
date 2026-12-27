@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { Query, User } from './db.js';
 import { groups } from './groups.js';
 import { BadRequest, handle, text } from './http.js';
+import { hobbyIds } from './hobbies.js';
 
 /** Profile columns a user may write. id / owner / is_demo always come from the token. */
 export const PROFILE_COLUMNS = [
@@ -62,6 +63,7 @@ api.put('/profile', handle(async (q, user, req) => {
   const body = (req.body ?? {}) as Record<string, unknown>;
   if (body.age !== undefined) validAge(body.age);
   if (body.languages !== undefined) body.languages = languageIds(body.languages);
+  if (body.hobbies !== undefined) body.hobbies = hobbyIds(body.hobbies);
   const cols = PROFILE_COLUMNS.filter((c) => body[c] !== undefined);
   if (!cols.length) throw new BadRequest('empty profile');
   const names = ['id', 'owner_user_id', 'is_demo', ...cols];
