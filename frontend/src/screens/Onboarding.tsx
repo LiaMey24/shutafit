@@ -1,6 +1,7 @@
 import { monthKey, monthLabel } from '../data/moveIn';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { isValidAge, MAX_AGE, MIN_AGE } from '../data/age';
 import { AREAS, HABIT_QUESTIONS, HOBBIES, MUSIC, SHOWS, SOCIAL_QUESTION, WEEKENDS } from '../data/questions';
 import { useApp } from '../store/useApp';
 import type { Profile } from '../types';
@@ -8,7 +9,7 @@ import PhotoPicker from '../photo/PhotoPicker';
 import { ChipSelect, PrimaryButton, ScalePicker, Section, YesNo } from '../components/ui';
 
 const STEPS = [
-  { title: 'נעים להכיר', sub: 'הפרופיל שלך מציג את האדם, לא את הדירה.', hint: 'כדי להמשיך יש למלא שם פרטי וגיל (16–99).' },
+  { title: 'נעים להכיר', sub: 'הפרופיל שלך מציג את האדם, לא את הדירה.', hint: `כדי להמשיך יש למלא שם פרטי וגיל (${MIN_AGE}–${MAX_AGE}).` },
   { title: 'תנאי סף', sub: 'מה שלא מתאים כאן, לא יוצג לך בכלל.', hint: 'כדי להמשיך יש לבחור לפחות אזור אחד.' },
   { title: 'הרגלי מגורים', sub: 'תרחישים מהיומיום. אין תשובה נכונה, רק כנה.', hint: 'כדי להמשיך יש לענות על כל השאלות.' },
   { title: 'אישיות ו-Vibe', sub: 'על מה נדבר בסלון?', hint: 'כדי לסיים יש לענות על הסוללה החברתית, לבחור סגנון סופ״ש ולפחות תחביב אחד.' },
@@ -47,6 +48,9 @@ export default function Onboarding() {
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Profile>(existing ?? emptyProfile());
   const [photoError, setPhotoError] = useState('');
+  // Shown once the field was left, or at once for a saved profile whose age is no longer accepted (see RequireProfile).
+  const [ageChecked, setAgeChecked] = useState(!!existing);
+  const ageError = ageChecked && d.age !== 0 && !isValidAge(d.age);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstStep = useRef(true);
 
@@ -64,7 +68,7 @@ export default function Onboarding() {
   const setP = (patch: Partial<Profile['personality']>) => setD({ ...d, personality: { ...d.personality, ...patch } });
 
   const valid = [
-    d.name.trim().length > 0 && d.age >= 16 && d.age <= 99,
+    d.name.trim().length > 0 && isValidAge(d.age),
     d.filters.areas.length > 0,
     Object.values(d.habits).every((v) => v > 0),
     d.personality.socialBattery > 0 && !!d.personality.weekend && d.personality.hobbies.length > 0,
@@ -109,7 +113,7 @@ export default function Onboarding() {
             <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-brand-500' : 'bg-slate-200'}`} />
           ))}
         </div>
-        <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-2xl font-extrabold">
+        <h1 ref={headingRef} tabIndex={-1} aria-describedby={step === 0 && ageError ? 'age-error' : undefined} className="mt-4 text-2xl font-extrabold">
           {STEPS[step].title}
         </h1>
         <p className="text-sm text-slate-600">{STEPS[step].sub}</p>
@@ -131,10 +135,17 @@ export default function Onboarding() {
               <span className="text-sm font-medium">שם פרטי (חובה)</span>
               <input className={input} required aria-required="true" autoComplete="given-name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
             </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium">גיל (חובה, 16–99)</span>
-              <input className={input} type="number" inputMode="numeric" required aria-required="true" min={16} max={99} value={d.age || ''} onChange={(e) => setD({ ...d, age: Number(e.target.value) })} />
-            </label>
+            <div className="space-y-1">
+              <label className="block space-y-1">
+                <span className="text-sm font-medium">גיל (חובה, {MIN_AGE}–{MAX_AGE})</span>
+                <input className={input} type="number" inputMode="numeric" required aria-required="true" aria-invalid={ageError} aria-describedby={ageError ? 'age-error' : undefined} min={MIN_AGE} max={MAX_AGE} value={d.age || ''} onChange={(e) => setD({ ...d, age: Number(e.target.value) })} onBlur={() => setAgeChecked(true)} />
+              </label>
+              {ageError && (
+                <p id="age-error" className="text-sm font-medium text-coral-700">
+                  השימוש ב-Shutafit הוא מגיל {MIN_AGE} עד {MAX_AGE}. יש להזין גיל במספר שלם.
+                </p>
+              )}
+            </div>
             <div className="space-y-1" role="group" aria-label="מגדר">
               <span aria-hidden="true" className="text-sm font-medium">מגדר</span>
               <div className="flex gap-2">

@@ -94,6 +94,10 @@ Roommate groups are built (see "Roommate groups"). Still phase 2: scoring a sing
 
 UI text is Hebrew, using slash forms for gender (`מחפש/ת`). Keep new strings consistent with that.
 
+## Age limit
+
+Ages are whole numbers from 18 to 99. `src/data/age.ts` (`MIN_AGE`, `MAX_AGE`, `isValidAge`) is the single source for the onboarding label, hint and check; use it anywhere else an age is entered. The database refuses ages under 18 and decimals, and a refused profile is only logged to the console, so the form must never accept them. `RequireProfile` in `App.tsx` sends a saved profile with an invalid age back to onboarding, prefilled, with the error shown under the age field.
+
 ## Roommate groups
 
 - Built from my mutual matches. A real person is only `invited` and must accept; demo profiles join at once. At most 5 members, invited included. Only accepted members read or post in the group chat or invite (their own matches). A group with no real member left is deleted.
@@ -128,6 +132,8 @@ Every new feature goes through these steps in order:
 2. **End-to-end and regression tests.** Once the feature is built, test it end-to-end in the running app, and run regression tests to confirm existing flows still work, including `npm test` and `npm run build` in both `frontend/` and `backend/`.
 3. **Security review.** Run Claude's built-in `security-review` skill (`/security-review`) on the branch's changes.
 4. **Pull request.** Only after steps 1–3 have all passed, push the branch and open a pull request into `Dev` on GitHub. If a step fails, fix the problem and repeat the checks first.
+
+Bug fixes go through one collecting branch: `fix/bug-fixes`, created from `origin/Dev`. Each bug gets its own sub-branch from it (e.g. `fix/age-range`), passes the same steps 2–3, and is merged into `fix/bug-fixes` by pull request. When all the bugs are done, merge the latest `Dev` into `fix/bug-fixes`, run every check again, and open one pull request from it into `Dev`.
 
 Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
 
