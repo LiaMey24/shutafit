@@ -2,13 +2,16 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 
 async function join(browser: Browser, name: string): Promise<Page> {
   const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
-  await page.goto('/#/login');
+  await page.goto('/');
+  await expect(page).toHaveTitle(/ברוכים הבאים/);
+  await page.getByRole('link', { name: 'כבר יש לי משתמש - התחברות' }).click();
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
   await page.getByLabel('שם').fill(name);
   await page.getByLabel('אימייל').fill(`${name}@example.test`);
   await page.getByLabel('סיסמה').fill('local-e2e-only');
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
 
+  await expect(page).toHaveURL(/onboarding/); // a new account goes straight to the questionnaire, not back to the landing page
   await page.getByLabel('שם פרטי (חובה)').fill(name);
   await page.getByLabel('גיל (חובה, 16–99)').fill('25');
   const next = page.getByRole('button', { name: 'המשך' });

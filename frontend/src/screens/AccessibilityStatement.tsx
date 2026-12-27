@@ -17,7 +17,7 @@ export default function AccessibilityStatement() {
   const hasProfile = useApp((s) => !!s.me);
   return (
     <div lang="he" dir="rtl" className="space-y-4 px-4 pt-16 pb-8">
-      <Link to={hasProfile ? '/discover' : '/onboarding'} className="inline-block text-sm font-medium text-brand-700 underline">
+      <Link to={hasProfile ? '/discover' : '/'} className="inline-block text-sm font-medium text-brand-700 underline">
         <ArrowIcon width={16} height={16} className="me-1 inline-block align-[-3px]" />חזרה לאפליקציה
       </Link>
       <h1 className="text-2xl font-extrabold">הצהרת נגישות</h1>

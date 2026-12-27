@@ -7,7 +7,7 @@ export default function HomeButton() {
   const navigate = useNavigate();
   const { t } = useT();
   const { pathname } = useLocation();
-  if (pathname === '/onboarding' || pathname === '/login') return null;
+  if (['/', '/welcome', '/onboarding', '/login'].includes(pathname)) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] mx-auto max-w-[430px]">
       <button

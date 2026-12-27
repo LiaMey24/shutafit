@@ -15,10 +15,12 @@ import Chat from './screens/Chat';
 import MyProfile from './screens/MyProfile';
 import Groups from './screens/Groups';
 import GroupDetail from './screens/GroupDetail';
+import { cloudConfigured } from './lib/neon';
 import { cloudUser } from './store/cloud';
 import { useGroups, useGroupsSync } from './store/useGroups';
 import Chats from './screens/Chats';
 import ProfileCardPreview from './screens/ProfileCardPreview';
+import Landing from './screens/Landing';
 import Login from './screens/Login';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
@@ -99,8 +101,17 @@ function WithNav({ children }: { children: ReactNode }) {
   );
 }
 
-export default function App() {
+/** "/": the landing page is for visitors; anyone who already signed in continues where they belong. */
+function Start() {
   const me = useApp((s) => s.me);
+  const status = useAuth((s) => s.status);
+  const { t } = useT();
+  if (status === 'loading' || status === 'syncing') return <p role="status" className="p-8 text-center text-slate-700">{t('common.loading')}</p>;
+  if (me) return <Navigate to="/discover" replace />;
+  return cloudConfigured && status === 'in' ? <Navigate to="/onboarding" replace /> : <Landing />;
+}
+
+export default function App() {
   const stopAnimations = useA11y((s) => s.stopAnimations);
   useApplyA11y();
   const initAuth = useAuth((s) => s.init);
@@ -118,7 +129,8 @@ export default function App() {
         <A11yToolbar />
         <main id="main" tabIndex={-1} className="min-h-full">
           <Routes>
-            <Route path="/" element={<Navigate to={me ? '/discover' : '/onboarding'} replace />} />
+            <Route path="/" element={<Start />} />
+            <Route path="/welcome" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
             <Route path="/accessibility" element={<AccessibilityStatement />} />
