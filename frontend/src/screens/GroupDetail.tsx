@@ -161,15 +161,16 @@ export default function GroupDetail() {
         </ul>
       </Section>
 
-      <Section title={t('groups.chat')}>
-        {chatOpen ? (
-          <Link to={`/groups/${id}/chat`} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-3 text-sm font-bold text-white">
-            <ChatIcon width={18} height={18} /> {t('groups.openChat')}
-          </Link>
-        ) : (
+      {/* The button names itself; only the explanation of a locked chat needs the heading. */}
+      {chatOpen ? (
+        <Link to={`/groups/${id}/chat`} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-3 text-sm font-bold text-white">
+          <ChatIcon width={18} height={18} /> {t('groups.openChat')}
+        </Link>
+      ) : (
+        <Section title={t('groups.chat')}>
           <p className="text-sm text-slate-700">{t(accepted.length < 2 ? 'groups.chatNeedsMembers' : 'groups.chatLocked', { min: GROUP_MIN_SCORE })}</p>
-        )}
-      </Section>
+        </Section>
+      )}
 
       <button type="button" onClick={() => setLeaving(true)} className="min-h-[44px] w-full rounded-xl bg-slate-100 py-2 text-sm font-semibold text-coral-700">
         {t('groups.leave')}
