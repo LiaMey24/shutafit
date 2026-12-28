@@ -3,12 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowIcon } from '../components/icons';
 import { PageTitle, PrimaryButton, Section } from '../components/ui';
 import { useT } from '../i18n';
-import { cloudConfigured } from '../lib/neon';
 import { GROUP_MIN_SCORE, groupCompatibility, START_GROUP_SIZE } from '../matching/group';
-import { cloudUser } from '../store/cloud';
 import { getProfile, useApp } from '../store/useApp';
 import { useNamedGroups } from '../store/useNamedGroups';
-import { acceptInvite, createGroup, leaveGroup } from '../store/useGroups';
+import { acceptInvite, createGroup, groupUser, leaveGroup } from '../store/useGroups';
 
 export default function Groups() {
   const navigate = useNavigate();
@@ -20,7 +18,7 @@ export default function Groups() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const myStatus = (g: (typeof groups)[number]) => g.members.find((m) => m.profileId === cloudUser())?.status;
+  const myStatus = (g: (typeof groups)[number]) => g.members.find((m) => m.profileId === groupUser())?.status;
   const invites = groups.filter((g) => myStatus(g) === 'invited');
   const mine = groups.filter((g) => myStatus(g) === 'accepted');
   const candidates = matches.flatMap((m) => getProfile(m.profileId) ?? []);
@@ -47,15 +45,6 @@ export default function Groups() {
     void run(async () => navigate(`/groups/${await createGroup(picked)}`));
   }
 
-  if (!cloudConfigured) {
-    return (
-      <div className="pb-4">
-        <PageTitle>{t('groups.title')}</PageTitle>
-        <p className="px-4 text-slate-600">{t('groups.loginOnly')}</p>
-      </div>
-    );
-  }
-
   return (
     <div className="pb-4">
       <PageTitle>{t('groups.title')}</PageTitle>
@@ -66,7 +55,7 @@ export default function Groups() {
         <Section title={t('groups.invites')}>
           <ul className="space-y-3">
             {invites.map((g) => {
-              const inviter = g.members.find((m) => m.profileId === cloudUser())!.invitedBy;
+              const inviter = g.members.find((m) => m.profileId === groupUser())!.invitedBy;
               return (
                 <li key={g.id}>
                   <p className="text-sm">

@@ -4,13 +4,11 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import { ArrowIcon } from '../components/icons';
 import { Avatar, ScoreRing, Section } from '../components/ui';
 import { useT } from '../i18n';
-import { cloudConfigured } from '../lib/neon';
 import { GROUP_MIN_SCORE, groupCompatibility, MAX_GROUP_SIZE, START_GROUP_SIZE } from '../matching/group';
 import { matchPercent } from '../matching/preferences';
-import { cloudUser } from '../store/cloud';
 import { getProfile, useApp } from '../store/useApp';
 import { useNamedGroups } from '../store/useNamedGroups';
-import { inviteMember, leaveGroup, refreshGroupChat, sendGroupMessage, useGroups, type GroupMessage } from '../store/useGroups';
+import { groupUser, inviteMember, leaveGroup, refreshGroupChat, sendGroupMessage, useGroups, type GroupMessage } from '../store/useGroups';
 import { CHAT_POLL_MS } from '../store/sync';
 import type { Profile } from '../types';
 
@@ -30,7 +28,7 @@ export default function GroupDetail() {
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
-  const uid = cloudUser();
+  const uid = groupUser();
   const joined = group?.members.some((m) => m.profileId === uid && m.status === 'accepted') ?? false;
 
   const chatOpen = joined && !!group?.chatOpen;
@@ -48,7 +46,6 @@ export default function GroupDetail() {
     if (log) log.scrollTop = log.scrollHeight;
   }, [thread.length]);
 
-  if (!cloudConfigured) return <Navigate to="/groups" replace />;
   if (!loaded) return <p role="status" className="p-8 text-center text-slate-700">{t('common.loading')}</p>;
   if (!group || !joined) return <Navigate to="/groups" replace />;
 
