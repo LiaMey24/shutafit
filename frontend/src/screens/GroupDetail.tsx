@@ -126,7 +126,7 @@ export default function GroupDetail() {
         </ul>
         {choosingFourth && (
           <p className="mt-3 text-sm text-slate-700">
-            {t(accepted.length < START_GROUP_SIZE ? 'groups.fourthLater' : invitable.length ? 'groups.fourthOpen' : 'groups.fourthNone')}
+            {t(accepted.length < START_GROUP_SIZE ? 'groups.fourthLater' : invitable.length ? 'groups.fourthOpen' : 'groups.fourthNone', { min: GROUP_MIN_SCORE })}
           </p>
         )}
         {invitable.length > 0 && group.members.length < MAX_GROUP_SIZE && (
