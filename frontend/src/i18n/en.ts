@@ -549,10 +549,7 @@ export const en: Messages = {
     languagesHint: 'Shows people who speak at least one of the selected languages.',
   },
   match: {
-    badge: 'Shutafit',
     heading: "It's a FIT!",
-    headingLabel: "It's a FIT! A mutual match",
-    subtitle: 'A mutual match',
     description: 'You and {name} want to get to know each other. The chat is open.',
     percentWord: 'match',
     shared: 'What you share',
