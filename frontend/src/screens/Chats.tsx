@@ -128,9 +128,6 @@ export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: stri
                   })}
                 </ul>
               )}
-              <Link to="/groups" className="mx-4 mt-3 inline-flex min-h-[44px] items-center gap-1 font-bold text-brand-600">
-                {t('chats.manageGroups')} <ArrowIcon width={16} height={16} className="rtl:rotate-180" />
-              </Link>
             </>
           )}
     </>

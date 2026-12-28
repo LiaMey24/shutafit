@@ -63,11 +63,15 @@ test('signup, mutual match, chat, and a consent-based group', async ({ browser }
   });
 
   await test.step('invite a match; no access before consent', async () => {
+    // The app has no manual "new group" form; a group of two is opened through the API here to exercise consent.
     await noa.goto('/#/groups');
-    await noa.getByLabel('dan').check();
-    await expect(noa.getByText('התאמה קבוצתית לפני שמתחילים')).toBeVisible();
-    await expect(noa.getByText('dan + את/ה: 100%')).toBeVisible();
-    await noa.getByRole('button', { name: 'יצירת קבוצה' }).click();
+    await expect(noa.getByRole('checkbox')).toHaveCount(0);
+    const res = await noa.request.post('http://127.0.0.1:3199/token', { data: { id: 'u-noa', email: 'noa@example.test' } });
+    const headers = { Authorization: `Bearer ${(await res.json()).token}` };
+    const created = await noa.request.post('http://127.0.0.1:3198/api/groups', { headers, data: { memberIds: ['u-dan'] } });
+    expect(created.ok()).toBe(true);
+    await noa.reload();
+    await noa.getByRole('link', { name: /dan/ }).click();
     await expect(noa.getByRole('heading', { level: 1, name: 'dan' })).toBeVisible();
     await expect(noa.getByText('ממתין/ה לאישור')).toBeVisible();
     await expect(noa.getByText('הצ׳אט הקבוצתי ייפתח אחרי שעוד חבר/ה יצטרפו')).toBeVisible();
