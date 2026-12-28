@@ -477,7 +477,6 @@ export const en: Messages = {
     manageGroups: 'Create a group and invitations',
     groupListLabel: 'My group chats',
     openGroup: 'Open the group chat {name}',
-    groupNoMessages: 'No messages yet · {n} members',
     youPrefix: 'You: ',
     open: 'Open the conversation with {name}',
     searchLabel: 'Search conversations by name',

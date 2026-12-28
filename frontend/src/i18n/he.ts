@@ -479,7 +479,6 @@ export const he = {
     manageGroups: 'יצירת קבוצה והזמנות',
     groupListLabel: 'השיחות הקבוצתיות שלי',
     openGroup: 'פתיחת שיחת הקבוצה {name}',
-    groupNoMessages: 'עדיין אין הודעות · {n} חברים בקבוצה',
     youPrefix: 'את/ה: ',
     open: 'פתיחת השיחה עם {name}',
     searchLabel: 'חיפוש שיחה לפי שם',

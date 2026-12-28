@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { areaLabel } from '../data/areas';
 import { Avatar, PageTitle, ScoreRing } from '../components/ui';
 import { ArrowIcon, ChatIcon, MatchesIcon, NoResultsIcon } from '../components/icons';
@@ -41,6 +41,13 @@ export default function Matches() {
   const [filters, setFilters] = useState<SearchFilters>(EMPTY_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
   const groupItems = useGroupMatches();
+  // Coming from the empty group-chats window: bring the group matches into view, once they are there.
+  const showGroups = !!(useLocation().state as { showGroups?: boolean } | null)?.showGroups;
+  const groupSection = useRef<HTMLElement>(null);
+  const hasGroups = groupItems.length > 0;
+  useEffect(() => {
+    if (showGroups && hasGroups) groupSection.current?.scrollIntoView({ block: 'start' });
+  }, [showGroups, hasGroups]);
 
   // A new match can complete a group match: ask again when the list changes.
   useEffect(() => {
@@ -119,7 +126,7 @@ export default function Matches() {
           )}
 
           {groupItems.length > 0 && filter === 'all' && !searching && (
-            <section className="mb-5">
+            <section ref={groupSection} className="mb-5 scroll-mt-20">
               <h2 className="mb-2 font-bold">{t('matches.groupTitle')}</h2>
               <GroupMatchList
                 items={groupItems}

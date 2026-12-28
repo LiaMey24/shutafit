@@ -61,7 +61,8 @@ function StartGroupChats() {
 export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: string | null; when: (ts: number) => string }) {
   const { t, tp } = useT();
   const [groupQuery, setGroupQuery] = useState('');
-  const allGroups = useMemo(() => buildGroupChatList(groups, myId), [groups, myId]);
+  // Only conversations that have started, like the private tab.
+  const allGroups = useMemo(() => buildGroupChatList(groups, myId).filter((r) => r.group.last), [groups, myId]);
   const groupRows = useMemo(() => searchGroupChats(allGroups, groupQuery), [allGroups, groupQuery]);
   const invites = pendingInvites(groups, myId);
   return (
@@ -93,13 +94,13 @@ export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: stri
             </div>
           ) : (
             <>
-              {/* The same window as the private tab, until a group conversation has a message. Joined groups stay listed below it. */}
-              {!allGroups.some(({ group }) => group.last) && (
+              {/* The same window as the private tab, until a group conversation has a message. */}
+              {allGroups.length === 0 && (
                 <div className="mx-4 mb-3 rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
                   <MessageIcon size={44} className="mx-auto text-brand-500" />
                   <h2 className="mt-3 font-bold">{t('chats.emptyTitle')}</h2>
                   <p className="mt-1 text-sm text-slate-600">{t('chats.emptyBody')}</p>
-                  <Link to="/matches" className="mt-4 inline-block min-h-[44px] font-bold text-brand-600">
+                  <Link to="/matches" state={{ showGroups: true }} className="mt-4 inline-block min-h-[44px] font-bold text-brand-600">
                     {t('chats.toMatches')} <ArrowIcon width={16} height={16} className="inline-block align-[-3px] rtl:rotate-180" />
                   </Link>
                 </div>
@@ -107,7 +108,6 @@ export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: stri
               {groupRows.length > 0 && (
                 <ul aria-label={t('chats.groupListLabel')} className="divide-y divide-slate-200 border-y border-slate-200 bg-white">
                   {groupRows.map(({ group, activity }) => {
-                    const joined = group.members.filter((m) => m.status === 'accepted').length;
                     const sender = group.last ? (group.last.senderId === myId ? t('chats.youPrefix') : `${getProfile(group.last.senderId)?.name ?? ''}: `) : '';
                     return (
                       <li key={group.id}>
@@ -119,7 +119,7 @@ export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: stri
                               <time dateTime={new Date(activity).toISOString()} className="shrink-0 text-xs text-slate-600">{when(activity)}</time>
                             </div>
                             <div className="truncate text-sm text-slate-700">
-                              {group.last ? <>{sender}<bdi>{group.last.text}</bdi></> : t('chats.groupNoMessages', { n: joined })}
+                              {sender}<bdi>{group.last?.text}</bdi>
                             </div>
                           </div>
                         </Link>
