@@ -9,7 +9,6 @@ const TITLE: Record<ScaleKey, MessageKey> = {
   cleanliness: 'habitScale.cleanliness',
   noise: 'habitScale.noise',
   socialBattery: 'habitScale.socialBattery',
-  weekendHome: 'habitScale.weekendHome',
   guests: 'habitScale.guests',
   partner: 'habitScale.partner',
   presence: 'habitScale.presence',

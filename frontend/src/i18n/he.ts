@@ -17,7 +17,6 @@ export const he = {
     cleanliness: 'ניקיון וסדר',
     noise: 'רמת רעש בבית',
     socialBattery: 'סוללה חברתית',
-    weekendHome: 'סוף שבוע',
     guests: 'אירוח חברים',
     partner: 'אירוח בני זוג',
     presence: 'נוכחות בבית',
