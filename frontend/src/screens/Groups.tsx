@@ -4,7 +4,7 @@ import { ArrowIcon } from '../components/icons';
 import { PageTitle, PrimaryButton, Section } from '../components/ui';
 import { useT } from '../i18n';
 import { cloudConfigured } from '../lib/neon';
-import { GROUP_MIN_SCORE, groupCompatibility, MAX_GROUP_SIZE } from '../matching/group';
+import { GROUP_MIN_SCORE, groupCompatibility, START_GROUP_SIZE } from '../matching/group';
 import { cloudUser } from '../store/cloud';
 import { getProfile, useApp } from '../store/useApp';
 import { acceptInvite, createGroup, leaveGroup, useGroups } from '../store/useGroups';
@@ -117,13 +117,13 @@ export default function Groups() {
               <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className="mt-1 block w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2" />
             </label>
             <fieldset>
-              <legend className="mb-1 text-sm font-medium">{t('groups.who', { n: MAX_GROUP_SIZE - 1 })}</legend>
+              <legend className="mb-1 text-sm font-medium">{t('groups.who', { n: START_GROUP_SIZE - 1 })}</legend>
               {candidates.map((p) => (
                 <label key={p.id} className="flex min-h-[44px] items-center gap-2 py-1 text-sm">
                   <input
                     type="checkbox"
                     checked={picked.includes(p.id)}
-                    disabled={!picked.includes(p.id) && picked.length >= MAX_GROUP_SIZE - 1}
+                    disabled={!picked.includes(p.id) && picked.length >= START_GROUP_SIZE - 1}
                     onChange={(e) => setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id))}
                   />
                   <bdi>{p.name}</bdi>

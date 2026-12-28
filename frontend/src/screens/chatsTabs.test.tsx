@@ -17,7 +17,7 @@ const groups: Group[] = ([
   { id: 'g-new', name: 'Kitchen Crew', createdAt: now - 2 * day, members: members('accepted'), last: { ts: now - 3600_000, text: 'See you at 7', senderId: 'u-test' } },
   { id: 'g-quiet', name: 'Quiet group', createdAt: now - 5 * day, members: members('accepted') },
   { id: 'g-inv', name: 'Only invited', createdAt: now - day, members: members('invited') },
-] satisfies Omit<Group, 'pairs' | 'chatOpen'>[]).map((g) => ({ ...g, pairs: [], chatOpen: true }));
+] satisfies Omit<Group, 'pairs' | 'chatOpen' | 'fourth'>[]).map((g) => ({ ...g, pairs: [], chatOpen: true, fourth: [] }));
 const render = (tab: 'private' | 'group') =>
   tab === 'group'
     ? renderToStaticMarkup(<MemoryRouter><GroupChats groups={useGroups.getState().groups} myId="u-test" when={() => '10:00'} /></MemoryRouter>)

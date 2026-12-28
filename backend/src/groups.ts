@@ -27,6 +27,8 @@ groups.get('/', handle(async (q) => ({
   ),
   members: await q('select group_id, profile_id, status, invited_by from group_members order by created_at'),
   // Accepted members of groups I joined, two by two (empty for invitations).
+  // Who could join a group of three as its fourth.
+  fourth: await q('select g.id as group_id, c.profile_id from groups g cross join lateral group_fourth_candidates(g.id) as c(profile_id)'),
   matchPairs: await q('select a, b, score from my_group_match_pairs()'),
   pairs: await q('select g.id as group_id, p.a, p.b, p.matched, p.score from groups g cross join lateral group_pairs(g.id) p'),
 })));
@@ -34,7 +36,7 @@ groups.get('/', handle(async (q) => ({
 groups.post('/', handle(async (q, user, req) => {
   const name = text(req.body?.name, 60).trim();
   const ids: unknown = req.body?.memberIds;
-  if (!name || !Array.isArray(ids) || ids.length < 1 || ids.length > 4) throw new BadRequest('invalid group');
+  if (!name || !Array.isArray(ids) || ids.length < 1 || ids.length > 2) throw new BadRequest('invalid group');
   const memberIds = [...new Set(ids.map((x) => text(x, 200)))].filter((x) => x !== user.id);
   const id = randomUUID();
   await q('insert into groups (id, name, created_by) values ($1, $2, $3)', [id, name, user.id]);

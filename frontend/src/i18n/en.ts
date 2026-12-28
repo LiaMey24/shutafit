@@ -354,6 +354,9 @@ export const en: Messages = {
     other: 'Choose another picture',
   },
   groups: {
+    fourthLater: 'You can add a fourth member once all three of you have joined.',
+    fourthOpen: 'You can add a fourth member from those who qualify with all three:',
+    fourthNone: 'Nobody qualifies to join as a fourth right now.',
     withYou: 'A group of {n}, including you',
     title: 'My groups',
     detailTitle: 'Group',

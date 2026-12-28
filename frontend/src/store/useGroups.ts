@@ -27,6 +27,8 @@ export interface Group {
   pairs: GroupPair[];
   /** The server's answer: the chat opens only when every pair qualifies. */
   chatOpen: boolean;
+  /** My matches who may join this group of three as its fourth. */
+  fourth: string[];
   createdAt: number;
   /** Latest message (the Chats list sorts and previews with it); undefined while the group has none. */
   last?: { ts: number; text: string; senderId: string };
@@ -57,7 +59,7 @@ export async function refreshGroups() {
   const uid = cloudUser();
   if (!uid) return;
   try {
-    const data = await api<{ groups: (Row & { chat_open: boolean })[]; members: Row[]; pairs: (GroupPair & { group_id: string })[]; matchPairs: MatchPair[] }>('GET', '/groups');
+    const data = await api<{ groups: (Row & { chat_open: boolean })[]; members: Row[]; pairs: (GroupPair & { group_id: string })[]; matchPairs: MatchPair[]; fourth: Row[] }>('GET', '/groups');
     if (cloudUser() !== uid) return;
     useGroups.setState({
       loaded: true,
@@ -66,6 +68,7 @@ export async function refreshGroups() {
         id: g.id,
         name: g.name,
         chatOpen: g.chat_open,
+        fourth: data.fourth.filter((c) => c.group_id === g.id).map((c) => c.profile_id),
         pairs: data.pairs.filter((p) => p.group_id === g.id).map(({ a, b, matched, score }) => ({ a, b, matched, score })),
         createdAt: new Date(g.created_at).getTime(),
         last: g.last_at ? { ts: new Date(g.last_at).getTime(), text: g.last_body, senderId: g.last_sender } : undefined,

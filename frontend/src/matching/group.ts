@@ -5,8 +5,10 @@ import { buildInsights } from './insights';
 import type { Lang } from '../i18n';
 import { habitLevel, habitTopic, reasonLabels } from '../i18n/labels';
 
-/** Invited members included. Mirrored by the group_members_cap trigger in the database. */
-export const MAX_GROUP_SIZE = 5;
+/** A group starts with up to this many people, me included. */
+export const START_GROUP_SIZE = 3;
+/** Invited members included. The member after START_GROUP_SIZE must qualify (the group_members_cap trigger checks both). */
+export const MAX_GROUP_SIZE = 4;
 
 /** Every two members need a mutual match and this score to open the chat. Mirrored by group_chat_open() in the database. */
 export const GROUP_MIN_SCORE = 60;

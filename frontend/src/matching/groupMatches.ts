@@ -1,5 +1,3 @@
-import { MAX_GROUP_SIZE } from './group';
-
 /** Two of my matches who also qualify with each other (from the server, which already checked each of them with me). */
 export interface MatchPair {
   a: string;
@@ -7,43 +5,23 @@ export interface MatchPair {
   score: number;
 }
 
-export const MAX_GROUP_MATCHES = 10;
-
 /**
- * Group matches: the largest sets of my matches in which every two qualify, so together with me every pair does.
- * At least two besides me (a group of three), at most MAX_GROUP_SIZE - 1. Ids in `exclude` (people I unmatched) are left out.
+ * The group match: me and the two of my matches that make the strongest group of three (highest average over its three
+ * pairs). `mine` maps each current match to my score with them; someone I unmatched is not in it. null when no two qualify.
  */
-export function groupMatches(pairs: MatchPair[], mine: string[]): string[][] {
-  const allowed = new Set(mine);
-  const next = new Map<string, Set<string>>();
-  for (const { a, b } of pairs) {
-    if (!allowed.has(a) || !allowed.has(b)) continue;
-    (next.get(a) ?? next.set(a, new Set()).get(a)!).add(b);
-    (next.get(b) ?? next.set(b, new Set()).get(b)!).add(a);
-  }
-
-  const size = MAX_GROUP_SIZE - 1;
-  const found = new Map<string, string[]>();
-  let steps = 0;
-  // Bron–Kerbosch, stopping at a full group. The step limit keeps a very dense set of matches from freezing the screen.
-  function grow(group: string[], candidates: string[], done: string[]) {
-    if (++steps > 5000) return;
-    if (group.length === size || (!candidates.length && !done.length)) {
-      if (group.length >= 2) {
-        const ids = [...group].sort();
-        found.set(ids.join(), ids);
-      }
-      return;
-    }
-    let open = candidates;
-    const closed = [...done];
-    for (const id of candidates) {
-      const near = next.get(id)!;
-      grow([...group, id], open.filter((x) => near.has(x)), closed.filter((x) => near.has(x)));
-      open = open.filter((x) => x !== id);
-      closed.push(id);
+export function strongestTrio(pairs: MatchPair[], mine: Map<string, number>): [string, string] | null {
+  let best: [string, string] | null = null;
+  let top = -1;
+  // A stable order, so that equal groups do not take turns on screen.
+  for (const { a, b, score } of [...pairs].sort((x, y) => `${x.a} ${x.b}`.localeCompare(`${y.a} ${y.b}`))) {
+    const withA = mine.get(a);
+    const withB = mine.get(b);
+    if (withA === undefined || withB === undefined) continue;
+    const total = score + withA + withB;
+    if (total > top) {
+      top = total;
+      best = [a, b];
     }
   }
-  grow([], [...next.keys()].sort(), []);
-  return [...found.values()];
+  return best;
 }

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useT } from '../i18n';
 import { groupCompatibility } from '../matching/group';
-import { groupMatches, MAX_GROUP_MATCHES } from '../matching/groupMatches';
-import { cloudUser } from '../store/cloud';
+import { strongestTrio } from '../matching/groupMatches';
+import { matchPercent } from '../matching/preferences';
 import { getProfile, useApp } from '../store/useApp';
 import { useGroups, type Group } from '../store/useGroups';
 import type { Profile } from '../types';
@@ -16,23 +16,22 @@ export interface GroupMatch {
   group?: Group;
 }
 
-/** My group matches, best first. */
+/** My group match: the strongest group of three. A list, so that there is simply nothing to show without one. */
 export function useGroupMatches(): GroupMatch[] {
   const me = useApp((s) => s.me)!;
   const matches = useApp((s) => s.matches);
   const pairs = useGroups((s) => s.matchPairs);
   const groups = useGroups((s) => s.groups);
-  const uid = cloudUser();
-  return groupMatches(pairs, matches.map((m) => m.profileId))
-    .flatMap((ids) => {
-      const members = ids.flatMap((id) => getProfile(id) ?? []);
-      if (members.length !== ids.length) return [];
-      const all = new Set([uid, ...ids]);
-      const group = groups.find((g) => g.members.length === all.size && g.members.every((m) => all.has(m.profileId)));
-      return { members, score: groupCompatibility([me, ...members]).score!, group };
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, MAX_GROUP_MATCHES);
+  const mine = new Map(matches.flatMap((m) => {
+    const p = getProfile(m.profileId);
+    return p ? [[m.profileId, matchPercent(me, p)] as const] : [];
+  }));
+  const ids = strongestTrio(pairs, mine);
+  if (!ids) return [];
+  const members = ids.map((id) => getProfile(id)!);
+  // A group that already holds both of them (with a fourth or not) is this group match's group.
+  const group = groups.find((g) => ids.every((id) => g.members.some((m) => m.profileId === id)));
+  return [{ members, score: groupCompatibility([me, ...members]).score!, group }];
 }
 
 export function GroupMatchList({ items, action }: { items: GroupMatch[]; action: (item: GroupMatch, names: string) => ReactNode }) {

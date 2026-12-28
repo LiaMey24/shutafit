@@ -5,7 +5,7 @@ import { ArrowIcon } from '../components/icons';
 import { Avatar, ScoreRing, Section } from '../components/ui';
 import { useT } from '../i18n';
 import { cloudConfigured } from '../lib/neon';
-import { GROUP_MIN_SCORE, groupCompatibility, MAX_GROUP_SIZE } from '../matching/group';
+import { GROUP_MIN_SCORE, groupCompatibility, MAX_GROUP_SIZE, START_GROUP_SIZE } from '../matching/group';
 import { matchPercent } from '../matching/preferences';
 import { cloudUser } from '../store/cloud';
 import { getProfile, useApp } from '../store/useApp';
@@ -67,9 +67,12 @@ export default function GroupDetail() {
     })
     .sort((x, y) => x.score - y.score);
   const nameOf = (p: Profile) => (p === me ? t('groups.you') : p.name);
+  // The first three are anyone I matched with; the fourth only someone the server says qualifies.
+  const choosingFourth = group.members.length === START_GROUP_SIZE;
   const invitable = matches
     .map((m) => m.profileId)
     .filter((pid) => !group.members.some((m) => m.profileId === pid))
+    .filter((pid) => !choosingFourth || group.fourth.includes(pid))
     .flatMap((pid) => getProfile(pid) ?? []);
 
   async function run(action: () => Promise<unknown>) {
@@ -120,6 +123,11 @@ export default function GroupDetail() {
             );
           })}
         </ul>
+        {choosingFourth && (
+          <p className="mt-3 text-sm text-slate-700">
+            {t(accepted.length < START_GROUP_SIZE ? 'groups.fourthLater' : invitable.length ? 'groups.fourthOpen' : 'groups.fourthNone')}
+          </p>
+        )}
         {invitable.length > 0 && group.members.length < MAX_GROUP_SIZE && (
           <>
           <ul className="mt-3 space-y-1 text-xs">
