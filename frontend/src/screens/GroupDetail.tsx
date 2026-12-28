@@ -112,8 +112,6 @@ export default function GroupDetail() {
       <p role="alert" className="text-sm font-semibold text-coral-700 empty:hidden">{error}</p>
 
       <Section title={t('groups.memberList')}>
-        {/* Only when it is true: the chat is open exactly when every pair has it. */}
-        {group.chatOpen && <p className="mb-3 text-sm font-semibold text-brand-700">{t('groups.allMatched', { min: GROUP_MIN_SCORE })}</p>}
         <ul className="space-y-2">
           {group.members.map((m) => {
             const p = profileOf(m.profileId);
@@ -126,6 +124,8 @@ export default function GroupDetail() {
             );
           })}
         </ul>
+        {/* Only when it is true: the chat is open exactly when every pair has it. */}
+        {group.chatOpen && <p className="mt-3 text-sm font-semibold text-brand-700">{t('groups.allMatched', { min: GROUP_MIN_SCORE })}</p>}
         {choosingFourth && !(accepted.length === START_GROUP_SIZE && invitable.length) && (
           <p className="mt-3 text-sm text-slate-700">
             {t(accepted.length < START_GROUP_SIZE ? 'groups.fourthLater' : 'groups.fourthNone')}
