@@ -146,7 +146,7 @@ const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: s
   },
   socialBattery: {
     question: 'The day is over and your roommates suggest sitting together in the living room. Are you in?',
-    options: ['I prefer my own quiet', 'Not much, a quick hello', 'Depends on my mood', 'Usually yes', 'As long as I have no plans, I would love some quality time with my roommates!'],
+    options: ['I prefer my own quiet', 'Not much, a quick hello', 'Depends on my mood', 'Usually yes', 'As long as I have no plans, I would love some quality time with my roommates'],
   },
 };
 
