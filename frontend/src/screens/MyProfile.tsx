@@ -158,7 +158,7 @@ export default function MyProfile() {
   const noBio = !me.bio.trim();
   const noLanguages = spoken.length === 0;
   const noHobbies = me.personality.hobbies.length === 0;
-  const incomplete = !me.photo || noGender || noOccupation || noBio || noLanguages || noHobbies;
+  const incomplete = noGender || noOccupation || noBio || noLanguages || noHobbies;
 
   /* Hobbies (optional, up to five). */
   const hobbiesSection = (
@@ -198,7 +198,7 @@ export default function MyProfile() {
 
       <div className="space-y-4 px-4 pt-1">
         <div className="flex items-center gap-4">
-          <PhotoPicker showLabel={!me.photo} photo={me.photo} onSave={(photo) => saveProfile({ ...me, photo })} />
+          <PhotoPicker photo={me.photo} onSave={(photo) => saveProfile({ ...me, photo })} />
           <div className="min-w-0">
             <h2 className="break-words text-2xl font-extrabold"><bdi>{me.name}</bdi>, {me.age}<GenderBadge gender={me.gender} /></h2>
             {me.occupation && <div className="break-words text-slate-600"><bdi>{me.occupation}</bdi></div>}
