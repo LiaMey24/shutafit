@@ -67,7 +67,7 @@ const EN_OPTIONS: Record<string, string> = {
 const EN_HABITS: Record<string, { topic: string; levels: string[] }> = {
   cleanliness: { topic: 'Cleanliness and order', levels: ['Not a big deal', 'Easy-going', 'It depends', 'It matters', 'No way'] },
   presence: { topic: 'Time at home', levels: ['Mostly out', 'Mostly evenings', 'Half the day', 'Most of the day', 'Mostly at home'] },
-  guests: { topic: 'Friends visiting', levels: ['Prefer not to', 'Rarely', 'Sometimes', 'Often', 'Very often'] },
+  guests: { topic: 'Friends visiting', levels: ['Almost never', 'Rarely', 'Sometimes', 'Often', 'As much as possible'] },
   partner: { topic: 'Partners staying over', levels: ['Bothers me a lot', 'Bothers me somewhat', 'It depends', 'Barely bothers me', 'Does not bother me'] },
   noise: { topic: 'Noise at home', levels: ['Very quiet', 'Quiet', 'Moderate', 'Lively', 'Very lively'] },
   socialBattery: { topic: 'Social battery', levels: ['Probably not', 'Not much', 'It depends', 'Usually yes', 'I am in'] },
@@ -134,7 +134,7 @@ const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: s
   },
   guests: {
     question: "How often do you feel comfortable having friends over?",
-    options: ['I prefer not to have friends over', 'A few times a month is enough for me', 'About once a week is comfortable', 'Two or three times a week is fine', 'I am comfortable having friends over most days'],
+    options: ['I prefer not to have friends over', 'Rarely, I prefer quiet', 'Now and then, in moderation', 'Often, happily', 'I love a home full of friends'],
   },
   partner: {
     question: 'How much does it bother you when partners stay at the apartment?',
