@@ -29,7 +29,8 @@ function StartGroupChats() {
     setBusy(true);
     setError('');
     try {
-      navigate(`/groups/${await createGroup(members.map((p) => p.id))}`);
+      // A chat that is still locked sends on to the group screen, which says why.
+      navigate(`/groups/${await createGroup(members.map((p) => p.id))}/chat`);
     } catch {
       setError(t('groups.error'));
       setBusy(false);
@@ -110,7 +111,7 @@ export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: stri
                     const sender = group.last ? (group.last.senderId === myId ? t('chats.youPrefix') : `${getProfile(group.last.senderId)?.name ?? ''}: `) : '';
                     return (
                       <li key={group.id}>
-                        <Link to={`/groups/${group.id}`} aria-label={t('chats.openGroup', { name: group.name })} className="flex min-h-[72px] items-center gap-3 py-3 ps-4 pe-4">
+                        <Link to={`/groups/${group.id}/chat`} aria-label={t('chats.openGroup', { name: group.name })} className="flex min-h-[72px] items-center gap-3 py-3 ps-4 pe-4">
                           <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-600"><GroupIcon size={26} /></span>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-baseline justify-between gap-2">
@@ -127,9 +128,6 @@ export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: stri
                   })}
                 </ul>
               )}
-              <Link to="/groups" className="mx-4 mt-3 inline-flex min-h-[44px] items-center gap-1 font-bold text-brand-600">
-                {t('chats.manageGroups')} <ArrowIcon width={16} height={16} className="rtl:rotate-180" />
-              </Link>
             </>
           )}
     </>
@@ -153,6 +151,12 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
   // The group match cards on Matches land straight on the group tab.
   const asked = (useLocation().state as { tab?: Tab } | null)?.tab;
   const [tab, setTab] = useState<Tab>(asked ?? initialTab);
+  const navigate = useNavigate();
+  // Also kept in the history entry, so the back arrow of a conversation returns to the tab it was opened from.
+  function choose(next: Tab) {
+    setTab(next);
+    navigate('.', { replace: true, state: { tab: next } });
+  }
   const [query, setQuery] = useState('');
   const rows = useMemo(() => searchChats(all, query, (id) => getProfile(id)?.name), [all, query]);
   const groups = useNamedGroups();
@@ -177,8 +181,8 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
     <div className="pb-2">
       <PageTitle>{t('chats.title')}</PageTitle>
       <div role="group" aria-label={t('chats.tabsLabel')} className="mb-3 flex gap-2 px-4">
-        <button type="button" onClick={() => setTab('private')} aria-pressed={tab === 'private'} className={chip(tab === 'private')}>{t('chats.tabPrivate')}</button>
-        <button type="button" onClick={() => setTab('group')} aria-pressed={tab === 'group'} className={chip(tab === 'group')}>
+        <button type="button" onClick={() => choose('private')} aria-pressed={tab === 'private'} className={chip(tab === 'private')}>{t('chats.tabPrivate')}</button>
+        <button type="button" onClick={() => choose('group')} aria-pressed={tab === 'group'} className={chip(tab === 'group')}>
           {t('chats.tabGroup')}
           {invites > 0 && <span className="ms-1.5 rounded-full bg-coral-700 px-1.5 text-[0.625rem] font-bold leading-4 text-white">{invites}<span className="sr-only"> {tp('chats.invites', invites)}</span></span>}
         </button>

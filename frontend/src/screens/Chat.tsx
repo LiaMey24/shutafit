@@ -4,6 +4,7 @@ import { useMotionOff } from '../a11y/useA11y';
 import ConfirmUnmatch from '../components/ConfirmUnmatch';
 import { ArrowIcon, ChevronDownIcon, ChevronUpIcon, GapIcon, SendIcon } from '../components/icons';
 import OptionsMenu from '../components/OptionsMenu';
+import { useKeyboardViewport } from '../components/useKeyboardViewport';
 import { Avatar } from '../components/ui';
 import { useT } from '../i18n';
 import { buildInsights } from '../matching/insights';
@@ -57,25 +58,7 @@ export default function Chat() {
 
   // (The log is `relative` on purpose: its screen-reader-only labels are absolutely positioned and would otherwise stretch the whole page
   // taller than the window as the conversation grows, leaving a blank gap under the composer after scrolling to the latest message.)
-  // While the message box has focus (the on-screen keyboard is open) the chat follows the visual viewport, so the composer stays
-  // visible. The height is only applied while focused and is dropped on blur: a stale value from an earlier resize (rotation, window
-  // resize, browser toolbar) can never leave the composer floating above an empty gap.
-  const [composing, setComposing] = useState(false);
-  const [viewportH, setViewportH] = useState<number | null>(null);
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!composing || !vv) {
-      setViewportH(null);
-      return;
-    }
-    const update = () => {
-      setViewportH(Math.round(vv.height));
-      endRef.current?.scrollIntoView({ behavior: 'auto' });
-    };
-    update();
-    vv.addEventListener('resize', update);
-    return () => vv.removeEventListener('resize', update);
-  }, [composing]);
+  const { viewportH, setComposing } = useKeyboardViewport(endRef);
 
   if (!other || !isMatch || !insights) return <Navigate to="/chats" replace />;
   const hasGaps = insights.gaps.length > 0;

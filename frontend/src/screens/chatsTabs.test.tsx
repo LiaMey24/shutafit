@@ -39,7 +39,7 @@ describe('Chats tabs', () => {
   it('Group chats lists only joined groups with a message, newest activity first, each opening its own conversation', () => {
     const html = render('group');
     const hrefs = [...html.matchAll(/href="(\/groups\/[^"]+)"/g)].map((m) => m[1]);
-    expect(hrefs).toEqual(['/groups/g-new', '/groups/g-old']); // no message yet, or only invited: not a chat
+    expect(hrefs).toEqual(['/groups/g-new/chat', '/groups/g-old/chat']); // no message yet, or only invited: not a chat
     expect(html).toContain('See you at 7');
     expect(html).not.toContain('Only invited</bdi>');
   });

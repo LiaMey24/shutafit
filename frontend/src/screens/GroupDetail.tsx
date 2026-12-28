@@ -1,50 +1,34 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { ArrowIcon } from '../components/icons';
+import { ArrowIcon, ChatIcon } from '../components/icons';
 import { Avatar, ScoreRing, Section } from '../components/ui';
 import { useT } from '../i18n';
 import { GROUP_MIN_SCORE, groupCompatibility, MAX_GROUP_SIZE, START_GROUP_SIZE } from '../matching/group';
 import { matchPercent } from '../matching/preferences';
 import { getProfile, useApp } from '../store/useApp';
 import { useNamedGroups } from '../store/useNamedGroups';
-import { groupUser, inviteMember, leaveGroup, refreshGroupChat, sendGroupMessage, useGroups, type GroupMessage } from '../store/useGroups';
-import { CHAT_POLL_MS } from '../store/sync';
+import { groupUser, inviteMember, leaveGroup, useGroups } from '../store/useGroups';
 import type { Profile } from '../types';
-
-const EMPTY: GroupMessage[] = [];
 
 export default function GroupDetail() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { t, lang } = useT();
+  // Back to the screen this group was opened from; opened directly, to the group chats tab.
+  const openedDirectly = useLocation().key === 'default';
+  const goBack = () => (openedDirectly ? navigate('/chats', { state: { tab: 'group' } }) : navigate(-1));
   const me = useApp((s) => s.me)!;
   const matches = useApp((s) => s.matches);
   const loaded = useGroups((s) => s.loaded);
   const group = useNamedGroups().find((g) => g.id === id);
-  const thread = useGroups((s) => s.messages[id] ?? EMPTY);
-  const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const logRef = useRef<HTMLDivElement>(null);
   const uid = groupUser();
   const joined = group?.members.some((m) => m.profileId === uid && m.status === 'accepted') ?? false;
 
   const chatOpen = joined && !!group?.chatOpen;
-
-  useEffect(() => {
-    if (!chatOpen) return;
-    void refreshGroupChat(id);
-    const timer = window.setInterval(() => void refreshGroupChat(id), CHAT_POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [id, chatOpen]);
-
-  useEffect(() => {
-    // Scroll the chat box only: scrollIntoView would also move the page away from the members and scores.
-    const log = logRef.current;
-    if (log) log.scrollTop = log.scrollHeight;
-  }, [thread.length]);
 
   if (!loaded) return <p role="status" className="p-8 text-center text-slate-700">{t('common.loading')}</p>;
   if (!group || !joined) return <Navigate to="/groups" replace />;
@@ -87,20 +71,10 @@ export default function GroupDetail() {
     }
   }
 
-  function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    const body = text.trim();
-    if (!body) return;
-    void run(async () => {
-      await sendGroupMessage(id, body);
-      setText('');
-    });
-  }
-
   return (
     <div className="space-y-4 px-4 pt-16 pb-6">
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => navigate('/groups')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-600" aria-label={t('groups.back')}>
+        <button type="button" onClick={goBack} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-600" aria-label={t('chat.back')}>
           <ArrowIcon className="h-6 w-6 ltr:rotate-180" />
         </button>
         <h1 className="min-w-0 flex-1 break-words text-2xl font-extrabold"><bdi>{group.name}</bdi></h1>
@@ -112,17 +86,25 @@ export default function GroupDetail() {
         <ul className="space-y-2">
           {group.members.map((m) => {
             const p = profileOf(m.profileId);
-            return (
-              <li key={m.profileId} className="flex items-center gap-2 text-sm">
+            const who = (
+              <>
                 <Avatar photo={p?.photo} id={m.profileId} className="h-9 w-9" />
                 <bdi className="font-medium">{p ? p.name : t('groups.someone')}</bdi>
+              </>
+            );
+            return (
+              <li key={m.profileId} className="flex items-center gap-2 text-sm">
+                {/* My own row goes to My Profile; a person whose profile isn't loaded has nowhere to go. */}
+                {p ? (
+                  <Link to={m.profileId === uid ? '/me' : `/profile/${m.profileId}`} aria-label={t('groups.openProfile', { name: p.name })} className="flex min-h-[44px] items-center gap-2">{who}</Link>
+                ) : who}
                 {m.status === 'invited' && <span className="rounded-full bg-amber-50 px-2 text-xs text-amber-800">{t('groups.pending')}</span>}
               </li>
             );
           })}
         </ul>
         {/* Only when it is true: the chat is open exactly when every pair has it. */}
-        {group.chatOpen && <p className="mt-3 text-sm font-semibold text-brand-700">{t('groups.allMatched', { min: GROUP_MIN_SCORE })}</p>}
+        {group.chatOpen && <p className="mt-3 text-sm font-semibold text-brand-700">{t('groups.allMatched')}</p>}
         {choosingFourth && !(accepted.length === START_GROUP_SIZE && invitable.length) && (
           <p className="mt-3 text-sm text-slate-700">
             {t(accepted.length < START_GROUP_SIZE ? 'groups.fourthLater' : 'groups.fourthNone')}
@@ -187,29 +169,16 @@ export default function GroupDetail() {
         </ul>
       </Section>
 
-      <Section title={t('groups.chat')}>
-        {chatOpen ? (
-          <>
-            <div ref={logRef} tabIndex={0} role="log" aria-live="polite" aria-label={t('groups.log', { name: group.name })} className="max-h-72 space-y-2 overflow-y-auto">
-              {thread.length === 0 && <p className="text-sm text-slate-600">{t('groups.noMessages')}</p>}
-              {thread.map((m) => (
-                <div key={m.id} className={`rounded-2xl px-3 py-2 text-sm ${m.senderId === uid ? 'bg-brand-500 text-white' : 'bg-slate-100 text-slate-800'}`}>
-                  <bdi className="block text-xs font-bold">{m.senderId === uid ? t('groups.you') : (getProfile(m.senderId)?.name ?? t('groups.someone'))}</bdi>
-                  <span dir="auto" className="block whitespace-pre-wrap break-words">{m.text}</span>
-                </div>
-              ))}
-            </div>
-            <form onSubmit={onSubmit} className="mt-3 flex gap-2">
-              <input value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} dir="auto" aria-label={t('groups.write')} placeholder={t('groups.write')} className="min-w-0 flex-1 rounded-full border border-slate-300 bg-slate-50 px-4 py-2" />
-              <button type="submit" disabled={busy || !text.trim()} className="min-h-[44px] rounded-full bg-brand-500 px-5 font-bold text-white disabled:opacity-40">
-                {t('chat.send')}
-              </button>
-            </form>
-          </>
-        ) : (
+      {/* The button names itself; only the explanation of a locked chat needs the heading. */}
+      {chatOpen ? (
+        <Link to={`/groups/${id}/chat`} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-3 text-sm font-bold text-white">
+          <ChatIcon width={18} height={18} /> {t('groups.openChat')}
+        </Link>
+      ) : (
+        <Section title={t('groups.chat')}>
           <p className="text-sm text-slate-700">{t(accepted.length < 2 ? 'groups.chatNeedsMembers' : 'groups.chatLocked', { min: GROUP_MIN_SCORE })}</p>
-        )}
-      </Section>
+        </Section>
+      )}
 
       <button type="button" onClick={() => setLeaving(true)} className="min-h-[44px] w-full rounded-xl bg-slate-100 py-2 text-sm font-semibold text-coral-700">
         {t('groups.leave')}

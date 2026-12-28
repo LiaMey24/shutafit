@@ -16,6 +16,7 @@ import Chat from './screens/Chat';
 import MyProfile from './screens/MyProfile';
 import Groups from './screens/Groups';
 import GroupDetail from './screens/GroupDetail';
+import GroupChat from './screens/GroupChat';
 import { cloudConfigured } from './lib/neon';
 import { cloudUser } from './store/cloud';
 import { useGroups, useGroupsSync } from './store/useGroups';
@@ -147,6 +148,7 @@ export default function App() {
             <Route path="/chat/:id" element={<RequireAuth><RequireProfile><Chat /></RequireProfile></RequireAuth>} />
             <Route path="/groups" element={<RequireAuth><WithNav><Groups /></WithNav></RequireAuth>} />
             <Route path="/groups/:id" element={<RequireAuth><WithNav><GroupDetail /></WithNav></RequireAuth>} />
+            <Route path="/groups/:id/chat" element={<RequireAuth><RequireProfile><GroupChat /></RequireProfile></RequireAuth>} />
             <Route path="/me/card" element={<RequireAuth><WithNav><ProfileCardPreview /></WithNav></RequireAuth>} />
             <Route path="/me" element={<RequireAuth><WithNav><MyProfile /></WithNav></RequireAuth>} />
             <Route path="*" element={<Navigate to="/" replace />} />

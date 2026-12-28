@@ -1,33 +1,21 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowIcon } from '../components/icons';
-import { PageTitle, PrimaryButton, Section } from '../components/ui';
+import { PageTitle, Section } from '../components/ui';
 import { useT } from '../i18n';
-import { GROUP_MIN_SCORE, groupCompatibility, START_GROUP_SIZE } from '../matching/group';
-import { getProfile, useApp } from '../store/useApp';
+import { getProfile } from '../store/useApp';
 import { useNamedGroups } from '../store/useNamedGroups';
-import { acceptInvite, createGroup, groupUser, leaveGroup } from '../store/useGroups';
+import { acceptInvite, groupUser, leaveGroup } from '../store/useGroups';
 
 export default function Groups() {
-  const navigate = useNavigate();
-  const { t, tp, lang } = useT();
-  const me = useApp((s) => s.me)!;
-  const matches = useApp((s) => s.matches);
+  const { t, tp } = useT();
   const groups = useNamedGroups();
-  const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const myStatus = (g: (typeof groups)[number]) => g.members.find((m) => m.profileId === groupUser())?.status;
   const invites = groups.filter((g) => myStatus(g) === 'invited');
   const mine = groups.filter((g) => myStatus(g) === 'accepted');
-  const candidates = matches.flatMap((m) => getProfile(m.profileId) ?? []);
-
-  const chosen = candidates.filter((p) => picked.includes(p.id));
-  // Before anything is created: every pair of me and the people picked, weakest first.
-  const preview = groupCompatibility([...chosen, me], lang).pairs;
-  const nameOf = (p: typeof me) => (p === me ? t('groups.you') : p.name);
-
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
     setError('');
@@ -38,11 +26,6 @@ export default function Groups() {
     } finally {
       setBusy(false);
     }
-  }
-
-  function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    void run(async () => navigate(`/groups/${await createGroup(picked)}`));
   }
 
   return (
@@ -93,48 +76,6 @@ export default function Groups() {
           ))}
         </ul>
       )}
-
-      <Section title={t('groups.newGroup')}>
-        {candidates.length === 0 ? (
-          <p className="text-sm text-slate-600">
-            {t('groups.needMatch')} <Link to="/discover" className="font-bold text-brand-600">{t('groups.discover')}</Link>
-          </p>
-        ) : (
-          <form onSubmit={onSubmit} className="space-y-3">
-            <fieldset>
-              <legend className="mb-1 text-sm font-medium">{t('groups.who', { n: START_GROUP_SIZE - 1 })}</legend>
-              {candidates.map((p) => (
-                <label key={p.id} className="flex min-h-[44px] items-center gap-2 py-1 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={picked.includes(p.id)}
-                    disabled={!picked.includes(p.id) && picked.length >= START_GROUP_SIZE - 1}
-                    onChange={(e) => setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id))}
-                  />
-                  <bdi>{p.name}</bdi>
-                </label>
-              ))}
-            </fieldset>
-            {preview.length > 0 && (
-              <div aria-live="polite">
-                <p className="mb-1 text-sm font-medium">{t('groups.preview')}</p>
-                <ul className="space-y-1 text-sm">
-                  {preview.map((p) => (
-                    <li key={`${p.a.id}-${p.b.id}`} className={p.score < GROUP_MIN_SCORE ? 'text-coral-700' : ''}>
-                      <bdi>{nameOf(p.a)}</bdi> + <bdi>{nameOf(p.b)}</bdi>: {p.score}%
-                      {p.score < GROUP_MIN_SCORE && ` · ${t('groups.pairLow', { min: GROUP_MIN_SCORE })}`}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-1 text-xs text-slate-600">{t('groups.previewNote', { min: GROUP_MIN_SCORE })}</p>
-              </div>
-            )}
-            <PrimaryButton type="submit" disabled={busy || picked.length === 0} className="w-full">
-              {t('groups.create')}
-            </PrimaryButton>
-          </form>
-        )}
-      </Section>
       </div>
     </div>
   );

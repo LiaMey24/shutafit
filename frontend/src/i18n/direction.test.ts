@@ -128,11 +128,14 @@ describe('regressions found in the final acceptance run', () => {
   it('the conversation log is positioned, so its screen-reader-only labels cannot stretch the page taller than the window', () => {
     expect(src('Chat.tsx')).toMatch(/role="log"[^>]*className="relative flex-1 space-y-2 overflow-y-auto/);
   });
-  it('the chat follows the visual viewport only while the message box has focus (no stale height)', () => {
-    const chat = src('Chat.tsx');
-    expect(chat).toContain('onFocus={() => setComposing(true)}');
-    expect(chat).toContain('onBlur={() => setComposing(false)}');
-    expect(chat).toMatch(/if \(!composing \|\| !vv\) \{\s*setViewportH\(null\)/);
+  it('the chat follows the visual viewport only while the message box has focus (no stale height)', async () => {
+    for (const chat of [src('Chat.tsx'), src('GroupChat.tsx')]) {
+      expect(chat).toContain('onFocus={() => setComposing(true)}');
+      expect(chat).toContain('onBlur={() => setComposing(false)}');
+      expect(chat).toContain('useKeyboardViewport(endRef)');
+    }
+    const hook = (await import('../components/useKeyboardViewport.ts?raw')).default;
+    expect(hook).toMatch(/if \(!composing \|\| !vv\) \{\s*setViewportH\(null\)/);
   });
   it('the accessibility statement starts below the floating accessibility button and Discover keeps clear of it', () => {
     expect(src('AccessibilityStatement.tsx')).toContain('pt-16 pb-8');
