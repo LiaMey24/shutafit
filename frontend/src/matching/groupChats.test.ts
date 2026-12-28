@@ -6,6 +6,8 @@ const g = (id: string, name: string, me: 'accepted' | 'invited' | null, createdA
   id,
   name,
   createdAt,
+  pairs: [],
+  chatOpen: false,
   last: last ? { ts: last, text: 'hi', senderId: 'x' } : undefined,
   members: [{ profileId: 'other', status: 'accepted', invitedBy: 'other' }, ...(me ? [{ profileId: 'me', status: me, invitedBy: 'other' }] : [])],
 });

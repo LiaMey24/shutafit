@@ -10,10 +10,22 @@ export interface GroupMember {
   invitedBy: string;
 }
 
+export interface GroupPair {
+  a: string;
+  b: string;
+  /** Mutual match between the two. */
+  matched: boolean;
+  score: number;
+}
+
 export interface Group {
   id: string;
   name: string;
   members: GroupMember[];
+  /** Every two accepted members, as the server sees them. */
+  pairs: GroupPair[];
+  /** The server's answer: the chat opens only when every pair qualifies. */
+  chatOpen: boolean;
   createdAt: number;
   /** Latest message (the Chats list sorts and previews with it); undefined while the group has none. */
   last?: { ts: number; text: string; senderId: string };
@@ -42,13 +54,15 @@ export async function refreshGroups() {
   const uid = cloudUser();
   if (!uid) return;
   try {
-    const data = await api<{ groups: Row[]; members: Row[] }>('GET', '/groups');
+    const data = await api<{ groups: (Row & { chat_open: boolean })[]; members: Row[]; pairs: (GroupPair & { group_id: string })[] }>('GET', '/groups');
     if (cloudUser() !== uid) return;
     useGroups.setState({
       loaded: true,
       groups: data.groups.map((g) => ({
         id: g.id,
         name: g.name,
+        chatOpen: g.chat_open,
+        pairs: data.pairs.filter((p) => p.group_id === g.id).map(({ a, b, matched, score }) => ({ a, b, matched, score })),
         createdAt: new Date(g.created_at).getTime(),
         last: g.last_at ? { ts: new Date(g.last_at).getTime(), text: g.last_body, senderId: g.last_sender } : undefined,
         members: data.members

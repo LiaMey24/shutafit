@@ -17,7 +17,7 @@ const invite = (q: Query, groupId: string, by: string, profileId: string) =>
 groups.get('/', handle(async (q) => ({
   // last_* feed the Chats list (latest activity); they are null while the group has no message or I have not joined yet (RLS).
   groups: await q(
-    `select g.id, g.name, g.created_at,
+    `select g.id, g.name, g.created_at, group_chat_open(g.id) as chat_open,
             (select m.sent_at from group_messages m where m.group_id = g.id order by m.sent_at desc limit 1) as last_at,
             (select m.body from group_messages m where m.group_id = g.id order by m.sent_at desc limit 1) as last_body,
             (select m.sender_id from group_messages m where m.group_id = g.id order by m.sent_at desc limit 1) as last_sender
@@ -26,6 +26,8 @@ groups.get('/', handle(async (q) => ({
      order by coalesce((select max(m.sent_at) from group_messages m where m.group_id = g.id), g.created_at) desc`,
   ),
   members: await q('select group_id, profile_id, status, invited_by from group_members order by created_at'),
+  // Accepted members of groups I joined, two by two (empty for invitations).
+  pairs: await q('select g.id as group_id, p.a, p.b, p.matched, p.score from groups g cross join lateral group_pairs(g.id) p'),
 })));
 
 groups.post('/', handle(async (q, user, req) => {

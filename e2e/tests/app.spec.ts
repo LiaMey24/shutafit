@@ -66,17 +66,18 @@ test('signup, mutual match, chat, and a consent-based group', async ({ browser }
     await noa.goto('/#/groups');
     await noa.getByLabel('שם הקבוצה').fill('הדירה בפלורנטין');
     await noa.getByLabel('dan').check();
+    await expect(noa.getByText('התאמה קבוצתית לפני שמתחילים')).toBeVisible();
+    await expect(noa.getByText('dan + את/ה: 100%')).toBeVisible();
     await noa.getByRole('button', { name: 'יצירת קבוצה' }).click();
     await expect(noa.getByRole('heading', { name: 'הדירה בפלורנטין' })).toBeVisible();
     await expect(noa.getByText('ממתין/ה לאישור')).toBeVisible();
-    await noa.getByLabel('הודעה לקבוצה').fill('ברוכים הבאים');
-    await noa.getByRole('button', { name: 'שליחה' }).click();
-    await expect(noa.getByRole('log').getByText('ברוכים הבאים')).toBeVisible();
+    await expect(noa.getByText('הצ׳אט הקבוצתי ייפתח אחרי שעוד חבר/ה יצטרפו')).toBeVisible();
+    await expect(noa.getByLabel('הודעה לקבוצה')).toHaveCount(0);
 
     await dan.goto('/#/groups');
     await dan.reload();
     await expect(dan.getByRole('link', { name: /צ.אטים/ })).toContainText('1'); // invitations are a badge on Chats
-    await expect(dan.getByText('ברוכים הבאים')).toHaveCount(0);
+    await expect(dan.getByRole('log')).toHaveCount(0);
   });
 
   await test.step('accept, see group compatibility, chat both ways', async () => {
@@ -84,6 +85,8 @@ test('signup, mutual match, chat, and a consent-based group', async ({ browser }
     await dan.getByRole('link', { name: /הדירה בפלורנטין/ }).click();
     await expect(dan.getByText('noa + את/ה: 100%')).toBeVisible(); // identical living habits
     await expect(dan.getByText('פרופיל הבית (ממוצע החברים)')).toBeVisible();
+    await noa.getByLabel('הודעה לקבוצה').fill('ברוכים הבאים'); // open: two members, mutual match, 100%
+    await noa.getByRole('button', { name: 'שליחה' }).click();
     await expect(dan.getByRole('log').getByText('ברוכים הבאים')).toBeVisible();
     await dan.getByLabel('הודעה לקבוצה').fill('תודה!');
     await dan.getByRole('button', { name: 'שליחה' }).click();
@@ -95,6 +98,35 @@ test('signup, mutual match, chat, and a consent-based group', async ({ browser }
     await dan.getByRole('button', { name: 'שיחות קבוצתיות' }).click();
     await expect(dan.getByRole('link', { name: /הדירה בפלורנטין/ })).toContainText('תודה!');
     await dan.getByRole('link', { name: /הדירה בפלורנטין/ }).click();
+  });
+
+  await test.step('a third member closes the chat until every pair has a mutual match', async () => {
+    const tal = await join(browser, 'tal');
+    await like(noa, 'u-tal');
+    await like(tal, 'u-noa');
+    const groupUrl = dan.url();
+    await noa.goto(groupUrl);
+    await noa.reload();
+    await expect(noa.getByText('tal: ההתאמה הנמוכה ביותר מול חברי הקבוצה היא 100%')).toBeVisible();
+    await noa.getByRole('button', { name: 'הזמנת tal' }).click();
+    await tal.goto('/#/groups');
+    await tal.reload();
+    await tal.getByRole('button', { name: 'הצטרפות לקבוצה הדירה בפלורנטין' }).click();
+    await tal.getByRole('link', { name: /הדירה בפלורנטין/ }).click();
+    await expect(tal.getByText('עוד אין מאץ׳ הדדי')).toBeVisible();
+    await expect(tal.getByRole('log')).toHaveCount(0);
+    await expect(noa.getByRole('log')).toHaveCount(0); // noa polls: the open chat closes for her too
+
+    await like(tal, 'u-dan');
+    await like(dan, 'u-tal');
+    await tal.goto(groupUrl);
+    await tal.reload();
+    await expect(tal.getByRole('log').getByText('תודה!')).toBeVisible();
+    await expect(tal.getByText('עוד אין מאץ׳ הדדי')).toHaveCount(0);
+    await tal.getByRole('button', { name: 'עזיבת הקבוצה' }).click();
+    await tal.getByRole('dialog').getByRole('button', { name: 'כן, לעזוב' }).click();
+    await expect(tal).toHaveURL(/groups$/);
+    await dan.goto(groupUrl);
   });
 
   await test.step('leaving removes access; an empty group disappears', async () => {
