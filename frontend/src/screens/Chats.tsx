@@ -3,11 +3,12 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GroupMatchList, useGroupMatches, type GroupMatch } from '../components/GroupCards';
 import { Avatar, PageTitle } from '../components/ui';
 import { cloudUser } from '../store/cloud';
-import { createGroup, useGroups, type Group } from '../store/useGroups';
+import { createGroup, type Group } from '../store/useGroups';
 import { buildGroupChatList, pendingInvites, searchGroupChats } from '../matching/groupChats';
 import { useT } from '../i18n';
 import { buildChatList, dayBucket, searchChats } from '../matching/chatList';
 import { getProfile, useApp } from '../store/useApp';
+import { useNamedGroups } from '../store/useNamedGroups';
 import { ArrowIcon, MessageIcon, NoResultsIcon, GroupIcon } from '../components/icons';
 
 type Tab = 'private' | 'group';
@@ -24,12 +25,12 @@ function StartGroupChats() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function start({ members }: GroupMatch, names: string) {
+  async function start({ members }: GroupMatch) {
     if (busy) return;
     setBusy(true);
     setError('');
     try {
-      navigate(`/groups/${await createGroup(names.slice(0, 60), members.map((p) => p.id))}`);
+      navigate(`/groups/${await createGroup(members.map((p) => p.id))}`);
     } catch {
       setError(t('groups.error'));
       setBusy(false);
@@ -45,7 +46,7 @@ function StartGroupChats() {
           <GroupMatchList
             items={items}
             action={(item, names) => (
-              <button type="button" disabled={busy} onClick={() => void start(item, names)} aria-label={t('chats.startGroupWith', { names })} className="min-h-[44px] w-full rounded-xl bg-brand-600 px-3 text-sm font-bold text-white disabled:opacity-40">
+              <button type="button" disabled={busy} onClick={() => void start(item)} aria-label={t('chats.startGroupWith', { names })} className="min-h-[44px] w-full rounded-xl bg-brand-600 px-3 text-sm font-bold text-white disabled:opacity-40">
                 {t('chats.startGroup')}
               </button>
             )}
@@ -151,7 +152,7 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
   const [tab, setTab] = useState<Tab>(asked ?? initialTab);
   const [query, setQuery] = useState('');
   const rows = useMemo(() => searchChats(all, query, (id) => getProfile(id)?.name), [all, query]);
-  const groups = useGroups((s) => s.groups);
+  const groups = useNamedGroups();
   const myId = cloudUser();
   const invites = pendingInvites(groups, myId);
   const now = Date.now();

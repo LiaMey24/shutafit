@@ -7,15 +7,15 @@ import { cloudConfigured } from '../lib/neon';
 import { GROUP_MIN_SCORE, groupCompatibility, START_GROUP_SIZE } from '../matching/group';
 import { cloudUser } from '../store/cloud';
 import { getProfile, useApp } from '../store/useApp';
-import { acceptInvite, createGroup, leaveGroup, useGroups } from '../store/useGroups';
+import { useNamedGroups } from '../store/useNamedGroups';
+import { acceptInvite, createGroup, leaveGroup } from '../store/useGroups';
 
 export default function Groups() {
   const navigate = useNavigate();
   const { t, tp, lang } = useT();
   const me = useApp((s) => s.me)!;
   const matches = useApp((s) => s.matches);
-  const groups = useGroups((s) => s.groups);
-  const [name, setName] = useState('');
+  const groups = useNamedGroups();
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -44,7 +44,7 @@ export default function Groups() {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    void run(async () => navigate(`/groups/${await createGroup(name.trim(), picked)}`));
+    void run(async () => navigate(`/groups/${await createGroup(picked)}`));
   }
 
   if (!cloudConfigured) {
@@ -112,10 +112,6 @@ export default function Groups() {
           </p>
         ) : (
           <form onSubmit={onSubmit} className="space-y-3">
-            <label className="block text-sm font-medium">
-              {t('groups.name')}
-              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className="mt-1 block w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2" />
-            </label>
             <fieldset>
               <legend className="mb-1 text-sm font-medium">{t('groups.who', { n: START_GROUP_SIZE - 1 })}</legend>
               {candidates.map((p) => (
@@ -144,7 +140,7 @@ export default function Groups() {
                 <p className="mt-1 text-xs text-slate-600">{t('groups.previewNote', { min: GROUP_MIN_SCORE })}</p>
               </div>
             )}
-            <PrimaryButton type="submit" disabled={busy || !name.trim() || picked.length === 0} className="w-full">
+            <PrimaryButton type="submit" disabled={busy || picked.length === 0} className="w-full">
               {t('groups.create')}
             </PrimaryButton>
           </form>

@@ -376,7 +376,6 @@ export const en: Messages = {
     newGroup: 'New group',
     needMatch: 'To open a group you first need a mutual match.',
     discover: 'Discover roommates',
-    name: 'Group name',
     who: 'Who would you like to invite? (up to {n})',
     create: 'Create group',
     back: 'Back to groups',

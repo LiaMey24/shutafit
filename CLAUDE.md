@@ -108,6 +108,7 @@ Ages are whole numbers from 18 to 99. `src/data/age.ts` (`MIN_AGE`, `MAX_AGE`, `
 
 ## Roommate groups
 
+- Groups have no name: every screen calls a group after its other members (`useNamedGroups`). The `groups.name` column is a leftover.
 - Built from my mutual matches. A real person is only `invited` and must accept; demo profiles join at once. At most 4 members, invited included (older groups may hold 5). Only accepted members read or post in the group chat or invite (their own matches). A group with no real member left is deleted.
 - The database enforces all of this (`backend/db/migrations/004_groups.sql`: RLS, column grants, triggers; `007_group_grants.sql` takes away the extra rights Neon grants by default); `backend/src/groups.ts` is the API. The backend's pre-deploy step applies both.
 - **Group chat gate**: the chat (read and write) is open only when at least two members have accepted and every two accepted members have a mutual match and at least 60% `matchPercent`. `014_group_chat_gate.sql` enforces it (`group_pairs`, `group_chat_open`, the `group_messages` policies) and repeats the score calculation in SQL (`pair_match_percent`): change it together with `preferences.ts` / `score.ts` in a new migration, or `e2e/tests/group-chat.spec.ts` fails. `GROUP_MIN_SCORE` (`matching/group.ts`) mirrors the 60. Two demo profiles count as matched, and co-members see whether each pair matched. The group screen shows every pair's status; creating and inviting show the scores first. An unmatch is local only, so it does not close a group chat.

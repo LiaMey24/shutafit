@@ -59,7 +59,7 @@ test('group access rules hold against direct API calls', async ({ request }) => 
 
   // Bad input is refused, not a server error.
   expect((await a('POST', '/groups/not-a-uuid/messages', { id: crypto.randomUUID(), body: 'x' })).status()).toBeLessThan(500);
-  expect((await a('POST', '/groups', { name: '   ', memberIds: ['u-b1'] })).status()).toBe(400);
+  expect((await a('POST', '/groups', { memberIds: [] })).status()).toBe(400);
 });
 
 // Signed-in users can also reach the tables through Neon's Data API, without our backend, so the grants must hold by themselves.

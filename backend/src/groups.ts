@@ -34,12 +34,12 @@ groups.get('/', handle(async (q) => ({
 })));
 
 groups.post('/', handle(async (q, user, req) => {
-  const name = text(req.body?.name, 60).trim();
   const ids: unknown = req.body?.memberIds;
-  if (!name || !Array.isArray(ids) || ids.length < 1 || ids.length > 2) throw new BadRequest('invalid group');
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 2) throw new BadRequest('invalid group');
   const memberIds = [...new Set(ids.map((x) => text(x, 200)))].filter((x) => x !== user.id);
   const id = randomUUID();
-  await q('insert into groups (id, name, created_by) values ($1, $2, $3)', [id, name, user.id]);
+  // Groups are shown by their members' names; the column is left over and only needs some text.
+  await q("insert into groups (id, name, created_by) values ($1, '-', $2)", [id, user.id]);
   await q("insert into group_members (group_id, profile_id, invited_by, status) values ($1, $2, $2, 'accepted')", [id, user.id]);
   for (const profileId of memberIds) await invite(q, id, user.id, profileId);
   return { id };

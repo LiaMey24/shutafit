@@ -9,6 +9,7 @@ import { GROUP_MIN_SCORE, groupCompatibility, MAX_GROUP_SIZE, START_GROUP_SIZE }
 import { matchPercent } from '../matching/preferences';
 import { cloudUser } from '../store/cloud';
 import { getProfile, useApp } from '../store/useApp';
+import { useNamedGroups } from '../store/useNamedGroups';
 import { inviteMember, leaveGroup, refreshGroupChat, sendGroupMessage, useGroups, type GroupMessage } from '../store/useGroups';
 import { CHAT_POLL_MS } from '../store/sync';
 import type { Profile } from '../types';
@@ -22,7 +23,7 @@ export default function GroupDetail() {
   const me = useApp((s) => s.me)!;
   const matches = useApp((s) => s.matches);
   const loaded = useGroups((s) => s.loaded);
-  const group = useGroups((s) => s.groups.find((g) => g.id === id));
+  const group = useNamedGroups().find((g) => g.id === id);
   const thread = useGroups((s) => s.messages[id] ?? EMPTY);
   const [text, setText] = useState('');
   const [error, setError] = useState('');

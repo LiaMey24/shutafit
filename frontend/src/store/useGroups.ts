@@ -98,8 +98,8 @@ export async function refreshGroupChat(groupId: string) {
 }
 
 /** The actions below throw when the server refuses, so screens can show an error. */
-export async function createGroup(name: string, memberIds: string[]): Promise<string> {
-  const { id } = await api<{ id: string }>('POST', '/groups', { name, memberIds });
+export async function createGroup(memberIds: string[]): Promise<string> {
+  const { id } = await api<{ id: string }>('POST', '/groups', { memberIds });
   await refreshGroups();
   return id;
 }
