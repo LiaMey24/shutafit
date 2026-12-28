@@ -4,14 +4,15 @@ import { ArrowIcon } from '../components/icons';
 import { PageTitle, PrimaryButton, Section } from '../components/ui';
 import { useT } from '../i18n';
 import { cloudConfigured } from '../lib/neon';
-import { MAX_GROUP_SIZE } from '../matching/group';
+import { GROUP_MIN_SCORE, groupCompatibility, MAX_GROUP_SIZE } from '../matching/group';
 import { cloudUser } from '../store/cloud';
 import { getProfile, useApp } from '../store/useApp';
 import { acceptInvite, createGroup, leaveGroup, useGroups } from '../store/useGroups';
 
 export default function Groups() {
   const navigate = useNavigate();
-  const { t, tp } = useT();
+  const { t, tp, lang } = useT();
+  const me = useApp((s) => s.me)!;
   const matches = useApp((s) => s.matches);
   const groups = useGroups((s) => s.groups);
   const [name, setName] = useState('');
@@ -23,6 +24,11 @@ export default function Groups() {
   const invites = groups.filter((g) => myStatus(g) === 'invited');
   const mine = groups.filter((g) => myStatus(g) === 'accepted');
   const candidates = matches.flatMap((m) => getProfile(m.profileId) ?? []);
+
+  const chosen = candidates.filter((p) => picked.includes(p.id));
+  // Before anything is created: every pair of me and the people picked, weakest first.
+  const preview = groupCompatibility([...chosen, me], lang).pairs;
+  const nameOf = (p: typeof me) => (p === me ? t('groups.you') : p.name);
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
@@ -124,6 +130,20 @@ export default function Groups() {
                 </label>
               ))}
             </fieldset>
+            {preview.length > 0 && (
+              <div aria-live="polite">
+                <p className="mb-1 text-sm font-medium">{t('groups.preview')}</p>
+                <ul className="space-y-1 text-sm">
+                  {preview.map((p) => (
+                    <li key={`${p.a.id}-${p.b.id}`} className={p.score < GROUP_MIN_SCORE ? 'text-coral-700' : ''}>
+                      <bdi>{nameOf(p.a)}</bdi> + <bdi>{nameOf(p.b)}</bdi>: {p.score}%
+                      {p.score < GROUP_MIN_SCORE && ` · ${t('groups.pairLow', { min: GROUP_MIN_SCORE })}`}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-xs text-slate-600">{t('groups.previewNote', { min: GROUP_MIN_SCORE })}</p>
+              </div>
+            )}
             <PrimaryButton type="submit" disabled={busy || !name.trim() || picked.length === 0} className="w-full">
               {t('groups.create')}
             </PrimaryButton>

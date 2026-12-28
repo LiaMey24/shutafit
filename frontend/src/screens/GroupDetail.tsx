@@ -5,7 +5,8 @@ import { ArrowIcon } from '../components/icons';
 import { Avatar, ScoreRing, Section } from '../components/ui';
 import { useT } from '../i18n';
 import { cloudConfigured } from '../lib/neon';
-import { groupCompatibility, MAX_GROUP_SIZE } from '../matching/group';
+import { GROUP_MIN_SCORE, groupCompatibility, MAX_GROUP_SIZE } from '../matching/group';
+import { matchPercent } from '../matching/preferences';
 import { cloudUser } from '../store/cloud';
 import { getProfile, useApp } from '../store/useApp';
 import { inviteMember, leaveGroup, refreshGroupChat, sendGroupMessage, useGroups, type GroupMessage } from '../store/useGroups';
@@ -31,12 +32,14 @@ export default function GroupDetail() {
   const uid = cloudUser();
   const joined = group?.members.some((m) => m.profileId === uid && m.status === 'accepted') ?? false;
 
+  const chatOpen = joined && !!group?.chatOpen;
+
   useEffect(() => {
-    if (!joined) return;
+    if (!chatOpen) return;
     void refreshGroupChat(id);
     const timer = window.setInterval(() => void refreshGroupChat(id), CHAT_POLL_MS);
     return () => window.clearInterval(timer);
-  }, [id, joined]);
+  }, [id, chatOpen]);
 
   useEffect(() => {
     // Scroll the chat box only: scrollIntoView would also move the page away from the members and scores.
@@ -50,7 +53,19 @@ export default function GroupDetail() {
 
   const profileOf = (pid: string): Profile | undefined => (pid === uid ? me : getProfile(pid));
   const accepted = group.members.filter((m) => m.status === 'accepted').flatMap((m) => profileOf(m.profileId) ?? []);
-  const { score, pairs, house } = groupCompatibility(accepted, lang);
+  const { score, house } = groupCompatibility(accepted, lang);
+  // Score and match come from the server, which decides whether the chat opens; gaps and clashes are computed here.
+  const pairs = group.pairs
+    .flatMap((pair) => {
+      // Me last, so a pair reads "name + you".
+      const [first, second] = pair.a === uid ? [pair.b, pair.a] : [pair.a, pair.b];
+      const a = profileOf(first);
+      const b = profileOf(second);
+      if (!a || !b) return [];
+      const { clashes, gapTopics } = groupCompatibility([a, b], lang).pairs[0];
+      return { ...pair, a, b, clashes, gapTopics };
+    })
+    .sort((x, y) => x.score - y.score);
   const nameOf = (p: Profile) => (p === me ? t('groups.you') : p.name);
   const invitable = matches
     .map((m) => m.profileId)
@@ -106,13 +121,25 @@ export default function GroupDetail() {
           })}
         </ul>
         {invitable.length > 0 && group.members.length < MAX_GROUP_SIZE && (
-          <div className="mt-3 flex flex-wrap gap-2">
+          <>
+          <ul className="mt-3 space-y-1 text-xs">
+            {invitable.map((p) => {
+              const lowest = Math.min(...accepted.map((m) => matchPercent(m, p)));
+              return (
+                <li key={p.id} className={lowest < GROUP_MIN_SCORE ? 'text-coral-700' : 'text-slate-600'}>
+                  <bdi>{t('groups.lowest', { name: p.name, score: lowest })}</bdi>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-2 flex flex-wrap gap-2">
             {invitable.map((p) => (
               <button key={p.id} type="button" disabled={busy} onClick={() => void run(() => inviteMember(id, p.id))} className="min-h-[44px] rounded-full border border-brand-500 px-4 py-1 text-xs font-semibold text-brand-600">
                 {t('groups.invite', { name: p.name })}
               </button>
             ))}
           </div>
+          </>
         )}
       </Section>
 
@@ -122,6 +149,18 @@ export default function GroupDetail() {
             {pairs.map((p) => (
               <li key={`${p.a.id}-${p.b.id}`}>
                 <b className="font-medium"><bdi>{nameOf(p.a)}</bdi> + <bdi>{nameOf(p.b)}</bdi>: {p.score}%</b>
+                {p.matched && p.score >= GROUP_MIN_SCORE ? (
+                  <div className="text-slate-600">✓ {t('groups.pairOk')}</div>
+                ) : (
+                  <div className="font-semibold text-coral-700">
+                    ✕ {[!p.matched && t('groups.pairNoMatch'), p.score < GROUP_MIN_SCORE && t('groups.pairLow', { min: GROUP_MIN_SCORE })].filter(Boolean).join(' · ')}
+                    {!p.matched && p.b === me && (
+                      <Link to={`/profile/${p.a.id}`} className="ms-2 inline-block min-h-[44px] py-2 underline">
+                        {t('groups.openProfile', { name: p.a.name })}
+                      </Link>
+                    )}
+                  </div>
+                )}
                 {p.clashes && <div className="text-coral-700">{t('groups.clashes', { list: p.clashes })}</div>}
                 {p.gapTopics.length > 0 && <div className="text-amber-800">{t('groups.gaps', { list: p.gapTopics.join(', ') })}</div>}
               </li>
@@ -141,21 +180,27 @@ export default function GroupDetail() {
       </Section>
 
       <Section title={t('groups.chat')}>
-        <div ref={logRef} tabIndex={0} role="log" aria-live="polite" aria-label={t('groups.log', { name: group.name })} className="max-h-72 space-y-2 overflow-y-auto">
-          {thread.length === 0 && <p className="text-sm text-slate-600">{t('groups.noMessages')}</p>}
-          {thread.map((m) => (
-            <div key={m.id} className={`rounded-2xl px-3 py-2 text-sm ${m.senderId === uid ? 'bg-brand-500 text-white' : 'bg-slate-100 text-slate-800'}`}>
-              <bdi className="block text-xs font-bold">{m.senderId === uid ? t('groups.you') : (getProfile(m.senderId)?.name ?? t('groups.someone'))}</bdi>
-              <span dir="auto" className="block whitespace-pre-wrap break-words">{m.text}</span>
+        {chatOpen ? (
+          <>
+            <div ref={logRef} tabIndex={0} role="log" aria-live="polite" aria-label={t('groups.log', { name: group.name })} className="max-h-72 space-y-2 overflow-y-auto">
+              {thread.length === 0 && <p className="text-sm text-slate-600">{t('groups.noMessages')}</p>}
+              {thread.map((m) => (
+                <div key={m.id} className={`rounded-2xl px-3 py-2 text-sm ${m.senderId === uid ? 'bg-brand-500 text-white' : 'bg-slate-100 text-slate-800'}`}>
+                  <bdi className="block text-xs font-bold">{m.senderId === uid ? t('groups.you') : (getProfile(m.senderId)?.name ?? t('groups.someone'))}</bdi>
+                  <span dir="auto" className="block whitespace-pre-wrap break-words">{m.text}</span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        <form onSubmit={onSubmit} className="mt-3 flex gap-2">
-          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} dir="auto" aria-label={t('groups.write')} placeholder={t('groups.write')} className="min-w-0 flex-1 rounded-full border border-slate-300 bg-slate-50 px-4 py-2" />
-          <button type="submit" disabled={busy || !text.trim()} className="min-h-[44px] rounded-full bg-brand-500 px-5 font-bold text-white disabled:opacity-40">
-            {t('chat.send')}
-          </button>
-        </form>
+            <form onSubmit={onSubmit} className="mt-3 flex gap-2">
+              <input value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} dir="auto" aria-label={t('groups.write')} placeholder={t('groups.write')} className="min-w-0 flex-1 rounded-full border border-slate-300 bg-slate-50 px-4 py-2" />
+              <button type="submit" disabled={busy || !text.trim()} className="min-h-[44px] rounded-full bg-brand-500 px-5 font-bold text-white disabled:opacity-40">
+                {t('chat.send')}
+              </button>
+            </form>
+          </>
+        ) : (
+          <p className="text-sm text-slate-700">{t(accepted.length < 2 ? 'groups.chatNeedsMembers' : 'groups.chatLocked', { min: GROUP_MIN_SCORE })}</p>
+        )}
       </Section>
 
       <button type="button" onClick={() => setLeaving(true)} className="min-h-[44px] w-full rounded-xl bg-slate-100 py-2 text-sm font-semibold text-coral-700">
