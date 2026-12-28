@@ -71,7 +71,7 @@ const EN_HABITS: Record<string, { topic: string; levels: string[] }> = {
   guests: { topic: 'Friends visiting', levels: ['Prefer not to', 'Rarely', 'Sometimes', 'Often', 'Very often'] },
   partner: { topic: 'Partners staying over', levels: ['Bothers me a lot', 'Bothers me somewhat', 'It depends', 'Barely bothers me', 'Does not bother me'] },
   noise: { topic: 'Noise at home', levels: ['Very quiet', 'Quiet', 'Moderate', 'Lively', 'Very lively'] },
-  socialBattery: { topic: 'Social battery', levels: ['Not really', 'Not much', 'It depends', 'Usually yes', 'Definitely'] },
+  socialBattery: { topic: 'Social battery', levels: ['Probably not', 'Not much', 'It depends', 'Usually yes', 'I am in'] },
 };
 
 /** Label of an option id in the given language (falls back to the Hebrew label, then the id). */
@@ -135,7 +135,7 @@ const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: s
   },
   presence: {
     question: "On a regular weekday, where are you most likely to be?",
-    options: ['I prefer to be out most of the day and home mainly to sleep', 'I prefer to be home mostly in the evenings', 'I like to be home about half the day', 'I like to be home most of the day', 'I like to be home nearly all day, including for work'],
+    options: ['Out most of the day, home mainly to sleep', 'At home mostly in the evenings', 'Half at home, half out', 'At home more than out', 'At home nearly all day'],
   },
   guests: {
     question: "How often do you feel comfortable having friends over?",
@@ -151,7 +151,7 @@ const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: s
   },
   socialBattery: {
     question: 'The day is over and your roommates suggest sitting together in the living room. Are you in?',
-    options: ['Not really, straight to my room', 'Not much, a quick hello', 'Depends on my mood', 'Usually yes, for a bit', 'Definitely, I am there'],
+    options: ['I prefer my own quiet', 'Not much, a quick hello', 'Depends on my mood', 'Usually yes', 'I love being together'],
   },
 };
 
