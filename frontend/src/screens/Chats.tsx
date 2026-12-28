@@ -29,7 +29,8 @@ function StartGroupChats() {
     setBusy(true);
     setError('');
     try {
-      navigate(`/groups/${await createGroup(members.map((p) => p.id))}`);
+      // A chat that is still locked sends on to the group screen, which says why.
+      navigate(`/groups/${await createGroup(members.map((p) => p.id))}/chat`);
     } catch {
       setError(t('groups.error'));
       setBusy(false);
@@ -110,7 +111,7 @@ export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: stri
                     const sender = group.last ? (group.last.senderId === myId ? t('chats.youPrefix') : `${getProfile(group.last.senderId)?.name ?? ''}: `) : '';
                     return (
                       <li key={group.id}>
-                        <Link to={`/groups/${group.id}`} aria-label={t('chats.openGroup', { name: group.name })} className="flex min-h-[72px] items-center gap-3 py-3 ps-4 pe-4">
+                        <Link to={`/groups/${group.id}/chat`} aria-label={t('chats.openGroup', { name: group.name })} className="flex min-h-[72px] items-center gap-3 py-3 ps-4 pe-4">
                           <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-600"><GroupIcon size={26} /></span>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-baseline justify-between gap-2">

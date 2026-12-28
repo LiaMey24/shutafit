@@ -396,6 +396,8 @@ export const en: Messages = {
     gaps: 'To talk about: {list}',
     house: 'House profile (average of the members)',
     chat: 'Group chat',
+    openChat: 'Open the group chat',
+    info: 'Group info',
     log: 'Messages in the group {name}',
     noMessages: 'No messages yet.',
     write: 'Message to the group',

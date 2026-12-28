@@ -84,6 +84,8 @@ test('signup, mutual match, chat, and a consent-based group', async ({ browser }
     await dan.getByRole('link', { name: /noa/ }).click();
     await expect(dan.getByText('noa + את/ה: 100%')).toBeVisible(); // identical living habits
     await expect(dan.getByText('פרופיל הבית (ממוצע החברים)')).toBeVisible();
+    await noa.getByRole('link', { name: 'לצ׳אט הקבוצתי' }).click();
+    await dan.getByRole('link', { name: 'לצ׳אט הקבוצתי' }).click();
     await noa.getByLabel('הודעה לקבוצה').fill('ברוכים הבאים'); // open: two members, mutual match, 100%
     await noa.getByRole('button', { name: 'שליחה' }).click();
     await expect(dan.getByRole('log').getByText('ברוכים הבאים')).toBeVisible();
@@ -97,6 +99,12 @@ test('signup, mutual match, chat, and a consent-based group', async ({ browser }
     await dan.getByRole('button', { name: 'שיחות קבוצתיות' }).click();
     await expect(dan.getByRole('link', { name: /noa/ })).toContainText('תודה!');
     await dan.getByRole('link', { name: /noa/ }).click();
+    // Straight into the conversation, and back to the group tab; the group screen is one button away.
+    await expect(dan.getByRole('log').getByText('תודה!')).toBeVisible();
+    await dan.getByRole('button', { name: 'חזרה' }).click();
+    await expect(dan.getByRole('button', { name: 'שיחות קבוצתיות' })).toHaveAttribute('aria-pressed', 'true');
+    await dan.getByRole('link', { name: /noa/ }).click();
+    await dan.getByRole('link', { name: 'פרטי הקבוצה' }).click();
   });
 
   await test.step('a third member closes the chat until every pair has a mutual match', async () => {
@@ -120,7 +128,9 @@ test('signup, mutual match, chat, and a consent-based group', async ({ browser }
     await like(dan, 'u-tal');
     await tal.goto(groupUrl);
     await tal.reload();
+    await tal.getByRole('link', { name: 'לצ׳אט הקבוצתי' }).click();
     await expect(tal.getByRole('log').getByText('תודה!')).toBeVisible();
+    await tal.getByRole('link', { name: 'פרטי הקבוצה' }).click();
     await expect(tal.getByText('עוד אין מאץ׳ הדדי')).toHaveCount(0);
     await tal.getByRole('button', { name: 'עזיבת הקבוצה' }).click();
     await tal.getByRole('dialog').getByRole('button', { name: 'כן, לעזוב' }).click();

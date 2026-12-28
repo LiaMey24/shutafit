@@ -1,18 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { ArrowIcon } from '../components/icons';
+import { ArrowIcon, ChatIcon } from '../components/icons';
 import { Avatar, ScoreRing, Section } from '../components/ui';
 import { useT } from '../i18n';
 import { GROUP_MIN_SCORE, groupCompatibility, MAX_GROUP_SIZE, START_GROUP_SIZE } from '../matching/group';
 import { matchPercent } from '../matching/preferences';
 import { getProfile, useApp } from '../store/useApp';
 import { useNamedGroups } from '../store/useNamedGroups';
-import { groupUser, inviteMember, leaveGroup, refreshGroupChat, sendGroupMessage, useGroups, type GroupMessage } from '../store/useGroups';
-import { CHAT_POLL_MS } from '../store/sync';
+import { groupUser, inviteMember, leaveGroup, useGroups } from '../store/useGroups';
 import type { Profile } from '../types';
-
-const EMPTY: GroupMessage[] = [];
 
 export default function GroupDetail() {
   const { id = '' } = useParams();
@@ -25,29 +22,13 @@ export default function GroupDetail() {
   const matches = useApp((s) => s.matches);
   const loaded = useGroups((s) => s.loaded);
   const group = useNamedGroups().find((g) => g.id === id);
-  const thread = useGroups((s) => s.messages[id] ?? EMPTY);
-  const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const logRef = useRef<HTMLDivElement>(null);
   const uid = groupUser();
   const joined = group?.members.some((m) => m.profileId === uid && m.status === 'accepted') ?? false;
 
   const chatOpen = joined && !!group?.chatOpen;
-
-  useEffect(() => {
-    if (!chatOpen) return;
-    void refreshGroupChat(id);
-    const timer = window.setInterval(() => void refreshGroupChat(id), CHAT_POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [id, chatOpen]);
-
-  useEffect(() => {
-    // Scroll the chat box only: scrollIntoView would also move the page away from the members and scores.
-    const log = logRef.current;
-    if (log) log.scrollTop = log.scrollHeight;
-  }, [thread.length]);
 
   if (!loaded) return <p role="status" className="p-8 text-center text-slate-700">{t('common.loading')}</p>;
   if (!group || !joined) return <Navigate to="/groups" replace />;
@@ -88,16 +69,6 @@ export default function GroupDetail() {
     } finally {
       setBusy(false);
     }
-  }
-
-  function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    const body = text.trim();
-    if (!body) return;
-    void run(async () => {
-      await sendGroupMessage(id, body);
-      setText('');
-    });
   }
 
   return (
@@ -192,23 +163,9 @@ export default function GroupDetail() {
 
       <Section title={t('groups.chat')}>
         {chatOpen ? (
-          <>
-            <div ref={logRef} tabIndex={0} role="log" aria-live="polite" aria-label={t('groups.log', { name: group.name })} className="max-h-72 space-y-2 overflow-y-auto">
-              {thread.length === 0 && <p className="text-sm text-slate-600">{t('groups.noMessages')}</p>}
-              {thread.map((m) => (
-                <div key={m.id} className={`rounded-2xl px-3 py-2 text-sm ${m.senderId === uid ? 'bg-brand-500 text-white' : 'bg-slate-100 text-slate-800'}`}>
-                  <bdi className="block text-xs font-bold">{m.senderId === uid ? t('groups.you') : (getProfile(m.senderId)?.name ?? t('groups.someone'))}</bdi>
-                  <span dir="auto" className="block whitespace-pre-wrap break-words">{m.text}</span>
-                </div>
-              ))}
-            </div>
-            <form onSubmit={onSubmit} className="mt-3 flex gap-2">
-              <input value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} dir="auto" aria-label={t('groups.write')} placeholder={t('groups.write')} className="min-w-0 flex-1 rounded-full border border-slate-300 bg-slate-50 px-4 py-2" />
-              <button type="submit" disabled={busy || !text.trim()} className="min-h-[44px] rounded-full bg-brand-500 px-5 font-bold text-white disabled:opacity-40">
-                {t('chat.send')}
-              </button>
-            </form>
-          </>
+          <Link to={`/groups/${id}/chat`} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-3 text-sm font-bold text-white">
+            <ChatIcon width={18} height={18} /> {t('groups.openChat')}
+          </Link>
         ) : (
           <p className="text-sm text-slate-700">{t(accepted.length < 2 ? 'groups.chatNeedsMembers' : 'groups.chatLocked', { min: GROUP_MIN_SCORE })}</p>
         )}
