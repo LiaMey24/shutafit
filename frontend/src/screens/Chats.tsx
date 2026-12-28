@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GroupMatchList, useGroupMatches, type GroupMatch } from '../components/GroupCards';
 import { Avatar, PageTitle } from '../components/ui';
-import { cloudUser } from '../store/cloud';
-import { createGroup, type Group } from '../store/useGroups';
+import { createGroup, groupUser, type Group } from '../store/useGroups';
 import { buildGroupChatList, pendingInvites, searchGroupChats } from '../matching/groupChats';
 import { useT } from '../i18n';
 import { buildChatList, dayBucket, searchChats } from '../matching/chatList';
@@ -157,7 +156,7 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
   const [query, setQuery] = useState('');
   const rows = useMemo(() => searchChats(all, query, (id) => getProfile(id)?.name), [all, query]);
   const groups = useNamedGroups();
-  const myId = cloudUser();
+  const myId = groupUser();
   const invites = pendingInvites(groups, myId);
   const now = Date.now();
 
