@@ -41,9 +41,10 @@ export default function Matches() {
   const [filters, setFilters] = useState<SearchFilters>(EMPTY_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
   const groupItems = useGroupMatches();
-  // Coming from the empty group-chats window: only the group matches, if there are any. The Matches tab shows everything.
-  const showGroups = !!(useLocation().state as { showGroups?: boolean } | null)?.showGroups;
-  const onlyGroups = showGroups && groupItems.length > 0;
+  // Coming from an empty chats window: only that kind of match (group matches only if there are any).
+  // The Matches tab itself shows everything.
+  const { showGroups, personalOnly } = (useLocation().state ?? {}) as { showGroups?: boolean; personalOnly?: boolean };
+  const onlyGroups = !!showGroups && groupItems.length > 0;
 
   // A new match can complete a group match: ask again when the list changes.
   useEffect(() => {
@@ -125,7 +126,7 @@ export default function Matches() {
             </div>
           )}
 
-          {groupItems.length > 0 && (onlyGroups || (filter === 'all' && !searching)) && (
+          {!personalOnly && groupItems.length > 0 && (onlyGroups || (filter === 'all' && !searching)) && (
             <section className="mb-5">
               <h2 className="mb-2 font-bold">{t('matches.groupTitle')}</h2>
               <GroupMatchList

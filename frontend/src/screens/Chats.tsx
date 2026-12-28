@@ -210,7 +210,7 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
           <MessageIcon size={44} className="mx-auto text-brand-500" />
           <h2 className="mt-3 font-bold">{t('chats.emptyTitle')}</h2>
           <p className="mt-1 text-sm text-slate-600">{t('chats.emptyBody')}</p>
-          <Link to="/matches" className="mt-4 inline-block min-h-[44px] font-bold text-brand-600">
+          <Link to="/matches" state={{ personalOnly: true }} className="mt-4 inline-block min-h-[44px] font-bold text-brand-600">
             {t('chats.toMatches')} <ArrowIcon width={16} height={16} className="inline-block align-[-3px] rtl:rotate-180" />
           </Link>
         </div>
