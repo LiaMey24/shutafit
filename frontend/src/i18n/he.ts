@@ -16,7 +16,7 @@ export const he = {
   habitScale: {
     cleanliness: 'ניקיון וסדר',
     noise: 'רמת רעש בבית',
-    socialBattery: 'סוללה חברתית',
+    socialBattery: 'אווירה חברתית',
     guests: 'אירוח חברים',
     partner: 'אירוח בני זוג',
     presence: 'נוכחות בבית',
