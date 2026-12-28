@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { areaLabel } from '../data/areas';
 import { Avatar, PageTitle, ScoreRing } from '../components/ui';
@@ -41,13 +41,9 @@ export default function Matches() {
   const [filters, setFilters] = useState<SearchFilters>(EMPTY_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
   const groupItems = useGroupMatches();
-  // Coming from the empty group-chats window: bring the group matches into view, once they are there.
+  // Coming from the empty group-chats window: only the group matches, if there are any. The Matches tab shows everything.
   const showGroups = !!(useLocation().state as { showGroups?: boolean } | null)?.showGroups;
-  const groupSection = useRef<HTMLElement>(null);
-  const hasGroups = groupItems.length > 0;
-  useEffect(() => {
-    if (showGroups && hasGroups) groupSection.current?.scrollIntoView({ block: 'start' });
-  }, [showGroups, hasGroups]);
+  const onlyGroups = showGroups && groupItems.length > 0;
 
   // A new match can complete a group match: ask again when the list changes.
   useEffect(() => {
@@ -102,21 +98,25 @@ export default function Matches() {
         </div>
       ) : (
         <>
-          <div className="mb-2">
-            <SearchBar scope="matches" filters={filters} onChange={setFilters} onOpenFilters={() => setSheetOpen(true)} />
-          </div>
-          <div role="group" aria-label={t('matches.title')} className="mb-2 flex flex-wrap gap-2">
-            {FILTERS.map((f) => (
-              <button key={f.id} type="button" onClick={() => setFilter(f.id)} className={chip(filter === f.id)} aria-pressed={filter === f.id}>
-                {f.label}
-              </button>
-            ))}
-          </div>
-          <div className="mb-3">
-            <SortMenu label={t('matches.sortLabel')} options={SORTS} value={sort} onChange={setSort} />
-          </div>
+          {!onlyGroups && (
+            <>
+              <div className="mb-2">
+                <SearchBar scope="matches" filters={filters} onChange={setFilters} onOpenFilters={() => setSheetOpen(true)} />
+              </div>
+              <div role="group" aria-label={t('matches.title')} className="mb-2 flex flex-wrap gap-2">
+                {FILTERS.map((f) => (
+                  <button key={f.id} type="button" onClick={() => setFilter(f.id)} className={chip(filter === f.id)} aria-pressed={filter === f.id}>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <div className="mb-3">
+                <SortMenu label={t('matches.sortLabel')} options={SORTS} value={sort} onChange={setSort} />
+              </div>
+            </>
+          )}
 
-          {visible.length === 0 && (
+          {!onlyGroups && visible.length === 0 && (
             <div role="status" className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
               {empty.icon}
               <p className="mt-3 font-bold">{empty.title}</p>
@@ -125,8 +125,8 @@ export default function Matches() {
             </div>
           )}
 
-          {groupItems.length > 0 && filter === 'all' && !searching && (
-            <section ref={groupSection} className="mb-5 scroll-mt-20">
+          {groupItems.length > 0 && (onlyGroups || (filter === 'all' && !searching)) && (
+            <section className="mb-5">
               <h2 className="mb-2 font-bold">{t('matches.groupTitle')}</h2>
               <GroupMatchList
                 items={groupItems}
@@ -140,12 +140,12 @@ export default function Matches() {
                   </Link>
                 )}
               />
-              <h2 className="mt-5 font-bold">{t('matches.personalTitle')}</h2>
+              {!onlyGroups && <h2 className="mt-5 font-bold">{t('matches.personalTitle')}</h2>}
             </section>
           )}
 
           <ul className="space-y-3">
-            {visible.map(({ match, score, messages: thread }) => {
+            {!onlyGroups && visible.map(({ match, score, messages: thread }) => {
               const p = getProfile(match.profileId)!;
               const last = thread[thread.length - 1];
               const area = areaLabel(p.filters.areas[0] ?? '', lang);
