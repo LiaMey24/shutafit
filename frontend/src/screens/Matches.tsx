@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { areaLabel } from '../data/areas';
 import { Avatar, PageTitle, ScoreRing } from '../components/ui';
 import { ArrowIcon, ChatIcon, MatchesIcon, NoResultsIcon } from '../components/icons';
+import { GroupMatchList, useGroupMatches } from '../components/GroupCards';
 import ConfirmUnmatch from '../components/ConfirmUnmatch';
 import OptionsMenu from '../components/OptionsMenu';
 import GenderBadge from '../components/GenderBadge';
@@ -14,6 +15,7 @@ import SearchBar from '../components/SearchBar';
 import SortMenu, { type SortOption } from '../components/SortMenu';
 import { EMPTY_FILTERS, isEmptyFilters, matchesSearch, type SearchFilters } from '../matching/searchFilters';
 import { getProfile, useApp } from '../store/useApp';
+import { refreshGroups } from '../store/useGroups';
 import { formatShekel } from '../data/format';
 
 const chip = (active: boolean) =>
@@ -38,6 +40,12 @@ export default function Matches() {
   // Matches has its own search and filters. It never reads the Discover filters, so those cannot hide an existing match.
   const [filters, setFilters] = useState<SearchFilters>(EMPTY_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const groupItems = useGroupMatches();
+
+  // A new match can complete a group match: ask again when the list changes.
+  useEffect(() => {
+    void refreshGroups();
+  }, [matches]);
 
   const SORTS: SortOption<MatchSort>[] = [
     { id: 'newest', label: t('matches.sortNewest') },
@@ -108,6 +116,25 @@ export default function Matches() {
               <p className="mt-1 text-sm text-slate-600">{empty.body}</p>
               <button type="button" onClick={empty.run} className="mt-3 min-h-[44px] font-bold text-brand-600">{empty.action}</button>
             </div>
+          )}
+
+          {groupItems.length > 0 && filter === 'all' && !searching && (
+            <section className="mb-5">
+              <h2 className="mb-2 font-bold">{t('matches.groupTitle')}</h2>
+              <GroupMatchList
+                items={groupItems}
+                action={({ group }) => (
+                  <Link
+                    to={group ? `/groups/${group.id}` : '/chats'}
+                    state={group ? undefined : { tab: 'group' }}
+                    className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-100 px-3 text-sm font-bold text-brand-700"
+                  >
+                    <ChatIcon width={18} height={18} /> {t(group ? 'matches.openGroup' : 'matches.toGroupChats')}
+                  </Link>
+                )}
+              />
+              <h2 className="mt-5 font-bold">{t('matches.personalTitle')}</h2>
+            </section>
           )}
 
           <ul className="space-y-3">

@@ -99,6 +99,8 @@ test('only members learn about a group\'s pairs, and the helpers cannot be calle
   try {
     expect(await as('u-g3', `select * from group_pairs('${id}')`)).toEqual([]);
     expect(await as('u-g3', `select group_chat_open('${id}') as open`)).toEqual([{ open: false }]);
+    // Group matches are about the caller's own matches only.
+    expect(await as('u-g3', 'select * from my_group_match_pairs()')).toEqual([]);
     expect(await as('u-g1', 'select pair_match_percent(p, p) from profiles p limit 1')).toBe('42501');
     expect(await as('u-g1', 'select prefer_not_count(p, p) from profiles p limit 1')).toBe('42501');
   } finally {

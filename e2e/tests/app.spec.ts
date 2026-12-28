@@ -126,6 +126,20 @@ test('signup, mutual match, chat, and a consent-based group', async ({ browser }
     await tal.getByRole('button', { name: 'עזיבת הקבוצה' }).click();
     await tal.getByRole('dialog').getByRole('button', { name: 'כן, לעזוב' }).click();
     await expect(tal).toHaveURL(/groups$/);
+
+    // All three still match each other and no group holds exactly them: a group match, and a way to start its chat.
+    await noa.goto('/#/matches');
+    await noa.reload();
+    await expect(noa.getByRole('heading', { name: 'התאמות קבוצתיות' })).toBeVisible();
+    await noa.getByRole('link', { name: 'להתחלת שיחה קבוצתית' }).click();
+    await expect(noa.getByRole('heading', { name: 'אפשר להתחיל שיחה קבוצתית' })).toBeVisible();
+    await noa.getByRole('button', { name: /^התחלת שיחה קבוצתית עם/ }).click();
+    await expect(noa.getByRole('heading', { level: 1, name: /dan/ })).toBeVisible();
+    await expect(noa.getByText('ממתין/ה לאישור')).toHaveCount(2);
+    await noa.getByRole('button', { name: 'עזיבת הקבוצה' }).click();
+    await noa.getByRole('dialog').getByRole('button', { name: 'כן, לעזוב' }).click();
+    await expect(noa).toHaveURL(/groups$/);
+    await noa.goto(groupUrl);
     await dan.goto(groupUrl);
   });
 

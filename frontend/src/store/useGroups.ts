@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import { useAuth } from '../auth/useAuth';
 import { api } from '../lib/api';
+import type { MatchPair } from '../matching/groupMatches';
 import { cloudUser } from './cloud';
 
 export interface GroupMember {
@@ -40,13 +41,15 @@ export interface GroupMessage {
 
 interface GroupsState {
   groups: Group[];
+  /** Pairs among my matches that qualify with each other: the raw material of group matches. */
+  matchPairs: MatchPair[];
   /** True once the first load finished, so a screen can tell "not found" from "not loaded". */
   loaded: boolean;
   messages: Record<string, GroupMessage[]>;
 }
 
 /** Server state only (not persisted): groups are shared between people. */
-export const useGroups = create<GroupsState>()(() => ({ groups: [], loaded: false, messages: {} }));
+export const useGroups = create<GroupsState>()(() => ({ groups: [], matchPairs: [], loaded: false, messages: {} }));
 
 type Row = Record<string, string>;
 
@@ -54,10 +57,11 @@ export async function refreshGroups() {
   const uid = cloudUser();
   if (!uid) return;
   try {
-    const data = await api<{ groups: (Row & { chat_open: boolean })[]; members: Row[]; pairs: (GroupPair & { group_id: string })[] }>('GET', '/groups');
+    const data = await api<{ groups: (Row & { chat_open: boolean })[]; members: Row[]; pairs: (GroupPair & { group_id: string })[]; matchPairs: MatchPair[] }>('GET', '/groups');
     if (cloudUser() !== uid) return;
     useGroups.setState({
       loaded: true,
+      matchPairs: data.matchPairs,
       groups: data.groups.map((g) => ({
         id: g.id,
         name: g.name,
@@ -121,7 +125,7 @@ export async function sendGroupMessage(groupId: string, body: string) {
 export function useGroupsSync(intervalMs: number) {
   const userId = useAuth((s) => (s.status === 'in' ? s.user?.id : undefined));
   useEffect(() => {
-    useGroups.setState({ groups: [], loaded: false, messages: {} });
+    useGroups.setState({ groups: [], matchPairs: [], loaded: false, messages: {} });
     if (!userId) return;
     void refreshGroups();
     const timer = window.setInterval(() => {

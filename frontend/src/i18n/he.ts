@@ -356,6 +356,7 @@ export const he = {
     other: 'בחירת תמונה אחרת',
   },
   groups: {
+    withYou: 'קבוצה של {n}, כולל אותך',
     title: 'הקבוצות שלי',
     detailTitle: 'קבוצה',
     loginOnly: 'קבוצות זמינות רק כשמחוברים לחשבון.',
@@ -413,6 +414,10 @@ export const he = {
     both: '{topic}: שניכם „{level}”',
   },
   matches: {
+    groupTitle: 'התאמות קבוצתיות',
+    personalTitle: 'התאמות אישיות',
+    toGroupChats: 'להתחלת שיחה קבוצתית',
+    openGroup: 'לקבוצה',
     clearSearch: 'ניקוי החיפוש',
     showAll: 'הצגת כל ההתאמות',
     emptySearchBody: 'נסו שם או מילה אחרת.',
@@ -450,6 +455,9 @@ export const he = {
     upTo: 'עד {amount}',
   },
   chats: {
+    startGroupTitle: 'אפשר להתחיל שיחה קבוצתית',
+    startGroup: 'התחלת שיחה קבוצתית',
+    startGroupWith: 'התחלת שיחה קבוצתית עם {names}',
     title: 'צ׳אטים',
     emptyTitle: 'עוד אין שיחות',
     emptyBody: 'כל שותפות טובה מתחילה בשיחה. מצאתם התאמה? תגידו היי!',

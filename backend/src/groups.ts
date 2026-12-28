@@ -27,6 +27,7 @@ groups.get('/', handle(async (q) => ({
   ),
   members: await q('select group_id, profile_id, status, invited_by from group_members order by created_at'),
   // Accepted members of groups I joined, two by two (empty for invitations).
+  matchPairs: await q('select a, b, score from my_group_match_pairs()'),
   pairs: await q('select g.id as group_id, p.a, p.b, p.matched, p.score from groups g cross join lateral group_pairs(g.id) p'),
 })));
 
