@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { ArrowIcon } from '../components/icons';
 import { Avatar, ScoreRing, Section } from '../components/ui';
@@ -18,6 +18,9 @@ export default function GroupDetail() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { t, lang } = useT();
+  // Back to the screen this group was opened from; opened directly, to the group chats tab.
+  const openedDirectly = useLocation().key === 'default';
+  const goBack = () => (openedDirectly ? navigate('/chats', { state: { tab: 'group' } }) : navigate(-1));
   const me = useApp((s) => s.me)!;
   const matches = useApp((s) => s.matches);
   const loaded = useGroups((s) => s.loaded);
@@ -100,7 +103,7 @@ export default function GroupDetail() {
   return (
     <div className="space-y-4 px-4 pt-16 pb-6">
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => navigate('/groups')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-600" aria-label={t('groups.back')}>
+        <button type="button" onClick={goBack} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-600" aria-label={t('chat.back')}>
           <ArrowIcon className="h-6 w-6 ltr:rotate-180" />
         </button>
         <h1 className="min-w-0 flex-1 break-words text-2xl font-extrabold"><bdi>{group.name}</bdi></h1>

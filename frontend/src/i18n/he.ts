@@ -380,7 +380,6 @@ export const he = {
     discover: 'לגלות שותפים',
     who: 'את מי להזמין? (עד {n})',
     create: 'יצירת קבוצה',
-    back: 'חזרה לקבוצות',
     memberList: 'חברי הקבוצה',
     pending: 'ממתין/ה לאישור',
     invite: 'הזמנת {name}',

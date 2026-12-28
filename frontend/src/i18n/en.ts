@@ -378,7 +378,6 @@ export const en: Messages = {
     discover: 'Discover roommates',
     who: 'Who would you like to invite? (up to {n})',
     create: 'Create group',
-    back: 'Back to groups',
     memberList: 'Group members',
     pending: 'Waiting for a reply',
     invite: 'Invite {name}',

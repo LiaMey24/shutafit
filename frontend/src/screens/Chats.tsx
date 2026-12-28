@@ -153,6 +153,12 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
   // The group match cards on Matches land straight on the group tab.
   const asked = (useLocation().state as { tab?: Tab } | null)?.tab;
   const [tab, setTab] = useState<Tab>(asked ?? initialTab);
+  const navigate = useNavigate();
+  // Also kept in the history entry, so the back arrow of a conversation returns to the tab it was opened from.
+  function choose(next: Tab) {
+    setTab(next);
+    navigate('.', { replace: true, state: { tab: next } });
+  }
   const [query, setQuery] = useState('');
   const rows = useMemo(() => searchChats(all, query, (id) => getProfile(id)?.name), [all, query]);
   const groups = useNamedGroups();
@@ -177,8 +183,8 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
     <div className="pb-2">
       <PageTitle>{t('chats.title')}</PageTitle>
       <div role="group" aria-label={t('chats.tabsLabel')} className="mb-3 flex gap-2 px-4">
-        <button type="button" onClick={() => setTab('private')} aria-pressed={tab === 'private'} className={chip(tab === 'private')}>{t('chats.tabPrivate')}</button>
-        <button type="button" onClick={() => setTab('group')} aria-pressed={tab === 'group'} className={chip(tab === 'group')}>
+        <button type="button" onClick={() => choose('private')} aria-pressed={tab === 'private'} className={chip(tab === 'private')}>{t('chats.tabPrivate')}</button>
+        <button type="button" onClick={() => choose('group')} aria-pressed={tab === 'group'} className={chip(tab === 'group')}>
           {t('chats.tabGroup')}
           {invites > 0 && <span className="ms-1.5 rounded-full bg-coral-700 px-1.5 text-[0.625rem] font-bold leading-4 text-white">{invites}<span className="sr-only"> {tp('chats.invites', invites)}</span></span>}
         </button>
