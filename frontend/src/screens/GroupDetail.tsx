@@ -86,10 +86,18 @@ export default function GroupDetail() {
         <ul className="space-y-2">
           {group.members.map((m) => {
             const p = profileOf(m.profileId);
-            return (
-              <li key={m.profileId} className="flex items-center gap-2 text-sm">
+            const who = (
+              <>
                 <Avatar photo={p?.photo} id={m.profileId} className="h-9 w-9" />
                 <bdi className="font-medium">{p ? p.name : t('groups.someone')}</bdi>
+              </>
+            );
+            return (
+              <li key={m.profileId} className="flex items-center gap-2 text-sm">
+                {/* My own row goes to My Profile; a person whose profile isn't loaded has nowhere to go. */}
+                {p ? (
+                  <Link to={m.profileId === uid ? '/me' : `/profile/${m.profileId}`} aria-label={t('groups.openProfile', { name: p.name })} className="flex min-h-[44px] items-center gap-2">{who}</Link>
+                ) : who}
                 {m.status === 'invited' && <span className="rounded-full bg-amber-50 px-2 text-xs text-amber-800">{t('groups.pending')}</span>}
               </li>
             );

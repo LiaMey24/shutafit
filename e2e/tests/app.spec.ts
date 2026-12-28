@@ -84,6 +84,11 @@ test('signup, mutual match, chat, and a consent-based group', async ({ browser }
     await dan.getByRole('link', { name: /noa/ }).click();
     await expect(dan.getByText('noa + את/ה: 100%')).toBeVisible(); // identical living habits
     await expect(dan.getByText('פרופיל הבית (ממוצע החברים)')).toBeVisible();
+    // A member's name opens that member's profile, and back returns to the group.
+    await dan.getByRole('link', { name: 'לפרופיל של noa' }).click();
+    await expect(dan.getByRole('heading', { level: 1, name: /noa/ })).toBeVisible();
+    await dan.getByRole('button', { name: 'חזרה' }).click();
+    await expect(dan.getByRole('heading', { name: 'חברי הקבוצה' })).toBeVisible();
     await noa.getByRole('link', { name: 'לצ׳אט הקבוצתי' }).click();
     await dan.getByRole('link', { name: 'לצ׳אט הקבוצתי' }).click();
     await noa.getByLabel('הודעה לקבוצה').fill('ברוכים הבאים'); // open: two members, mutual match, 100%
