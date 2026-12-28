@@ -7,7 +7,7 @@ import { buildInsights } from '../matching/insights';
 import { matchPercent } from '../matching/preferences';
 import type { Profile } from '../types';
 import { Avatar } from './ui';
-import { CheckIcon, LikeIcon, SendIcon, SparklesIcon } from './icons';
+import { CheckIcon, LikeIcon, SendIcon } from './icons';
 
 /** Decorative confetti dots (static, so they respect "stop animations" and reduced motion). */
 const DOTS = [
@@ -53,12 +53,8 @@ export default function MatchModal({ me, other, onClose }: { me: Profile; other:
           <span key={d} aria-hidden="true" className={`pointer-events-none absolute z-0 rounded-full ${d}`} />
         ))}
         <div className="relative z-10 flex w-full flex-1 flex-col items-center">
-        <span className="rounded-full border border-brand-200 bg-brand-100 px-4 py-1.5 text-sm font-bold text-brand-700">
-          <span className="inline-flex items-center gap-1.5">{t('match.badge')} <SparklesIcon size={16} /></span>
-        </span>
         <motion.h2
           id={titleId}
-          aria-label={t('match.headingLabel')}
           className="mt-6 text-5xl font-extrabold tracking-tight text-brand-600"
           initial={{ scale: 0.6, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
@@ -66,10 +62,7 @@ export default function MatchModal({ me, other, onClose }: { me: Profile; other:
         >
           {t('match.heading')}
         </motion.h2>
-        <p id={descId} className="mt-2 text-xl font-bold">
-          {t('match.subtitle')}
-          <span className="sr-only">. {t('match.description', { name: other.name })}</span>
-        </p>
+        <p id={descId} className="sr-only">{t('match.description', { name: other.name })}</p>
 
         {/* Photos: me first, then the other person, in reading order (mirrors with the language). */}
         <div className="my-8 flex items-center justify-center">

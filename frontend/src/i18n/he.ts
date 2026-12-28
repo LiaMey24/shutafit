@@ -551,10 +551,7 @@ export const he = {
     languagesHint: 'מציג אנשים שמדברים לפחות אחת מהשפות שנבחרו.',
   },
   match: {
-    badge: 'שותפית',
     heading: 'יש פיט!',
-    headingLabel: 'יש פיט! יש התאמה הדדית',
-    subtitle: 'יש התאמה הדדית',
     description: 'את/ה ו{name} רוצים להכיר. הצ׳אט פתוח.',
     percentWord: 'התאמה',
     shared: 'מה משותף לכם',
