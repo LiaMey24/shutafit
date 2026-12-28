@@ -10,7 +10,6 @@ import SearchBar from '../components/SearchBar';
 import { isEmptyFilters, lowerMinimumTarget, matchesSearch, meetsMinScore } from '../matching/searchFilters';
 import { refreshSocial } from '../store/sync';
 import { useFilters } from '../store/useFilters';
-import PersonalityPrompt from '../components/PersonalityPrompt';
 import { buildDeck, FREE_SWIPES_PER_DAY, getProfile, useApp } from '../store/useApp';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import type { SwipeDir } from '../types';
@@ -95,7 +94,6 @@ export default function Discover() {
           {premium ? <span className="inline-flex items-center gap-1"><CrownIcon size={14} />{t('discover.premiumUnlimited')}</span> : t('discover.usage', { left, max: FREE_SWIPES_PER_DAY })}
         </span>
       </header>
-      <PersonalityPrompt bar />
 
       <p aria-live="polite" className="sr-only">
         {announcement}

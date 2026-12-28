@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PhotoPicker from '../photo/PhotoPicker';
 import { HobbyFields, HobbyTags } from '../components/Personality';
-import PersonalityPrompt from '../components/PersonalityPrompt';
 import { PageTitle } from '../components/ui';
 import GenderBadge from '../components/GenderBadge';
 import LanguageMultiSelect from '../components/LanguageMultiSelect';
@@ -167,7 +166,6 @@ export default function MyProfile() {
           </button>
         </div>
 
-        <PersonalityPrompt inProfile />
 
         {/* Hobbies (optional, up to five), under the bio. */}
         <ProfileSection title={t('vibe.hobbiesTitle')} {...common('hobbies')} editor={<HobbyFields value={draft} update={(fn) => setDraft(fn)} />}>

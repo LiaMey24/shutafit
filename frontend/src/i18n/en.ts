@@ -270,14 +270,6 @@ export const en: Messages = {
     kosherYes: 'Keeps kosher',
     shabbatYes: 'Keeps Shabbat',
   },
-  prompt: {
-    title: 'Want better introductions?',
-    body: 'You can add hobbies. They are optional, and you can add or edit them any time.',
-    add: 'Add in My Profile',
-    skip: 'Not now',
-    bar: 'Add hobbies (optional)',
-    hereBelow: 'Hobbies are further down this page.',
-  },
   vibe: {
     addHobbies: 'Add hobbies',
     addPersonality: 'Add personality answers',
