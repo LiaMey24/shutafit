@@ -355,7 +355,7 @@ export const en: Messages = {
   },
   groups: {
     fourthLater: 'You can add a fourth member once all three of you have joined.',
-    allMatched: 'How great! You have a mutual match of at least {min}%.',
+    allMatched: 'How great! You have a mutual match.',
     fourthNone: 'Nobody qualifies to join as a fourth right now.',
     withYou: 'A group of {n}, including you',
     title: 'My groups',

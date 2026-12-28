@@ -125,7 +125,7 @@ export default function GroupDetail() {
           })}
         </ul>
         {/* Only when it is true: the chat is open exactly when every pair has it. */}
-        {group.chatOpen && <p className="mt-3 text-sm font-semibold text-brand-700">{t('groups.allMatched', { min: GROUP_MIN_SCORE })}</p>}
+        {group.chatOpen && <p className="mt-3 text-sm font-semibold text-brand-700">{t('groups.allMatched')}</p>}
         {choosingFourth && !(accepted.length === START_GROUP_SIZE && invitable.length) && (
           <p className="mt-3 text-sm text-slate-700">
             {t(accepted.length < START_GROUP_SIZE ? 'groups.fourthLater' : 'groups.fourthNone')}
