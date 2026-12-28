@@ -65,7 +65,7 @@ const EN_OPTIONS: Record<string, string> = {
 };
 
 const EN_HABITS: Record<string, { topic: string; levels: string[] }> = {
-  cleanliness: { topic: 'Cleanliness and order', levels: ['Not a big deal', 'Easy-going', 'It depends', 'It matters', 'No way'] },
+  cleanliness: { topic: 'Cleanliness and order', levels: ['Not a big deal', 'Easy-going', 'It depends', 'It matters', 'Out of the question'] },
   presence: { topic: 'Time at home', levels: ['Mostly out', 'Mostly evenings', 'Half the day', 'Most of the day', 'Mostly at home'] },
   guests: { topic: 'Friends visiting', levels: ['Almost never', 'Rarely', 'Sometimes', 'Often', 'As much as possible'] },
   partner: { topic: 'Partners staying over', levels: ['Bothers me a lot', 'Bothers me somewhat', 'It depends', 'Barely bothers me', 'Does not bother me'] },
@@ -126,7 +126,7 @@ export function habitLevel(lang: Lang, key: string, value: number): string {
 const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: string[] }> = {
   cleanliness: {
     question: 'You get home and see dishes left in the sink. How do you feel about it?',
-    options: ['Not a big deal, they can wait', 'Slightly annoying, but I let it go', 'Depends how many and for how long', 'It bothers me, wash them the same day', 'No way, dishes get washed right away'],
+    options: ['It does not bother me much, a home is not a museum', 'I do not mind, as long as they do not pile up', 'I prefer a clean sink, but I do not make a fuss', 'It bothers me, I do not like seeing dishes in the sink', 'Not in my home, dishes get washed right away'],
   },
   presence: {
     question: "On a regular weekday, where are you most likely to be?",
@@ -146,7 +146,7 @@ const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: s
   },
   socialBattery: {
     question: 'The day is over and your roommates suggest sitting together in the living room. Are you in?',
-    options: ['I prefer my own quiet', 'Not much, a quick hello', 'Depends on my mood', 'Usually yes', 'As long as I have no plans, I would love some quality time with my roommates!'],
+    options: ['I prefer my own quiet', 'Not much, a quick hello', 'Depends on my mood', 'Usually yes', 'As long as I have no plans, I would love some quality time with my roommates'],
   },
 };
 
