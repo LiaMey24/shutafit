@@ -32,8 +32,6 @@ interface AppState {
   messages: Record<string, Message[]>;
   swipeDay: { date: string; count: number };
   /** The "add hobbies and personality" prompt after sign-up was dismissed (device-local). */
-  personalityPromptDismissed: boolean;
-  dismissPersonalityPrompt: () => void;
   premium: boolean;
   /** Other real users' profiles (from the database). */
   others: Profile[];
@@ -131,8 +129,6 @@ export const useApp = create<AppState>()(
       seenMatches: [],
       messages: {},
       swipeDay: { date: today(), count: 0 },
-      personalityPromptDismissed: false,
-      dismissPersonalityPrompt: () => set({ personalityPromptDismissed: true }),
       premium: false,
       others: [],
       likedMe: [],
@@ -283,7 +279,7 @@ export const useApp = create<AppState>()(
       setPremium: (v) => set({ premium: v }),
 
       reset: () =>
-        set({ owner: null, me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false, personalityPromptDismissed: false }),
+        set({ owner: null, me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false }),
     }),
     { name: 'shutafit-v1', storage: createJSONStorage(() => safeStorage(localStorage)), version: 1, migrate: migrateAnswers },
   ),

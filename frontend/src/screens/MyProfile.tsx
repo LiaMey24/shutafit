@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PhotoPicker from '../photo/PhotoPicker';
 import { HobbyFields, HobbyTags } from '../components/Personality';
-import PersonalityPrompt from '../components/PersonalityPrompt';
 import { PageTitle } from '../components/ui';
+import { Chip } from '../components/design';
 import GenderBadge from '../components/GenderBadge';
 import LanguageMultiSelect from '../components/LanguageMultiSelect';
 import HabitScale from '../components/HabitScale';
@@ -30,7 +30,7 @@ import {
 import type { Profile } from '../types';
 import { formatShekel } from '../data/format';
 
-type SectionId = 'hobbies' | 'languages' | 'housing' | 'lifestyle' | 'conditions' | 'habits';
+type SectionId = 'gender' | 'occupation' | 'bio' | 'hobbies' | 'languages' | 'housing' | 'lifestyle' | 'conditions' | 'habits';
 
 /**
  * A My Profile section: read-only by default, with a small pencil action. While editing, the section shows its editor
@@ -100,8 +100,20 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** The dashed "add" button of a part that is still empty. */
+function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="min-h-[44px] rounded-xl border border-dashed border-brand-300 px-4 text-sm font-bold text-brand-700">
+      {label}
+    </button>
+  );
+}
+
+const field = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 placeholder:text-slate-500 focus:border-brand-400';
+
 /**
- * My Profile (Stitch "Final UI"): header with edit / preview buttons, then read-only sections in a fixed order
+ * My Profile (Stitch "Final UI"): header with edit / preview buttons, the optional sign-up parts that are still empty
+ * (each with a button that adds it), then read-only sections in a fixed order
  * (spoken languages, lifestyle, housing, conditions, living habits, subscription, account). Each editable section
  * has a pencil and edits a local draft with Save / Cancel; Save writes through the existing `saveProfile`.
  */
@@ -140,6 +152,46 @@ export default function MyProfile() {
   const cancel = () => setEditing(null);
   const common = (id: SectionId) => ({ editing: editing === id, onEdit: () => edit(id), onSave: () => save(), onCancel: cancel });
 
+  // Optional at sign-up, so possibly empty: whatever is missing moves to the top of the page, with a button to add it.
+  const noGender = !me.gender;
+  const noOccupation = !me.occupation.trim();
+  const noBio = !me.bio.trim();
+  const noLanguages = spoken.length === 0;
+  const noHobbies = me.personality.hobbies.length === 0;
+  const incomplete = noGender || noOccupation || noBio || noLanguages || noHobbies;
+
+  /* Hobbies (optional, up to five). */
+  const hobbiesSection = (
+    <ProfileSection title={t('vibe.hobbiesTitle')} {...common('hobbies')} editor={<HobbyFields value={draft} update={(fn) => setDraft(fn)} />}>
+      {noHobbies ? <AddButton label={t('vibe.addHobbies')} onClick={() => edit('hobbies')} /> : <HobbyTags profile={me} />}
+    </ProfileSection>
+  );
+
+  /* 1. Spoken languages: only the selected ones by default; the existing multi-select picker when editing. */
+  const languagesSection = (
+    <ProfileSection
+      title={t('languages.title')}
+      {...common('languages')}
+      onSave={() => save({ languages: normalizeLanguages(draft.languages) })}
+      editor={
+        <>
+          <LanguageMultiSelect label={t('languages.title')} value={draft.languages} onChange={(languages) => setDraft((cur) => ({ ...cur, languages }))} />
+          <p className="mt-2 text-xs text-slate-600">{t('languages.hint')}</p>
+        </>
+      }
+    >
+      {noLanguages ? (
+        <AddButton label={t('profile.addLanguages')} onClick={() => edit('languages')} />
+      ) : (
+        <ul className="flex flex-wrap gap-2">
+          {spoken.map((id) => (
+            <li key={id} className="rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm">{languageLabel(id, lang)}</li>
+          ))}
+        </ul>
+      )}
+    </ProfileSection>
+  );
+
   return (
     <div className="pb-32">
       <PageTitle>{t('nav.profile')}</PageTitle>
@@ -167,41 +219,52 @@ export default function MyProfile() {
           </button>
         </div>
 
-        <PersonalityPrompt inProfile />
+        {incomplete && <h2 className="font-bold">{t('profile.completeTitle')}</h2>}
+        {noGender && (
+          <ProfileSection
+            title={t('onboarding.fields.gender')}
+            {...common('gender')}
+            saveDisabled={!draft.gender}
+            editor={
+              <div role="group" aria-label={t('onboarding.fields.gender')} className="flex flex-wrap gap-2">
+                {([['f', 'female', t('onboarding.fields.woman')], ['m', 'male', t('onboarding.fields.man')]] as const).map(([g, variant, label]) => (
+                  <Chip key={g} variant={variant} selected={draft.gender === g} onClick={() => setDraft((cur) => ({ ...cur, gender: g }))} className="flex-1 rounded-xl">
+                    {label}
+                  </Chip>
+                ))}
+              </div>
+            }
+          >
+            <AddButton label={t('profile.addGender')} onClick={() => edit('gender')} />
+          </ProfileSection>
+        )}
+        {noOccupation && (
+          <ProfileSection
+            title={t('onboarding.fields.occupation')}
+            {...common('occupation')}
+            saveDisabled={!draft.occupation.trim()}
+            onSave={() => save({ occupation: draft.occupation.trim() })}
+            editor={<input className={field} aria-label={t('onboarding.fields.occupation')} placeholder={t('onboarding.fields.occupationPlaceholder')} value={draft.occupation} onChange={(e) => setDraft((cur) => ({ ...cur, occupation: e.target.value }))} />}
+          >
+            <AddButton label={t('profile.addOccupation')} onClick={() => edit('occupation')} />
+          </ProfileSection>
+        )}
+        {noBio && (
+          <ProfileSection
+            title={t('profile.aboutMe')}
+            {...common('bio')}
+            saveDisabled={!draft.bio.trim()}
+            onSave={() => save({ bio: draft.bio.trim() })}
+            editor={<textarea className={`${field} min-h-24`} maxLength={200} aria-label={t('profile.aboutMe')} placeholder={t('onboarding.fields.bioPlaceholder')} value={draft.bio} onChange={(e) => setDraft((cur) => ({ ...cur, bio: e.target.value }))} />}
+          >
+            <AddButton label={t('profile.addBio')} onClick={() => edit('bio')} />
+          </ProfileSection>
+        )}
+        {noHobbies && hobbiesSection}
+        {noLanguages && languagesSection}
 
-        {/* Hobbies (optional, up to five), under the bio. */}
-        <ProfileSection title={t('vibe.hobbiesTitle')} {...common('hobbies')} editor={<HobbyFields value={draft} update={(fn) => setDraft(fn)} />}>
-          {me.personality.hobbies.length > 0 ? (
-            <HobbyTags profile={me} />
-          ) : (
-            <button type="button" onClick={() => edit('hobbies')} className="min-h-[44px] rounded-xl border border-dashed border-brand-300 px-4 text-sm font-bold text-brand-700">
-              {t('vibe.addHobbies')}
-            </button>
-          )}
-        </ProfileSection>
-
-        {/* 1. Spoken languages: only the selected ones by default; the existing multi-select picker when editing. */}
-        <ProfileSection
-          title={t('languages.title')}
-          {...common('languages')}
-          onSave={() => save({ languages: normalizeLanguages(draft.languages) })}
-          editor={
-            <>
-              <LanguageMultiSelect label={t('languages.title')} value={draft.languages} onChange={(languages) => setDraft((cur) => ({ ...cur, languages }))} />
-              <p className="mt-2 text-xs text-slate-600">{t('languages.hint')}</p>
-            </>
-          }
-        >
-          {spoken.length === 0 ? (
-            <p className="text-sm text-slate-600">{t('profile.noLanguagesSelected')}</p>
-          ) : (
-            <ul className="flex flex-wrap gap-2">
-              {spoken.map((id) => (
-                <li key={id} className="rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm">{languageLabel(id, lang)}</li>
-              ))}
-            </ul>
-          )}
-        </ProfileSection>
+        {!noHobbies && hobbiesSection}
+        {!noLanguages && languagesSection}
 
         {/* 2. Lifestyle: what the person does. */}
         <ProfileSection title={t('practice.title')} {...common('lifestyle')} editor={<PracticeFields value={draft} update={(fn) => setDraft(fn)} />}>
