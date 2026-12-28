@@ -127,7 +127,6 @@ export async function createGroup(memberIds: string[]): Promise<string> {
   if (!cloudConfigured) {
     const id = `demo-${crypto.randomUUID()}`;
     changeDemoGroups((d) => ({ ...d, groups: [...d.groups, { id, memberIds, createdAt: Date.now() }] }));
-    addDemoMessage(id, memberIds[0], 'היי לכולם! איזה כיף שיצאה לנו התאמה קבוצתית 😊');
     return id;
   }
   const { id } = await api<{ id: string }>('POST', '/groups', { memberIds });

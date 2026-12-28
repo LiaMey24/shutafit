@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { GroupMatchList, useGroupMatches, type GroupMatch } from '../components/GroupCards';
 import { Avatar, PageTitle } from '../components/ui';
-import { createGroup, groupUser, type Group } from '../store/useGroups';
+import { groupUser, type Group } from '../store/useGroups';
 import { buildGroupChatList, pendingInvites, searchGroupChats } from '../matching/groupChats';
 import { useT } from '../i18n';
 import { buildChatList, dayBucket, searchChats } from '../matching/chatList';
@@ -15,47 +14,6 @@ type Tab = 'private' | 'group';
 // Same pill style as the filter tabs on Matches.
 const chip = (active: boolean) =>
   `min-h-[36px] rounded-full border px-3.5 py-1 text-xs font-semibold transition ${active ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-300 bg-slate-100 text-slate-700'}`;
-
-/** Group matches that have no group yet, each with a button that opens one and invites everyone in it. */
-function StartGroupChats() {
-  const { t } = useT();
-  const navigate = useNavigate();
-  const items = useGroupMatches().filter((i) => !i.group);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-
-  async function start({ members }: GroupMatch) {
-    if (busy) return;
-    setBusy(true);
-    setError('');
-    try {
-      // A chat that is still locked sends on to the group screen, which says why.
-      navigate(`/groups/${await createGroup(members.map((p) => p.id))}/chat`);
-    } catch {
-      setError(t('groups.error'));
-      setBusy(false);
-    }
-  }
-
-  return (
-    <>
-      <p role="alert" className="px-4 text-sm font-semibold text-coral-700 empty:hidden">{error}</p>
-      {items.length > 0 && (
-        <section className="mb-4 px-4">
-          <h2 className="mb-2 font-bold">{t('chats.startGroupTitle')}</h2>
-          <GroupMatchList
-            items={items}
-            action={(item, names) => (
-              <button type="button" disabled={busy} onClick={() => void start(item)} aria-label={t('chats.startGroupWith', { names })} className="min-h-[44px] w-full rounded-xl bg-brand-600 px-3 text-sm font-bold text-white disabled:opacity-40">
-                {t('chats.startGroup')}
-              </button>
-            )}
-          />
-        </section>
-      )}
-    </>
-  );
-}
 
 /** The Group chats tab: groups I have joined (membership and consent come from the database), latest activity first. */
 export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: string | null; when: (ts: number) => string }) {
@@ -242,7 +200,6 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
       </>
       ) : (
         <>
-          <StartGroupChats />
           <GroupChats groups={groups} myId={myId} when={when} />
         </>
       )}

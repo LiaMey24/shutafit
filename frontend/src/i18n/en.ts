@@ -411,7 +411,6 @@ export const en: Messages = {
     allMatches: 'All matches',
     groupTitle: 'Group matches',
     personalTitle: 'Personal matches',
-    toGroupChats: 'Start a group chat',
     openGroup: 'Open group',
     clearSearch: 'Clear search',
     showAll: 'Show all matches',
@@ -450,9 +449,6 @@ export const en: Messages = {
     upTo: 'Up to {amount}',
   },
   chats: {
-    startGroupTitle: 'You can start a group chat',
-    startGroup: 'Start group chat',
-    startGroupWith: 'Start a group chat with {names}',
     title: 'Chats',
     emptyTitle: 'No conversations yet',
     emptyBody: 'Every great roommate connection starts with a conversation. Found a match? Say hi!',
