@@ -1,6 +1,6 @@
 import type { Personality, Profile, ScaleKey } from '../types';
 
-/** Weights inside the living-habits block (sum = 1). */
+/** Relative weights inside the living-habits block (habitsScore divides by the total). */
 export const HABIT_WEIGHTS: Record<ScaleKey, number> = {
   cleanliness: 0.25,
   noise: 0.2,
@@ -8,7 +8,6 @@ export const HABIT_WEIGHTS: Record<ScaleKey, number> = {
   guests: 0.1,
   partner: 0.1,
   socialBattery: 0.1,
-  weekendHome: 0.1,
 };
 
 /** The answers the habits block compares: the living habits and social energy (0 or missing = not answered). */

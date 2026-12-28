@@ -24,12 +24,12 @@ function cellOf(html: string, marker: 'you' | 'other'): number {
 
 describe('HabitScale (single, My Profile)', () => {
   it('puts the marker on the answered position with its label', () => {
-    const html = render(<HabitScale habit="weekendHome" mine={2} />);
+    const html = render(<HabitScale habit="presence" mine={2} />);
     expect(cellOf(html, 'you')).toBe(1);
-    expect(html).toContain(he.habitScale.weekendHome);
-    expect(html).toContain(habitLevel('he', 'weekendHome', 2)); // the selected label comes from the existing scale
-    expect(html).toContain(habitLevel('he', 'weekendHome', 1)); // endpoint labels are levels 1 and 5
-    expect(html).toContain(habitLevel('he', 'weekendHome', 5));
+    expect(html).toContain(he.habitScale.presence);
+    expect(html).toContain(habitLevel('he', 'presence', 2)); // the selected label comes from the existing scale
+    expect(html).toContain(habitLevel('he', 'presence', 1)); // endpoint labels are levels 1 and 5
+    expect(html).toContain(habitLevel('he', 'presence', 5));
     expect(html).not.toContain('data-marker="other"');
   });
   it('shows "not answered" without a marker or a default for missing or out-of-range values', () => {
@@ -72,11 +72,11 @@ describe('HabitScale (comparison)', () => {
 
 describe('Scale names and copy', () => {
   it('uses the requested names in both languages', () => {
-    expect(he.habitScale).toMatchObject({ cleanliness: 'ניקיון וסדר', noise: 'רמת רעש בבית', socialBattery: 'סוללה חברתית', weekendHome: 'סוף שבוע', guests: 'אירוח חברים', partner: 'אירוח בני זוג', presence: 'נוכחות בבית' });
-    expect(en.habitScale).toMatchObject({ cleanliness: 'Cleanliness and tidiness', noise: 'Noise level', socialBattery: 'Social battery', weekendHome: 'Weekend', guests: 'Friends visiting', partner: 'Partners staying over', presence: 'Presence at home' });
+    expect(he.habitScale).toMatchObject({ cleanliness: 'ניקיון וסדר', noise: 'רמת רעש בבית', socialBattery: 'סוללה חברתית', guests: 'אירוח חברים', partner: 'אירוח בני זוג', presence: 'נוכחות בבית' });
+    expect(en.habitScale).toMatchObject({ cleanliness: 'Cleanliness and tidiness', noise: 'Noise level', socialBattery: 'Social battery', guests: 'Friends visiting', partner: 'Partners staying over', presence: 'Presence at home' });
   });
-  it('the questionnaire has seven scenario questions, five answers each', () => {
-    expect(HABIT_QUESTIONS.map((q) => q.key)).toEqual(['cleanliness', 'socialBattery', 'presence', 'weekendHome', 'guests', 'partner', 'noise']);
+  it('the questionnaire has six scenario questions, five answers each', () => {
+    expect(HABIT_QUESTIONS.map((q) => q.key)).toEqual(['cleanliness', 'socialBattery', 'presence', 'guests', 'partner', 'noise']);
     for (const q of HABIT_QUESTIONS) {
       expect(q.options).toHaveLength(5);
       expect(q.levels).toHaveLength(5);
@@ -106,7 +106,7 @@ describe('Habit answers feed the unchanged formula', () => {
   const other = SEED_PROFILES[8];
   it('keeps the 60 / 40 split and the habit weights', () => {
     expect(HABITS_SHARE).toBe(0.6);
-    expect(HABIT_WEIGHTS).toEqual({ cleanliness: 0.25, noise: 0.2, presence: 0.15, guests: 0.1, partner: 0.1, socialBattery: 0.1, weekendHome: 0.1 });
+    expect(HABIT_WEIGHTS).toEqual({ cleanliness: 0.25, noise: 0.2, presence: 0.15, guests: 0.1, partner: 0.1, socialBattery: 0.1 });
   });
   it('editing a habit answer changes the compatibility through the existing calculation', () => {
     const before = matchScore(me, other);
@@ -143,8 +143,8 @@ describe('HabitScaleInput (onboarding and My Profile editing)', () => {
     }
   });
   it('shows the selected answer in full', () => {
-    const html = render(<HabitScaleInput habit="weekendHome" value={5} onChange={noop} />);
-    expect(html).toContain(habitQuestion('he', 'weekendHome').options[4]);
+    const html = render(<HabitScaleInput habit="presence" value={5} onChange={noop} />);
+    expect(html).toContain(habitQuestion('he', 'presence').options[4]);
     expect(cellOfInput(html)).toBe(4);
   });
   it('does not preselect anything when unanswered (0, missing or out of range)', () => {
@@ -156,10 +156,10 @@ describe('HabitScaleInput (onboarding and My Profile editing)', () => {
       expect(html.match(/tabindex="0"/g)?.length).toBe(1); // the group is still reachable by keyboard (first position)
     }
   });
-  it('a new profile starts with all seven scenarios unanswered', () => {
+  it('a new profile starts with all six scenarios unanswered', () => {
     const html = render(<HabitFields value={emptyProfile()} update={noop} />);
-    expect(html.match(/role="radiogroup"/g)?.length).toBe(7);
-    expect(html.match(/role="radio"/g)?.length).toBe(35);
+    expect(html.match(/role="radiogroup"/g)?.length).toBe(6);
+    expect(html.match(/role="radio"/g)?.length).toBe(30);
     expect(html).not.toContain('aria-checked="true"');
     expect(Object.values(emptyProfile().habits).every((v) => v === 0)).toBe(true);
   });

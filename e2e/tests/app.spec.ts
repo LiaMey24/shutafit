@@ -26,8 +26,8 @@ async function join(browser: Browser, name: string): Promise<Page> {
   await next.click();
   await next.click(); // step 3: the preference scales keep their defaults
   const groups = page.getByRole('radiogroup');
-  await expect(groups).toHaveCount(7); // the seven everyday scenarios
-  for (let i = 0; i < 7; i++) await groups.nth(i).getByRole('radio').nth(2).click();
+  await expect(groups).toHaveCount(6); // the six everyday scenarios
+  for (let i = 0; i < 6; i++) await groups.nth(i).getByRole('radio').nth(2).click();
   await page.getByRole('button', { name: 'סיום והתחלת הגילוי' }).click();
   await expect(page).toHaveURL(/discover/);
   return page;

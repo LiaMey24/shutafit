@@ -36,8 +36,6 @@ export interface Habits {
   partner?: number;
   /** 1 = total silence, 5 = loud and lively */
   noise: number;
-  /** Where the person usually is at the weekend: 1 = mostly out, 5 = mostly home. Missing on older profiles. */
-  weekendHome?: number;
 }
 
 export type HabitKey = keyof Habits;
