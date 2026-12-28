@@ -31,7 +31,7 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await next.click();
   const scale = (name: string) => page.getByRole('radiogroup', { name, exact: true });
   await scale('חיות מחמד').getByRole('radio', { name: 'מעדיף/ה שלא' }).click();
-  await scale('מטבח טבעוני').getByRole('radio', { name: 'לא מתאים לי' }).click();
+  await scale('טבעונות').getByRole('radio', { name: 'לא מתאים לי' }).click();
   await next.click();
   for (const g of await page.getByRole('radiogroup').all()) await g.getByRole('radio').nth(2).click();
   const saved = page.waitForResponse((r) => r.url().endsWith('/api/profile') && r.request().method() === 'PUT');
@@ -46,7 +46,7 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await expect(page.getByText('פלורנטין, תל אביב, זכרון יעקב')).toBeVisible();
   await expect(page.getByText('מעדיף/ה בלי חיות מחמד')).toBeVisible();
   // The step 3 scales come back from the database.
-  await expect(page.locator('dl div').filter({ hasText: 'מטבח טבעוני' })).toContainText('לא מתאים לי');
+  await expect(page.locator('dl div').filter({ hasText: 'טבעונות' })).toContainText('לא מתאים לי');
   await expect(page.getByRole('listitem').filter({ hasText: 'טבעוני/ת' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'אירוח חברים: מדי פעם' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'אירוח בני זוג: תלוי' })).toBeVisible();
