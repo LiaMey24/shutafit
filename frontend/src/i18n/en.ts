@@ -241,7 +241,7 @@ export const en: Messages = {
     vegan: 'Vegan',
   },
   preferences: {
-    kosherKitchen: 'Keeping kosher',
+    kosherKitchen: 'Kosher observance',
     vegetarianKitchen: 'Vegetarianism',
     veganKitchen: 'Veganism',
     level1: 'Not for me',
@@ -689,7 +689,7 @@ export const en: Messages = {
     upTo: 'Up to',
     noSmokers: 'No smokers',
     noPets: 'No pets',
-    kosherKitchen: 'Kosher kitchen',
+    kosherKitchen: 'Kosher observance',
     shabbat: 'Shabbat observance',
     noOtherDealBreakers: 'No other deal-breakers',
     habitsPersonality: 'Living habits',
