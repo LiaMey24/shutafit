@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { areaLabel } from '../data/areas';
 import { Avatar, PageTitle, ScoreRing } from '../components/ui';
 import { ArrowIcon, ChatIcon, MatchesIcon, NoResultsIcon } from '../components/icons';
-import { GroupMatchList, useGroupMatches } from '../components/GroupCards';
+import { GroupMatchList, useGroupMatches, type GroupMatch } from '../components/GroupCards';
 import ConfirmUnmatch from '../components/ConfirmUnmatch';
 import OptionsMenu from '../components/OptionsMenu';
 import GenderBadge from '../components/GenderBadge';
@@ -15,7 +15,7 @@ import SearchBar from '../components/SearchBar';
 import SortMenu, { type SortOption } from '../components/SortMenu';
 import { EMPTY_FILTERS, isEmptyFilters, matchesSearch, type SearchFilters } from '../matching/searchFilters';
 import { getProfile, useApp } from '../store/useApp';
-import { refreshGroups } from '../store/useGroups';
+import { createGroup, refreshGroups } from '../store/useGroups';
 import { formatShekel } from '../data/format';
 
 const chip = (active: boolean) =>
@@ -41,6 +41,21 @@ export default function Matches() {
   const [filters, setFilters] = useState<SearchFilters>(EMPTY_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
   const groupItems = useGroupMatches();
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState('');
+
+  // A group match without a group yet: opens one, inviting everyone in it, and shows its screen.
+  async function openNewGroup({ members }: GroupMatch) {
+    if (starting) return;
+    setStarting(true);
+    setStartError('');
+    try {
+      navigate(`/groups/${await createGroup(members.map((p) => p.id))}`);
+    } catch {
+      setStartError(t('groups.error'));
+      setStarting(false);
+    }
+  }
   // Coming from an empty chats window: only that kind of match, under its heading, without search, tabs or sorting
   // (group matches only if there are any). The Matches tab itself shows everything.
   const { showGroups, personalOnly } = (useLocation().state ?? {}) as { showGroups?: boolean; personalOnly?: boolean };
@@ -136,17 +151,21 @@ export default function Matches() {
           {!personalOnly && groupItems.length > 0 && (onlyGroups || (filter === 'all' && !searching)) && (
             <section className="mb-5">
               <h2 className="mb-2 font-bold">{t('matches.groupTitle')}</h2>
+              <p role="alert" className="text-sm font-semibold text-coral-700 empty:hidden">{startError}</p>
               <GroupMatchList
                 items={groupItems}
-                action={({ group }) => (
-                  <Link
-                    to={group ? `/groups/${group.id}` : '/chats'}
-                    state={group ? undefined : { tab: 'group' }}
-                    className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-100 px-3 text-sm font-bold text-brand-700"
-                  >
-                    <ChatIcon width={18} height={18} /> {t(group ? 'matches.openGroup' : 'matches.toGroupChats')}
-                  </Link>
-                )}
+                action={(item) => {
+                  const style = 'flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-100 px-3 text-sm font-bold text-brand-700 disabled:opacity-40';
+                  return item.group ? (
+                    <Link to={`/groups/${item.group.id}`} className={style}>
+                      <ChatIcon width={18} height={18} /> {t('matches.openGroup')}
+                    </Link>
+                  ) : (
+                    <button type="button" disabled={starting} onClick={() => void openNewGroup(item)} className={style}>
+                      <ChatIcon width={18} height={18} /> {t('matches.openGroup')}
+                    </button>
+                  );
+                }}
               />
               {!onlyGroups && <h2 className="mt-5 font-bold">{t('matches.personalTitle')}</h2>}
             </section>

@@ -413,7 +413,6 @@ export const he = {
     allMatches: 'לכל ההתאמות',
     groupTitle: 'התאמות קבוצתיות',
     personalTitle: 'התאמות אישיות',
-    toGroupChats: 'להתחלת שיחה קבוצתית',
     openGroup: 'לקבוצה',
     clearSearch: 'ניקוי החיפוש',
     showAll: 'הצגת כל ההתאמות',
@@ -452,9 +451,6 @@ export const he = {
     upTo: 'עד {amount}',
   },
   chats: {
-    startGroupTitle: 'אפשר להתחיל שיחה קבוצתית',
-    startGroup: 'התחלת שיחה קבוצתית',
-    startGroupWith: 'התחלת שיחה קבוצתית עם {names}',
     title: 'צ׳אטים',
     emptyTitle: 'עוד אין שיחות',
     emptyBody: 'כל שותפות טובה מתחילה בשיחה. מצאתם התאמה? תגידו היי!',

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { ArrowIcon, ChatIcon } from '../components/icons';
+import { ArrowIcon, MessageIcon } from '../components/icons';
 import { Avatar, ScoreRing, Section } from '../components/ui';
 import { useT } from '../i18n';
 import { GROUP_MIN_SCORE, groupCompatibility, MAX_GROUP_SIZE, START_GROUP_SIZE } from '../matching/group';
@@ -169,12 +169,7 @@ export default function GroupDetail() {
         </ul>
       </Section>
 
-      {/* The button names itself; only the explanation of a locked chat needs the heading. */}
-      {chatOpen ? (
-        <Link to={`/groups/${id}/chat`} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-3 text-sm font-bold text-white">
-          <ChatIcon width={18} height={18} /> {t('groups.openChat')}
-        </Link>
-      ) : (
+      {!chatOpen && (
         <Section title={t('groups.chat')}>
           <p className="text-sm text-slate-700">{t(accepted.length < 2 ? 'groups.chatNeedsMembers' : 'groups.chatLocked', { min: GROUP_MIN_SCORE })}</p>
         </Section>
@@ -186,6 +181,14 @@ export default function GroupDetail() {
       <p className="text-center text-xs text-slate-500">
         <Link to="/matches" className="underline">{t('groups.toMatches')}</Link>
       </p>
+      {/* The same button as on a match's profile, staying at the bottom, above the navigation bar. */}
+      {chatOpen && (
+        <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex bg-gradient-to-t from-slate-50 via-slate-50 to-transparent px-4 pt-6 pb-4 dark:from-[#12141f] dark:via-[#12141f]">
+          <Link to={`/groups/${id}/chat`} className="flex-1 rounded-2xl bg-brand-500 py-3 text-center font-bold text-white">
+            <span className="inline-flex items-center justify-center gap-2"><MessageIcon size={20} />{t('groups.openChat')}</span>
+          </Link>
+        </div>
+      )}
       {leaving && (
         <ConfirmDialog
           danger
