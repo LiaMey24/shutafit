@@ -41,10 +41,11 @@ export default function Matches() {
   const [filters, setFilters] = useState<SearchFilters>(EMPTY_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
   const groupItems = useGroupMatches();
-  // Coming from an empty chats window: only that kind of match (group matches only if there are any).
-  // The Matches tab itself shows everything.
+  // Coming from an empty chats window: only that kind of match, under its heading, without search, tabs or sorting
+  // (group matches only if there are any). The Matches tab itself shows everything.
   const { showGroups, personalOnly } = (useLocation().state ?? {}) as { showGroups?: boolean; personalOnly?: boolean };
   const onlyGroups = !!showGroups && groupItems.length > 0;
+  const focused = onlyGroups || !!personalOnly;
 
   // A new match can complete a group match: ask again when the list changes.
   useEffect(() => {
@@ -99,7 +100,7 @@ export default function Matches() {
         </div>
       ) : (
         <>
-          {!onlyGroups && (
+          {!focused && (
             <>
               <div className="mb-2">
                 <SearchBar scope="matches" filters={filters} onChange={setFilters} onOpenFilters={() => setSheetOpen(true)} />
@@ -117,7 +118,7 @@ export default function Matches() {
             </>
           )}
 
-          {!onlyGroups && visible.length === 0 && (
+          {!focused && visible.length === 0 && (
             <div role="status" className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
               {empty.icon}
               <p className="mt-3 font-bold">{empty.title}</p>
@@ -145,8 +146,9 @@ export default function Matches() {
             </section>
           )}
 
+          {personalOnly && <h2 className="mb-2 font-bold">{t('matches.personalTitle')}</h2>}
           <ul className="space-y-3">
-            {!onlyGroups && visible.map(({ match, score, messages: thread }) => {
+            {!onlyGroups && (personalOnly ? sortMatches(rows, 'newest', locale) : visible).map(({ match, score, messages: thread }) => {
               const p = getProfile(match.profileId)!;
               const last = thread[thread.length - 1];
               const area = areaLabel(p.filters.areas[0] ?? '', lang);
