@@ -15,7 +15,6 @@ export const en: Messages = {
     cleanliness: 'Cleanliness and tidiness',
     noise: 'Noise level',
     socialBattery: 'Social battery',
-    weekendHome: 'Weekend',
     guests: 'Friends visiting',
     partner: 'Partners staying over',
     presence: 'Presence at home',

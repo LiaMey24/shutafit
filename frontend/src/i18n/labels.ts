@@ -66,7 +66,6 @@ const EN_OPTIONS: Record<string, string> = {
 
 const EN_HABITS: Record<string, { topic: string; levels: string[] }> = {
   cleanliness: { topic: 'Cleanliness and order', levels: ['Not a big deal', 'Easy-going', 'It depends', 'It matters', 'No way'] },
-  weekendHome: { topic: 'Weekend', levels: ['Mostly out', 'More out', 'Half and half', 'More at home', 'Mostly at home'] },
   presence: { topic: 'Time at home', levels: ['Mostly out', 'Mostly evenings', 'Half the day', 'Most of the day', 'Mostly at home'] },
   guests: { topic: 'Friends visiting', levels: ['Prefer not to', 'Rarely', 'Sometimes', 'Often', 'Very often'] },
   partner: { topic: 'Partners staying over', levels: ['Bothers me a lot', 'Bothers me somewhat', 'It depends', 'Barely bothers me', 'Does not bother me'] },
@@ -128,10 +127,6 @@ const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: s
   cleanliness: {
     question: 'You get home and see dishes left in the sink. How do you feel about it?',
     options: ['Not a big deal, they can wait', 'Slightly annoying, but I let it go', 'Depends how many and for how long', 'It bothers me, wash them the same day', 'No way, dishes get washed right away'],
-  },
-  weekendHome: {
-    question: 'Where are you most likely to be at the weekend?',
-    options: ['Mostly out: going places, trips and friends', 'Out more than at home', 'Half at home, half out', 'At home more than out', 'Mostly at home'],
   },
   presence: {
     question: "On a regular weekday, where are you most likely to be?",
