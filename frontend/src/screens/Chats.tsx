@@ -91,39 +91,43 @@ export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: stri
               <p className="mt-1 text-sm text-slate-600">{t('chats.noGroupSearchBody')}</p>
               <button type="button" onClick={() => setGroupQuery('')} className="mt-3 min-h-[44px] font-bold text-brand-600">{t('matches.clearSearch')}</button>
             </div>
-          ) : groupRows.length === 0 ? (
-            <div className="mx-4 rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
-              <GroupIcon size={44} className="mx-auto text-brand-500" />
-              <h2 className="mt-3 font-bold">{t('chats.groupEmptyTitle')}</h2>
-              <p className="mt-1 text-sm text-slate-600">{t('chats.groupEmptyBody')}</p>
-              <Link to="/groups" className="mt-4 inline-block min-h-[44px] font-bold text-brand-600">
-                {t('chats.toGroups')} <ArrowIcon width={16} height={16} className="inline-block align-[-3px] rtl:rotate-180" />
-              </Link>
-            </div>
           ) : (
             <>
-              <ul aria-label={t('chats.groupListLabel')} className="divide-y divide-slate-200 border-y border-slate-200 bg-white">
-                {groupRows.map(({ group, activity }) => {
-                  const joined = group.members.filter((m) => m.status === 'accepted').length;
-                  const sender = group.last ? (group.last.senderId === myId ? t('chats.youPrefix') : `${getProfile(group.last.senderId)?.name ?? ''}: `) : '';
-                  return (
-                    <li key={group.id}>
-                      <Link to={`/groups/${group.id}`} aria-label={t('chats.openGroup', { name: group.name })} className="flex min-h-[72px] items-center gap-3 py-3 ps-4 pe-4">
-                        <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-600"><GroupIcon size={26} /></span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span className="truncate font-bold"><bdi>{group.name}</bdi></span>
-                            <time dateTime={new Date(activity).toISOString()} className="shrink-0 text-xs text-slate-600">{when(activity)}</time>
+              {/* The same window as the private tab, until a group conversation has a message. Joined groups stay listed below it. */}
+              {!allGroups.some(({ group }) => group.last) && (
+                <div className="mx-4 mb-3 rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
+                  <MessageIcon size={44} className="mx-auto text-brand-500" />
+                  <h2 className="mt-3 font-bold">{t('chats.emptyTitle')}</h2>
+                  <p className="mt-1 text-sm text-slate-600">{t('chats.emptyBody')}</p>
+                  <Link to="/matches" className="mt-4 inline-block min-h-[44px] font-bold text-brand-600">
+                    {t('chats.toMatches')} <ArrowIcon width={16} height={16} className="inline-block align-[-3px] rtl:rotate-180" />
+                  </Link>
+                </div>
+              )}
+              {groupRows.length > 0 && (
+                <ul aria-label={t('chats.groupListLabel')} className="divide-y divide-slate-200 border-y border-slate-200 bg-white">
+                  {groupRows.map(({ group, activity }) => {
+                    const joined = group.members.filter((m) => m.status === 'accepted').length;
+                    const sender = group.last ? (group.last.senderId === myId ? t('chats.youPrefix') : `${getProfile(group.last.senderId)?.name ?? ''}: `) : '';
+                    return (
+                      <li key={group.id}>
+                        <Link to={`/groups/${group.id}`} aria-label={t('chats.openGroup', { name: group.name })} className="flex min-h-[72px] items-center gap-3 py-3 ps-4 pe-4">
+                          <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-600"><GroupIcon size={26} /></span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="truncate font-bold"><bdi>{group.name}</bdi></span>
+                              <time dateTime={new Date(activity).toISOString()} className="shrink-0 text-xs text-slate-600">{when(activity)}</time>
+                            </div>
+                            <div className="truncate text-sm text-slate-700">
+                              {group.last ? <>{sender}<bdi>{group.last.text}</bdi></> : t('chats.groupNoMessages', { n: joined })}
+                            </div>
                           </div>
-                          <div className="truncate text-sm text-slate-700">
-                            {group.last ? <>{sender}<bdi>{group.last.text}</bdi></> : t('chats.groupNoMessages', { n: joined })}
-                          </div>
-                        </div>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
               <Link to="/groups" className="mx-4 mt-3 inline-flex min-h-[44px] items-center gap-1 font-bold text-brand-600">
                 {t('chats.manageGroups')} <ArrowIcon width={16} height={16} className="rtl:rotate-180" />
               </Link>
