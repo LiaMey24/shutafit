@@ -414,6 +414,7 @@ export const en: Messages = {
     both: '{topic}: you both “{level}”',
   },
   matches: {
+    allMatches: 'All matches',
     groupTitle: 'Group matches',
     personalTitle: 'Personal matches',
     toGroupChats: 'Start a group chat',

@@ -89,6 +89,12 @@ export default function Matches() {
       <PageTitle>{t('matches.title')}</PageTitle>
       <div className="px-4">
       <p className="mb-4 text-sm text-slate-600">{t('matches.subtitle')}</p>
+      {focused && (
+        // The same page without the state that narrows it.
+        <Link to="/matches" className="mb-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-100 px-4 text-sm font-bold text-brand-700">
+          <ArrowIcon width={16} height={16} className="ltr:rotate-180" /> {t('matches.allMatches')}
+        </Link>
+      )}
 
       {matches.length === 0 ? (
         <div className="rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">

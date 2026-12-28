@@ -416,6 +416,7 @@ export const he = {
     both: '{topic}: שניכם „{level}”',
   },
   matches: {
+    allMatches: 'לכל ההתאמות',
     groupTitle: 'התאמות קבוצתיות',
     personalTitle: 'התאמות אישיות',
     toGroupChats: 'להתחלת שיחה קבוצתית',
