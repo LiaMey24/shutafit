@@ -99,9 +99,47 @@ test('only members learn about a group\'s pairs, and the helpers cannot be calle
   try {
     expect(await as('u-g3', `select * from group_pairs('${id}')`)).toEqual([]);
     expect(await as('u-g3', `select group_chat_open('${id}') as open`)).toEqual([{ open: false }]);
+    // Group matches are about the caller's own matches only.
+    expect(await as('u-g3', 'select * from my_group_match_pairs()')).toEqual([]);
+    expect(await as('u-g1', `select group_accepts_fourth('${id}', 'u-g3')`)).toBe('42501');
+    expect(await as('u-g3', `select * from group_fourth_candidates('${id}')`)).toEqual([]);
     expect(await as('u-g1', 'select pair_match_percent(p, p) from profiles p limit 1')).toBe('42501');
     expect(await as('u-g1', 'select prefer_not_count(p, p) from profiles p limit 1')).toBe('42501');
   } finally {
     await db.end();
   }
+});
+
+test('a group starts with three, and only someone who qualifies with all of them joins as the fourth', async ({ request }) => {
+  const profile = { age: 25, max_budget: 3000, areas: ['tlv'], cleanliness: 3, presence: 3, guests: 3, noise: 3, social_battery: 3, weekend: ['couch'] };
+  const calls: Record<string, (method: string, path: string, data?: unknown) => ReturnType<typeof request.fetch>> = {};
+  for (const name of ['t1', 't2', 't3', 't4', 't5', 't6']) {
+    const res = await request.post('http://127.0.0.1:3199/token', { data: { id: `u-${name}`, email: `${name}@example.test` } });
+    const headers = { Authorization: `Bearer ${(await res.json()).token}` };
+    calls[name] = (method, path, data) => request.fetch(`http://127.0.0.1:3198/api${path}`, { method, headers, data });
+    await calls[name]('PUT', '/me', { name });
+    await calls[name]('PUT', '/profile', { ...profile, name });
+  }
+  const match = async (a: string, b: string) => {
+    await calls[a]('PUT', `/swipes/u-${b}`, { direction: 'like' });
+    await calls[b]('PUT', `/swipes/u-${a}`, { direction: 'like', checkMutual: true });
+  };
+  // t4 matched all three; t5 only two of them; t6 all of them, for the fifth place.
+  for (const [a, b] of [['t1', 't2'], ['t1', 't3'], ['t2', 't3'], ['t1', 't4'], ['t2', 't4'], ['t3', 't4'], ['t1', 't5'], ['t2', 't5'], ['t1', 't6'], ['t2', 't6'], ['t3', 't6'], ['t4', 't6']]) {
+    await match(a, b);
+  }
+  const t1 = calls.t1;
+  expect((await t1('POST', '/groups', { name: 'four at once', memberIds: ['u-t2', 'u-t3', 'u-t4'] })).status()).toBe(400);
+  const { id } = await (await t1('POST', '/groups', { name: 'three', memberIds: ['u-t2', 'u-t3'] })).json();
+  const invite = (who: string) => t1('POST', `/groups/${id}/members`, { profileId: `u-${who}` });
+  const fourth = async () => (await (await t1('GET', '/groups')).json()).fourth.map((c: { profile_id: string }) => c.profile_id).sort();
+
+  await calls.t2('PUT', `/groups/${id}/accept`);
+  expect(await fourth()).toEqual([]); // t3 has not joined yet
+  expect((await invite('t4')).status()).toBe(400);
+  await calls.t3('PUT', `/groups/${id}/accept`);
+  expect(await fourth()).toEqual(['u-t4', 'u-t6']);
+  expect((await invite('t5')).status()).toBe(400);
+  expect((await invite('t4')).status()).toBe(200);
+  expect((await invite('t6')).status()).toBe(400); // four is the most
 });

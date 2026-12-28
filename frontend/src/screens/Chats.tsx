@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { GroupMatchList, useGroupMatches, type GroupMatch } from '../components/GroupCards';
 import { Avatar, PageTitle } from '../components/ui';
 import { cloudUser } from '../store/cloud';
-import { useGroups, type Group } from '../store/useGroups';
+import { createGroup, type Group } from '../store/useGroups';
 import { buildGroupChatList, pendingInvites, searchGroupChats } from '../matching/groupChats';
 import { useT } from '../i18n';
 import { buildChatList, dayBucket, searchChats } from '../matching/chatList';
 import { getProfile, useApp } from '../store/useApp';
+import { useNamedGroups } from '../store/useNamedGroups';
 import { ArrowIcon, MessageIcon, NoResultsIcon, GroupIcon } from '../components/icons';
 
 type Tab = 'private' | 'group';
@@ -15,11 +17,52 @@ type Tab = 'private' | 'group';
 const chip = (active: boolean) =>
   `min-h-[36px] rounded-full border px-3.5 py-1 text-xs font-semibold transition ${active ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-300 bg-slate-100 text-slate-700'}`;
 
+/** Group matches that have no group yet, each with a button that opens one and invites everyone in it. */
+function StartGroupChats() {
+  const { t } = useT();
+  const navigate = useNavigate();
+  const items = useGroupMatches().filter((i) => !i.group);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function start({ members }: GroupMatch) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      navigate(`/groups/${await createGroup(members.map((p) => p.id))}`);
+    } catch {
+      setError(t('groups.error'));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <p role="alert" className="px-4 text-sm font-semibold text-coral-700 empty:hidden">{error}</p>
+      {items.length > 0 && (
+        <section className="mb-4 px-4">
+          <h2 className="mb-2 font-bold">{t('chats.startGroupTitle')}</h2>
+          <GroupMatchList
+            items={items}
+            action={(item, names) => (
+              <button type="button" disabled={busy} onClick={() => void start(item)} aria-label={t('chats.startGroupWith', { names })} className="min-h-[44px] w-full rounded-xl bg-brand-600 px-3 text-sm font-bold text-white disabled:opacity-40">
+                {t('chats.startGroup')}
+              </button>
+            )}
+          />
+        </section>
+      )}
+    </>
+  );
+}
+
 /** The Group chats tab: groups I have joined (membership and consent come from the database), latest activity first. */
 export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: string | null; when: (ts: number) => string }) {
   const { t, tp } = useT();
   const [groupQuery, setGroupQuery] = useState('');
-  const allGroups = useMemo(() => buildGroupChatList(groups, myId), [groups, myId]);
+  // Only conversations that have started, like the private tab.
+  const allGroups = useMemo(() => buildGroupChatList(groups, myId).filter((r) => r.group.last), [groups, myId]);
   const groupRows = useMemo(() => searchGroupChats(allGroups, groupQuery), [allGroups, groupQuery]);
   const invites = pendingInvites(groups, myId);
   return (
@@ -49,39 +92,42 @@ export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: stri
               <p className="mt-1 text-sm text-slate-600">{t('chats.noGroupSearchBody')}</p>
               <button type="button" onClick={() => setGroupQuery('')} className="mt-3 min-h-[44px] font-bold text-brand-600">{t('matches.clearSearch')}</button>
             </div>
-          ) : groupRows.length === 0 ? (
-            <div className="mx-4 rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
-              <GroupIcon size={44} className="mx-auto text-brand-500" />
-              <h2 className="mt-3 font-bold">{t('chats.groupEmptyTitle')}</h2>
-              <p className="mt-1 text-sm text-slate-600">{t('chats.groupEmptyBody')}</p>
-              <Link to="/groups" className="mt-4 inline-block min-h-[44px] font-bold text-brand-600">
-                {t('chats.toGroups')} <ArrowIcon width={16} height={16} className="inline-block align-[-3px] rtl:rotate-180" />
-              </Link>
-            </div>
           ) : (
             <>
-              <ul aria-label={t('chats.groupListLabel')} className="divide-y divide-slate-200 border-y border-slate-200 bg-white">
-                {groupRows.map(({ group, activity }) => {
-                  const joined = group.members.filter((m) => m.status === 'accepted').length;
-                  const sender = group.last ? (group.last.senderId === myId ? t('chats.youPrefix') : `${getProfile(group.last.senderId)?.name ?? ''}: `) : '';
-                  return (
-                    <li key={group.id}>
-                      <Link to={`/groups/${group.id}`} aria-label={t('chats.openGroup', { name: group.name })} className="flex min-h-[72px] items-center gap-3 py-3 ps-4 pe-4">
-                        <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-600"><GroupIcon size={26} /></span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span className="truncate font-bold"><bdi>{group.name}</bdi></span>
-                            <time dateTime={new Date(activity).toISOString()} className="shrink-0 text-xs text-slate-600">{when(activity)}</time>
+              {/* The same window as the private tab, until a group conversation has a message. */}
+              {allGroups.length === 0 && (
+                <div className="mx-4 mb-3 rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
+                  <MessageIcon size={44} className="mx-auto text-brand-500" />
+                  <h2 className="mt-3 font-bold">{t('chats.emptyTitle')}</h2>
+                  <p className="mt-1 text-sm text-slate-600">{t('chats.emptyBody')}</p>
+                  <Link to="/matches" state={{ showGroups: true }} className="mt-4 inline-block min-h-[44px] font-bold text-brand-600">
+                    {t('chats.toMatches')} <ArrowIcon width={16} height={16} className="inline-block align-[-3px] rtl:rotate-180" />
+                  </Link>
+                </div>
+              )}
+              {groupRows.length > 0 && (
+                <ul aria-label={t('chats.groupListLabel')} className="divide-y divide-slate-200 border-y border-slate-200 bg-white">
+                  {groupRows.map(({ group, activity }) => {
+                    const sender = group.last ? (group.last.senderId === myId ? t('chats.youPrefix') : `${getProfile(group.last.senderId)?.name ?? ''}: `) : '';
+                    return (
+                      <li key={group.id}>
+                        <Link to={`/groups/${group.id}`} aria-label={t('chats.openGroup', { name: group.name })} className="flex min-h-[72px] items-center gap-3 py-3 ps-4 pe-4">
+                          <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-600"><GroupIcon size={26} /></span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="truncate font-bold"><bdi>{group.name}</bdi></span>
+                              <time dateTime={new Date(activity).toISOString()} className="shrink-0 text-xs text-slate-600">{when(activity)}</time>
+                            </div>
+                            <div className="truncate text-sm text-slate-700">
+                              {sender}<bdi>{group.last?.text}</bdi>
+                            </div>
                           </div>
-                          <div className="truncate text-sm text-slate-700">
-                            {group.last ? <>{sender}<bdi>{group.last.text}</bdi></> : t('chats.groupNoMessages', { n: joined })}
-                          </div>
-                        </div>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
               <Link to="/groups" className="mx-4 mt-3 inline-flex min-h-[44px] items-center gap-1 font-bold text-brand-600">
                 {t('chats.manageGroups')} <ArrowIcon width={16} height={16} className="rtl:rotate-180" />
               </Link>
@@ -105,10 +151,12 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
   const matches = useApp((s) => s.matches);
   const messages = useApp((s) => s.messages);
   const all = useMemo(() => buildChatList(matches, messages), [matches, messages]);
-  const [tab, setTab] = useState<Tab>(initialTab);
+  // The group match cards on Matches land straight on the group tab.
+  const asked = (useLocation().state as { tab?: Tab } | null)?.tab;
+  const [tab, setTab] = useState<Tab>(asked ?? initialTab);
   const [query, setQuery] = useState('');
   const rows = useMemo(() => searchChats(all, query, (id) => getProfile(id)?.name), [all, query]);
-  const groups = useGroups((s) => s.groups);
+  const groups = useNamedGroups();
   const myId = cloudUser();
   const invites = pendingInvites(groups, myId);
   const now = Date.now();
@@ -162,7 +210,7 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
           <MessageIcon size={44} className="mx-auto text-brand-500" />
           <h2 className="mt-3 font-bold">{t('chats.emptyTitle')}</h2>
           <p className="mt-1 text-sm text-slate-600">{t('chats.emptyBody')}</p>
-          <Link to="/matches" className="mt-4 inline-block min-h-[44px] font-bold text-brand-600">
+          <Link to="/matches" state={{ personalOnly: true }} className="mt-4 inline-block min-h-[44px] font-bold text-brand-600">
             {t('chats.toMatches')} <ArrowIcon width={16} height={16} className="inline-block align-[-3px] rtl:rotate-180" />
           </Link>
         </div>
@@ -190,7 +238,10 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
       )}
       </>
       ) : (
-        <GroupChats groups={groups} myId={myId} when={when} />
+        <>
+          <StartGroupChats />
+          <GroupChats groups={groups} myId={myId} when={when} />
+        </>
       )}
     </div>
   );

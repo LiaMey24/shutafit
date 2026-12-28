@@ -51,15 +51,15 @@ test('group access rules hold against direct API calls', async ({ request }) => 
   const members = (await (await a('GET', '/groups')).json()).members;
   expect(members.map((m: { profile_id: string; status: string }) => `${m.profile_id}:${m.status}`).sort()).toEqual(['u-a1:accepted', 'u-b1:invited']);
 
-  // A demo profile joins at once; the size limit counts invitations too.
+  // A demo profile joins at once, as the third. Invitations count, so a fourth waits until all three are in.
   for (const demo of await demoIds(a)) await a('PUT', `/swipes/${demo}`, { direction: 'like', matched: true });
-  const [d1, d2, d3, d4] = await demoIds(a);
-  for (const demo of [d1, d2, d3]) expect((await a('POST', `/groups/${id}/members`, { profileId: demo })).status()).toBe(200);
-  expect((await a('POST', `/groups/${id}/members`, { profileId: d4 })).status()).toBe(400);
+  const [d1, d2] = await demoIds(a);
+  expect((await a('POST', `/groups/${id}/members`, { profileId: d1 })).status()).toBe(200);
+  expect((await a('POST', `/groups/${id}/members`, { profileId: d2 })).status()).toBe(400);
 
   // Bad input is refused, not a server error.
   expect((await a('POST', '/groups/not-a-uuid/messages', { id: crypto.randomUUID(), body: 'x' })).status()).toBeLessThan(500);
-  expect((await a('POST', '/groups', { name: '   ', memberIds: ['u-b1'] })).status()).toBe(400);
+  expect((await a('POST', '/groups', { memberIds: [] })).status()).toBe(400);
 });
 
 // Signed-in users can also reach the tables through Neon's Data API, without our backend, so the grants must hold by themselves.

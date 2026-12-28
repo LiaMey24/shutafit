@@ -17,7 +17,7 @@ const groups: Group[] = ([
   { id: 'g-new', name: 'Kitchen Crew', createdAt: now - 2 * day, members: members('accepted'), last: { ts: now - 3600_000, text: 'See you at 7', senderId: 'u-test' } },
   { id: 'g-quiet', name: 'Quiet group', createdAt: now - 5 * day, members: members('accepted') },
   { id: 'g-inv', name: 'Only invited', createdAt: now - day, members: members('invited') },
-] satisfies Omit<Group, 'pairs' | 'chatOpen'>[]).map((g) => ({ ...g, pairs: [], chatOpen: true }));
+] satisfies Omit<Group, 'pairs' | 'chatOpen' | 'fourth'>[]).map((g) => ({ ...g, pairs: [], chatOpen: true, fourth: [] }));
 const render = (tab: 'private' | 'group') =>
   tab === 'group'
     ? renderToStaticMarkup(<MemoryRouter><GroupChats groups={useGroups.getState().groups} myId="u-test" when={() => '10:00'} /></MemoryRouter>)
@@ -36,10 +36,10 @@ describe('Chats tabs', () => {
     expect(html.indexOf('aria-pressed')).toBeGreaterThan(html.indexOf('<h1'));
   });
 
-  it('Group chats lists only joined groups, newest activity first, each opening its own conversation', () => {
+  it('Group chats lists only joined groups with a message, newest activity first, each opening its own conversation', () => {
     const html = render('group');
     const hrefs = [...html.matchAll(/href="(\/groups\/[^"]+)"/g)].map((m) => m[1]);
-    expect(hrefs).toEqual(['/groups/g-new', '/groups/g-old', '/groups/g-quiet']); // the invitation is not a chat
+    expect(hrefs).toEqual(['/groups/g-new', '/groups/g-old']); // no message yet, or only invited: not a chat
     expect(html).toContain('See you at 7');
     expect(html).not.toContain('Only invited</bdi>');
   });

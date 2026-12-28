@@ -5,10 +5,11 @@ import { ArrowIcon } from '../components/icons';
 import { Avatar, ScoreRing, Section } from '../components/ui';
 import { useT } from '../i18n';
 import { cloudConfigured } from '../lib/neon';
-import { GROUP_MIN_SCORE, groupCompatibility, MAX_GROUP_SIZE } from '../matching/group';
+import { GROUP_MIN_SCORE, groupCompatibility, MAX_GROUP_SIZE, START_GROUP_SIZE } from '../matching/group';
 import { matchPercent } from '../matching/preferences';
 import { cloudUser } from '../store/cloud';
 import { getProfile, useApp } from '../store/useApp';
+import { useNamedGroups } from '../store/useNamedGroups';
 import { inviteMember, leaveGroup, refreshGroupChat, sendGroupMessage, useGroups, type GroupMessage } from '../store/useGroups';
 import { CHAT_POLL_MS } from '../store/sync';
 import type { Profile } from '../types';
@@ -22,7 +23,7 @@ export default function GroupDetail() {
   const me = useApp((s) => s.me)!;
   const matches = useApp((s) => s.matches);
   const loaded = useGroups((s) => s.loaded);
-  const group = useGroups((s) => s.groups.find((g) => g.id === id));
+  const group = useNamedGroups().find((g) => g.id === id);
   const thread = useGroups((s) => s.messages[id] ?? EMPTY);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
@@ -67,9 +68,12 @@ export default function GroupDetail() {
     })
     .sort((x, y) => x.score - y.score);
   const nameOf = (p: Profile) => (p === me ? t('groups.you') : p.name);
+  // The first three are anyone I matched with; the fourth only someone the server says qualifies.
+  const choosingFourth = group.members.length === START_GROUP_SIZE;
   const invitable = matches
     .map((m) => m.profileId)
     .filter((pid) => !group.members.some((m) => m.profileId === pid))
+    .filter((pid) => !choosingFourth || group.fourth.includes(pid))
     .flatMap((pid) => getProfile(pid) ?? []);
 
   async function run(action: () => Promise<unknown>) {
@@ -120,6 +124,13 @@ export default function GroupDetail() {
             );
           })}
         </ul>
+        {/* Only when it is true: the chat is open exactly when every pair has it. */}
+        {group.chatOpen && <p className="mt-3 text-sm font-semibold text-brand-700">{t('groups.allMatched', { min: GROUP_MIN_SCORE })}</p>}
+        {choosingFourth && !(accepted.length === START_GROUP_SIZE && invitable.length) && (
+          <p className="mt-3 text-sm text-slate-700">
+            {t(accepted.length < START_GROUP_SIZE ? 'groups.fourthLater' : 'groups.fourthNone')}
+          </p>
+        )}
         {invitable.length > 0 && group.members.length < MAX_GROUP_SIZE && (
           <>
           <ul className="mt-3 space-y-1 text-xs">

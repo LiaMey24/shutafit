@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { areaLabel } from '../data/areas';
 import { Avatar, PageTitle, ScoreRing } from '../components/ui';
 import { ArrowIcon, ChatIcon, MatchesIcon, NoResultsIcon } from '../components/icons';
+import { GroupMatchList, useGroupMatches } from '../components/GroupCards';
 import ConfirmUnmatch from '../components/ConfirmUnmatch';
 import OptionsMenu from '../components/OptionsMenu';
 import GenderBadge from '../components/GenderBadge';
@@ -14,6 +15,7 @@ import SearchBar from '../components/SearchBar';
 import SortMenu, { type SortOption } from '../components/SortMenu';
 import { EMPTY_FILTERS, isEmptyFilters, matchesSearch, type SearchFilters } from '../matching/searchFilters';
 import { getProfile, useApp } from '../store/useApp';
+import { refreshGroups } from '../store/useGroups';
 import { formatShekel } from '../data/format';
 
 const chip = (active: boolean) =>
@@ -38,6 +40,17 @@ export default function Matches() {
   // Matches has its own search and filters. It never reads the Discover filters, so those cannot hide an existing match.
   const [filters, setFilters] = useState<SearchFilters>(EMPTY_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const groupItems = useGroupMatches();
+  // Coming from an empty chats window: only that kind of match, under its heading, without search, tabs or sorting
+  // (group matches only if there are any). The Matches tab itself shows everything.
+  const { showGroups, personalOnly } = (useLocation().state ?? {}) as { showGroups?: boolean; personalOnly?: boolean };
+  const onlyGroups = !!showGroups && groupItems.length > 0;
+  const focused = onlyGroups || !!personalOnly;
+
+  // A new match can complete a group match: ask again when the list changes.
+  useEffect(() => {
+    void refreshGroups();
+  }, [matches]);
 
   const SORTS: SortOption<MatchSort>[] = [
     { id: 'newest', label: t('matches.sortNewest') },
@@ -76,6 +89,12 @@ export default function Matches() {
       <PageTitle>{t('matches.title')}</PageTitle>
       <div className="px-4">
       <p className="mb-4 text-sm text-slate-600">{t('matches.subtitle')}</p>
+      {focused && (
+        // The same page without the state that narrows it.
+        <Link to="/matches" className="mb-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-100 px-4 text-sm font-bold text-brand-700">
+          <ArrowIcon width={16} height={16} className="ltr:rotate-180" /> {t('matches.allMatches')}
+        </Link>
+      )}
 
       {matches.length === 0 ? (
         <div className="rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
@@ -87,21 +106,25 @@ export default function Matches() {
         </div>
       ) : (
         <>
-          <div className="mb-2">
-            <SearchBar scope="matches" filters={filters} onChange={setFilters} onOpenFilters={() => setSheetOpen(true)} />
-          </div>
-          <div role="group" aria-label={t('matches.title')} className="mb-2 flex flex-wrap gap-2">
-            {FILTERS.map((f) => (
-              <button key={f.id} type="button" onClick={() => setFilter(f.id)} className={chip(filter === f.id)} aria-pressed={filter === f.id}>
-                {f.label}
-              </button>
-            ))}
-          </div>
-          <div className="mb-3">
-            <SortMenu label={t('matches.sortLabel')} options={SORTS} value={sort} onChange={setSort} />
-          </div>
+          {!focused && (
+            <>
+              <div className="mb-2">
+                <SearchBar scope="matches" filters={filters} onChange={setFilters} onOpenFilters={() => setSheetOpen(true)} />
+              </div>
+              <div role="group" aria-label={t('matches.title')} className="mb-2 flex flex-wrap gap-2">
+                {FILTERS.map((f) => (
+                  <button key={f.id} type="button" onClick={() => setFilter(f.id)} className={chip(filter === f.id)} aria-pressed={filter === f.id}>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <div className="mb-3">
+                <SortMenu label={t('matches.sortLabel')} options={SORTS} value={sort} onChange={setSort} />
+              </div>
+            </>
+          )}
 
-          {visible.length === 0 && (
+          {!focused && visible.length === 0 && (
             <div role="status" className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
               {empty.icon}
               <p className="mt-3 font-bold">{empty.title}</p>
@@ -110,8 +133,28 @@ export default function Matches() {
             </div>
           )}
 
+          {!personalOnly && groupItems.length > 0 && (onlyGroups || (filter === 'all' && !searching)) && (
+            <section className="mb-5">
+              <h2 className="mb-2 font-bold">{t('matches.groupTitle')}</h2>
+              <GroupMatchList
+                items={groupItems}
+                action={({ group }) => (
+                  <Link
+                    to={group ? `/groups/${group.id}` : '/chats'}
+                    state={group ? undefined : { tab: 'group' }}
+                    className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-100 px-3 text-sm font-bold text-brand-700"
+                  >
+                    <ChatIcon width={18} height={18} /> {t(group ? 'matches.openGroup' : 'matches.toGroupChats')}
+                  </Link>
+                )}
+              />
+              {!onlyGroups && <h2 className="mt-5 font-bold">{t('matches.personalTitle')}</h2>}
+            </section>
+          )}
+
+          {personalOnly && <h2 className="mb-2 font-bold">{t('matches.personalTitle')}</h2>}
           <ul className="space-y-3">
-            {visible.map(({ match, score, messages: thread }) => {
+            {!onlyGroups && (personalOnly ? sortMatches(rows, 'newest', locale) : visible).map(({ match, score, messages: thread }) => {
               const p = getProfile(match.profileId)!;
               const last = thread[thread.length - 1];
               const area = areaLabel(p.filters.areas[0] ?? '', lang);

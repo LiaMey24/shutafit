@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import { useAuth } from '../auth/useAuth';
 import { api } from '../lib/api';
+import type { MatchPair } from '../matching/groupMatches';
 import { cloudUser } from './cloud';
 
 export interface GroupMember {
@@ -26,6 +27,8 @@ export interface Group {
   pairs: GroupPair[];
   /** The server's answer: the chat opens only when every pair qualifies. */
   chatOpen: boolean;
+  /** My matches who may join this group of three as its fourth. */
+  fourth: string[];
   createdAt: number;
   /** Latest message (the Chats list sorts and previews with it); undefined while the group has none. */
   last?: { ts: number; text: string; senderId: string };
@@ -40,13 +43,15 @@ export interface GroupMessage {
 
 interface GroupsState {
   groups: Group[];
+  /** Pairs among my matches that qualify with each other: the raw material of group matches. */
+  matchPairs: MatchPair[];
   /** True once the first load finished, so a screen can tell "not found" from "not loaded". */
   loaded: boolean;
   messages: Record<string, GroupMessage[]>;
 }
 
 /** Server state only (not persisted): groups are shared between people. */
-export const useGroups = create<GroupsState>()(() => ({ groups: [], loaded: false, messages: {} }));
+export const useGroups = create<GroupsState>()(() => ({ groups: [], matchPairs: [], loaded: false, messages: {} }));
 
 type Row = Record<string, string>;
 
@@ -54,14 +59,16 @@ export async function refreshGroups() {
   const uid = cloudUser();
   if (!uid) return;
   try {
-    const data = await api<{ groups: (Row & { chat_open: boolean })[]; members: Row[]; pairs: (GroupPair & { group_id: string })[] }>('GET', '/groups');
+    const data = await api<{ groups: (Row & { chat_open: boolean })[]; members: Row[]; pairs: (GroupPair & { group_id: string })[]; matchPairs: MatchPair[]; fourth: Row[] }>('GET', '/groups');
     if (cloudUser() !== uid) return;
     useGroups.setState({
       loaded: true,
+      matchPairs: data.matchPairs,
       groups: data.groups.map((g) => ({
         id: g.id,
         name: g.name,
         chatOpen: g.chat_open,
+        fourth: data.fourth.filter((c) => c.group_id === g.id).map((c) => c.profile_id),
         pairs: data.pairs.filter((p) => p.group_id === g.id).map(({ a, b, matched, score }) => ({ a, b, matched, score })),
         createdAt: new Date(g.created_at).getTime(),
         last: g.last_at ? { ts: new Date(g.last_at).getTime(), text: g.last_body, senderId: g.last_sender } : undefined,
@@ -91,8 +98,8 @@ export async function refreshGroupChat(groupId: string) {
 }
 
 /** The actions below throw when the server refuses, so screens can show an error. */
-export async function createGroup(name: string, memberIds: string[]): Promise<string> {
-  const { id } = await api<{ id: string }>('POST', '/groups', { name, memberIds });
+export async function createGroup(memberIds: string[]): Promise<string> {
+  const { id } = await api<{ id: string }>('POST', '/groups', { memberIds });
   await refreshGroups();
   return id;
 }
@@ -121,7 +128,7 @@ export async function sendGroupMessage(groupId: string, body: string) {
 export function useGroupsSync(intervalMs: number) {
   const userId = useAuth((s) => (s.status === 'in' ? s.user?.id : undefined));
   useEffect(() => {
-    useGroups.setState({ groups: [], loaded: false, messages: {} });
+    useGroups.setState({ groups: [], matchPairs: [], loaded: false, messages: {} });
     if (!userId) return;
     void refreshGroups();
     const timer = window.setInterval(() => {
