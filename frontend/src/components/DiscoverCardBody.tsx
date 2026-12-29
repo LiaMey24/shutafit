@@ -10,7 +10,7 @@ import { CheckIcon, GapIcon } from './icons';
 type TabId = 'about' | 'conditions' | 'match';
 const ALL_TABS: TabId[] = ['about', 'conditions', 'match'];
 const TAB_LABEL: Record<TabId, MessageKey> = { about: 'card.tabAbout', conditions: 'card.tabConditions', match: 'card.tabMatch' };
-const CAT_LABEL: Record<CategoryKey, MessageKey> = { budget: 'card.catBudget', area: 'card.catArea', conditions: 'card.catConditions', lifestyle: 'card.catLifestyle', moveIn: 'card.catMoveIn' };
+const CAT_LABEL: Record<CategoryKey, MessageKey> = { budget: 'card.catBudget', conditions: 'card.catConditions', lifestyle: 'card.catLifestyle', moveIn: 'card.catMoveIn' };
 
 const FADE = 'linear-gradient(to bottom, #000 calc(100% - 22px), transparent)';
 
