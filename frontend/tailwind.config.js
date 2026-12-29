@@ -4,7 +4,7 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
-      fontFamily: { sans: ['Rubik', 'Heebo', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['Rubik', 'Heebo', 'system-ui', 'sans-serif'], balloon: ['Fredoka', 'Rubik', 'Heebo', 'system-ui', 'sans-serif'] },
       colors: {
         // Brand purple from the approved Stitch design system (primary-container #6b3fa0, primary #522587).
         brand: {

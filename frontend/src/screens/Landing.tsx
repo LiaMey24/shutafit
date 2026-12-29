@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { HeartMark } from '../components/brand/Logo';
-import { ArrowIcon, CheckIcon, SparklesIcon } from '../components/icons';
+import { ArrowIcon, SparklesIcon } from '../components/icons';
 import LivingRoom from '../components/LivingRoom';
 import { useT } from '../i18n';
 import { cloudConfigured } from '../lib/neon';
@@ -43,18 +43,10 @@ export default function Landing() {
 
       <div className="flex min-w-0 flex-1 flex-col justify-center py-4">
         <motion.figure initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="rounded-[1.75rem] border border-[#e7dff5] bg-[#ffffff] p-2 dark:border-[#3a3450] dark:bg-[#1e1f2e]">
-          <div className="relative">
-            <LivingRoom label={t('landing.illustration')} className="w-full rounded-[1.35rem]" />
-            <figcaption className="absolute -bottom-1 end-2 flex items-center gap-1.5 rounded-full bg-[#ffffff] px-3 py-1.5 text-xs font-bold text-[#13594a] shadow-lg">
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#13594a] text-[#ffffff]">
-                <CheckIcon size={11} strokeWidth={3} />
-              </span>
-              {t('landing.matchBadge')}
-            </figcaption>
-          </div>
+          <LivingRoom label={t('landing.illustration')} className="w-full rounded-[1.35rem]" />
         </motion.figure>
 
-        <h1 className="mx-auto mt-6 w-full max-w-[300px] break-words text-balance text-center text-[1.75rem] font-extrabold leading-tight">{t('landing.title')}</h1>
+        <h1 className="mx-auto mt-6 w-full max-w-[300px] break-words text-balance text-center font-balloon text-[1.9rem] font-bold leading-tight">{t('landing.title')}</h1>
         <p className="mx-auto mt-2.5 max-w-[330px] break-words text-center text-sm leading-relaxed text-[#5b4d73] dark:text-[#c9bfdc]">{t('landing.lead')}</p>
       </div>
 

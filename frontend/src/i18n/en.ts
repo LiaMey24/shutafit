@@ -47,7 +47,6 @@ export const en: Messages = {
   landing: {
     badge: 'Smart matching',
     illustration: 'Illustration: two roommates having coffee in the living room',
-    matchBadge: '92% lifestyle match',
     title: 'A home starts with the right people',
     lead: 'Meet potential roommates by lifestyle, habits and shared interests, and find your next apartment together.',
     start: 'Get started',

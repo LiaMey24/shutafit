@@ -200,3 +200,4 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 - **Social scale title**: the `socialBattery` scale is titled אנרגיה חברתית / Social energy (was אווירה חברתית / Social vibe).
 - **Scale direction** (replaces the earlier `REVERSED_SCALES` note): the quiet, reserved end of social battery, partners, friends and noise is at the start edge and the open end at the other. Only `presence` is in `REVERSED_SCALES`, so "mostly out" sits with the open end. Stored values and scoring are unchanged.
 - **Dishes answers wording**: the first two `cleanliness` answers swapped their openings (לא מתרגש/ת … / לא מפריע לי במיוחד …), in Hebrew and English. Values and scoring are unchanged.
+- **Landing page**: the headline uses Fredoka (`font-balloon` in `tailwind.config.js`, loaded in `index.html`); the "92% lifestyle match" badge on the illustration was removed (`landing.matchBadge` deleted).
