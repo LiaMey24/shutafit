@@ -126,7 +126,7 @@ export function habitLevel(lang: Lang, key: string, value: number): string {
 const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: string[] }> = {
   cleanliness: {
     question: 'You get home and see dishes left in the sink. How do you feel about it?',
-    options: ['It does not bother me much, a home is not a museum', 'I do not mind, as long as they do not pile up', 'I prefer a clean sink, but I do not make a fuss', 'It bothers me, I do not like seeing dishes in the sink', 'Not in my home, dishes get washed right away'],
+    options: ['I am not fussed, a home is not a museum', 'It does not bother me much, as long as they do not pile up', 'I prefer a clean sink, but I do not make a fuss', 'It bothers me, I do not like seeing dishes in the sink', 'Not in my home, dishes get washed right away'],
   },
   presence: {
     question: "On a regular weekday, where are you most likely to be?",
