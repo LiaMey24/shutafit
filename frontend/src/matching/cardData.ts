@@ -2,7 +2,7 @@ import { areasOverlap } from '../data/areas';
 import type { Profile } from '../types';
 import { habitsScore, scaleValues } from './score';
 
-import { conditionState, CONDITION_IDS, derivedTraits, type ConditionId, type LifestyleId } from './conditions';
+import { conditionState, CONDITION_IDS, derivedTraits, practices, type ConditionId, type LifestyleId } from './conditions';
 
 export const KITCHEN_IDS = ['vegetarianKitchen', 'veganKitchen'] as const;
 export type ConditionKey = ConditionId | (typeof KITCHEN_IDS)[number];
@@ -48,7 +48,7 @@ function monthGap(a: string, b: string): number {
  * the overall score still comes from matchScore() in score.ts.
  * - budget: lower max budget as a share of the higher one
  * - area: shared areas relative to the shorter list
- * - conditions: how many of smoking / pets / kosher / Shabbat practices are the same
+ * - conditions: how many of smoking / pets / Shabbat / kosher / vegetarian / vegan practices are the same
  * - lifestyle: the habits block of the score
  * - moveIn: 100 for the same month, minus 20 per month apart (only when both gave a month)
  */
@@ -65,13 +65,13 @@ export function categoryScores(me: Profile, other: Profile): CategoryScore[] {
   const shared = short.filter((x) => long.some((y) => areasOverlap(x, y))).length;
   out.push({ key: 'area', percent: short.length > 0 ? Math.round((100 * shared) / short.length) : 0 });
 
-  const practices: [boolean, boolean][] = [
-    [a.smokes, b.smokes],
-    [a.hasPet, b.hasPet],
-    [a.keepsKosher, b.keepsKosher],
-    [a.keepsShabbat, b.keepsShabbat],
+  const eats = (p: Profile, ...diets: LifestyleId[]) => !!p.lifestyle?.some((x) => diets.includes(x as LifestyleId));
+  const same = [
+    ...CONDITION_IDS.map((id) => practices(me, id) === practices(other, id)),
+    eats(me, 'vegetarian', 'vegan') === eats(other, 'vegetarian', 'vegan'),
+    eats(me, 'vegan') === eats(other, 'vegan'),
   ];
-  out.push({ key: 'conditions', percent: Math.round((100 * practices.filter(([x, y]) => x === y).length) / practices.length) });
+  out.push({ key: 'conditions', percent: Math.round((100 * same.filter(Boolean).length) / same.length) });
 
   out.push({ key: 'lifestyle', percent: Math.round(100 * habitsScore(scaleValues(me), scaleValues(other))) });
 
