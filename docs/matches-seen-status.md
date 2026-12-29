@@ -23,7 +23,7 @@ unseen once, until they open Matches.
    either two nullable columns `seen_by_a_at` / `seen_by_b_at`, or a small table `match_seen(match_id, profile_id, seen_at)`.
 2. RLS: a participant may read and update only their own seen marker (policy on `current_uid()`).
 3. API: include the marker in the matches response and a `POST /api/matches/seen` that stamps the caller's
-   unseen matches (idempotent). Note that `matches` currently has no UPDATE/DELETE policy (see the unmatch notes).
+   unseen matches (idempotent). Note that `matches` has no UPDATE/DELETE policy, and `013_unmatch.sql` revokes both rights (a match ends only through `unmatch()`), so a seen column there needs a narrow column grant.
 4. Frontend: replace the local `seenMatches` with the database value in `cloud.ts` / `applySocial`, keeping the
    local list as an offline fallback.
 5. Unread **messages** would need the same kind of per-participant read marker on `messages` (or a `last_read_at` per

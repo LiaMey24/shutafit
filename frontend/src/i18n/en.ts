@@ -421,7 +421,7 @@ export const en: Messages = {
     matchPercent: '{n}% match',
     confirmLabel: 'Confirm unmatch',
     confirmTitle: 'Unmatch with {name}?',
-    confirmBody: 'The chat will be deleted and the profile will not show up in Discover again.',
+    confirmBody: 'The match will be removed for both of you and the chat hidden from both. You may see each other in Discover again.',
     confirmBack: 'Back',
     upTo: 'Up to {amount}',
   },

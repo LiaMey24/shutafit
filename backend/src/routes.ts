@@ -60,8 +60,27 @@ api.put('/me', handle(async (q, user, req) => {
 
 const mySwipes = (q: Query, user: User) => q('select to_profile_id, direction from swipes where from_profile_id = $1', [user.id]);
 const myMatches = (q: Query) => q('select profile_a, profile_b, created_at from matches order by created_at desc');
+/** Read this before the matches and likes: they are then at least as new as the unmatches that came with them. */
+const myUnmatches = (q: Query) => q('select profile_a, profile_b, unmatched_at from unmatches');
+
+const lastUnmatch = async (q: Query, user: User, peer: string) =>
+  (await q('select unmatched_at as at from unmatches where profile_a = least($1::text, $2::text) and profile_b = greatest($1::text, $2::text)', [user.id, peer]))[0]?.at as Date | undefined;
+
+/**
+ * Locks the pair (see 013_unmatch.sql) and tells whether this write is out of date: `since` is the time of the last
+ * unmatch with `peer` that the sender knew of when making it (null: none). A later one means the write belongs to a
+ * match that has ended, so it is ignored. Without `since` (an older frontend) nothing is ignored.
+ */
+async function outdated(q: Query, user: User, peer: string, since: unknown): Promise<boolean> {
+  await q('select pair_lock($1, $2)', [user.id, peer]);
+  if (since === undefined) return false;
+  if (since !== null && (typeof since !== 'string' || Number.isNaN(Date.parse(since)))) throw new BadRequest('invalid time');
+  const at = await lastUnmatch(q, user, peer);
+  return !!at && (since === null || at.getTime() > Date.parse(since));
+}
 
 api.get('/state', handle(async (q, user) => ({
+  unmatches: await myUnmatches(q),
   profile: (await q('select * from profiles where id = $1', [user.id]))[0] ?? null,
   swipes: await mySwipes(q, user),
   matches: await myMatches(q),
@@ -70,6 +89,9 @@ api.get('/state', handle(async (q, user) => ({
 
 /** Other real users, who liked me, and my matches. */
 api.get('/social', handle(async (q, user) => ({
+  unmatches: await myUnmatches(q),
+  // With an unmatch, the app needs to know whether I have swiped them again since.
+  swipes: await mySwipes(q, user),
   others: await q('select * from profiles where not is_demo and id <> $1', [user.id]),
   likedMe: await q("select from_profile_id from swipes where to_profile_id = $1 and direction = 'like'", [user.id]),
   matches: await myMatches(q),
@@ -113,6 +135,7 @@ api.put('/swipes/:profileId', handle(async (q, user, req) => {
   const to = text(req.params.profileId, 200);
   const { direction, matched, checkMutual } = req.body ?? {};
   if (direction !== 'like' && direction !== 'pass') throw new BadRequest('invalid direction');
+  if (await outdated(q, user, to, req.body?.since)) return { late: false, stale: true };
   await q(
     `insert into swipes (from_profile_id, to_profile_id, direction) values ($1, $2, $3)
      on conflict (from_profile_id, to_profile_id) do update set direction = excluded.direction`,
@@ -123,18 +146,40 @@ api.put('/swipes/:profileId', handle(async (q, user, req) => {
     const back = await q("select 1 from swipes where from_profile_id = $1 and to_profile_id = $2 and direction = 'like'", [to, user.id]);
     late = back.length > 0;
   }
-  if (matched || late) await createMatch(q, user.id, to);
+  if (matched || late) {
+    await q('savepoint before_match');
+    try {
+      await createMatch(q, user.id, to);
+    } catch (e) {
+      // The match is no longer allowed (they unmatched meanwhile): the swipe itself is still saved.
+      if ((e as { code?: string }).code !== '42501') throw e;
+      await q('rollback to savepoint before_match');
+      return { late: false, refused: true };
+    }
+  }
   return { late };
 }));
 
 api.put('/matches/:profileId', handle(async (q, user, req) => {
-  await createMatch(q, user.id, text(req.params.profileId, 200));
+  const peer = text(req.params.profileId, 200);
+  if (await outdated(q, user, peer, req.body?.since)) return { stale: true };
+  await createMatch(q, user.id, peer);
+}));
+
+/** Ends a match for both sides. `at`: when this pair last unmatched (null: never). Repeating it is harmless. */
+api.post('/unmatch/:profileId', handle(async (q, user, req) => {
+  const peer = text(req.params.profileId, 200);
+  // Only an unmatch that an earlier version kept on one device sends `since`: it must not end a newer match.
+  if (await outdated(q, user, peer, req.body?.since)) return { at: (await lastUnmatch(q, user, peer)) ?? null };
+  const [row] = await q('select unmatch($1) as at', [peer]);
+  return { at: row.at };
 }));
 
 /** A message in my chat with `peerId`. `fromPeer` is only allowed by RLS for demo profiles (canned replies). Sending the same id again is harmless (a retry). */
 api.post('/messages', handle(async (q, user, req) => {
   const { id, peerId, fromPeer, body, sentAt } = req.body ?? {};
   const peer = text(peerId, 200);
+  if (await outdated(q, user, peer, req.body.since)) return { stale: true };
   await q('insert into messages (id, sender_id, recipient_id, body, sent_at) values ($1, $2, $3, $4, $5) on conflict do nothing', [
     text(id, 36),
     fromPeer ? peer : user.id,

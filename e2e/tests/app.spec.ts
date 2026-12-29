@@ -107,3 +107,59 @@ test('signup, mutual match, chat, and a consent-based group', async ({ browser }
     await expect(noa.getByText('עוד אין קבוצה')).toBeVisible();
   });
 });
+
+test('unmatching removes the chat on both sides, for good, and both can match again', async ({ browser }) => {
+  const [gal, tom] = [await join(browser, 'gal'), await join(browser, 'tom')];
+  await like(gal, 'u-tom');
+  await expect(gal).toHaveURL(/discover/);
+  await like(tom, 'u-gal');
+  await tom.getByRole('dialog', { name: /פיט/ }).getByRole('button', { name: 'שליחת הודעה' }).click();
+  await tom.getByLabel('כתבו הודעה...').fill('ההודעה הישנה');
+  await tom.getByRole('button', { name: 'שליחה' }).click();
+  await gal.goto('/#/chats');
+  await gal.reload();
+  await gal.getByRole('link', { name: 'פתיחת השיחה עם tom' }).click();
+  await expect(gal.getByRole('log').getByText('ההודעה הישנה')).toBeVisible();
+
+  await test.step('one side unmatches; the other, with the chat open, loses it', async () => {
+    await tom.getByRole('button', { name: 'אפשרויות השיחה' }).click();
+    await tom.getByRole('menuitem', { name: 'ביטול התאמה' }).click();
+    await tom.getByRole('dialog').getByRole('button', { name: 'ביטול התאמה' }).click();
+    await expect(tom).toHaveURL(/matches/);
+    await expect(gal).toHaveURL(/chats/); // the next refresh, without a reload
+    await expect(gal.getByText('ההודעה הישנה')).toHaveCount(0);
+    await gal.goto('/#/matches');
+    await expect(gal.getByRole('link', { name: /tom/ })).toHaveCount(0);
+  });
+
+  await test.step('still gone after signing out and in again', async () => {
+    for (const page of [gal, tom]) {
+      await page.goto('/#/me');
+      await page.getByRole('button', { name: 'התנתקות' }).click();
+      await expect(page).toHaveURL(/welcome/);
+      await page.goto('/#/login');
+      await page.getByLabel('אימייל').fill(`${page === gal ? 'gal' : 'tom'}@example.test`);
+      await page.getByLabel('סיסמה').fill('local-e2e-only');
+      await page.getByRole('button', { name: 'כניסה', exact: true }).click();
+      await expect(page).toHaveURL(/discover/);
+      await page.goto('/#/chats');
+      await expect(page.getByText('עוד אין שיחות')).toBeVisible();
+    }
+  });
+
+  await test.step('both like again: a new match with an empty chat', async () => {
+    await like(gal, 'u-tom');
+    await expect(gal).toHaveURL(/discover/);
+    await expect(gal.getByRole('dialog', { name: /פיט/ })).toHaveCount(0); // one like is not enough
+    await like(tom, 'u-gal');
+    await tom.getByRole('dialog', { name: /פיט/ }).getByRole('button', { name: 'שליחת הודעה' }).click();
+    await expect(tom.getByText('ההודעה הישנה')).toHaveCount(0);
+    await tom.getByLabel('כתבו הודעה...').fill('התחלה חדשה');
+    await tom.getByRole('button', { name: 'שליחה' }).click();
+    await gal.goto('/#/chats');
+    await gal.reload();
+    await gal.getByRole('link', { name: 'פתיחת השיחה עם tom' }).click();
+    await expect(gal.getByRole('log').getByText('התחלה חדשה')).toBeVisible();
+    await expect(gal.getByText('ההודעה הישנה')).toHaveCount(0);
+  });
+});

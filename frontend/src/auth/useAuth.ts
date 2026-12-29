@@ -78,8 +78,8 @@ async function pull(id: string) {
       }
       const { pendingMatchId } = app;
       app.hydrate(cloud);
-      // In the middle of use: don't swallow a MATCH! screen that is waiting.
-      if (useAuth.getState().status === 'in') useApp.setState({ pendingMatchId });
+      // In the middle of use: don't swallow a MATCH! screen that is waiting (unless that match is gone).
+      if (useAuth.getState().status === 'in' && cloud.matches.some((m) => m.profileId === pendingMatchId)) useApp.setState({ pendingMatchId });
       return;
     }
   } finally {
@@ -117,6 +117,7 @@ async function enter(set: (p: Partial<AuthState>) => void, u: AuthUser, resumed 
   stale = false;
   openOutbox(u.id);
   setCloudUser(u.id);
+  useApp.getState().sendOldUnmatches();
   set({ user: u, status: 'syncing' });
   const sync = async () => {
     void registerLogin(u.name);
