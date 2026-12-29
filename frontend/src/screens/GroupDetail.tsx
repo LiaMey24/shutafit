@@ -94,9 +94,9 @@ export default function GroupDetail() {
             );
             return (
               <li key={m.profileId} className="flex items-center gap-2 text-sm">
-                {/* My own row goes to My Profile; a person whose profile isn't loaded has nowhere to go. */}
+                {/* My own row shows my card as others see it; a person whose profile isn't loaded has nowhere to go. */}
                 {p ? (
-                  <Link to={m.profileId === uid ? '/me' : `/profile/${m.profileId}`} aria-label={t('groups.openProfile', { name: p.name })} className="flex min-h-[44px] items-center gap-2">{who}</Link>
+                  <Link to={m.profileId === uid ? '/me/card' : `/profile/${m.profileId}`} state={m.profileId === uid ? { fromGroup: true } : undefined} aria-label={t('groups.openProfile', { name: p.name })} className="flex min-h-[44px] items-center gap-2">{who}</Link>
                 ) : who}
                 {m.status === 'invited' && <span className="rounded-full bg-amber-50 px-2 text-xs text-amber-800">{t('groups.pending')}</span>}
               </li>
