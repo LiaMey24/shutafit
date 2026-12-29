@@ -141,7 +141,7 @@ const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: s
     options: ['It bothers me a lot, I prefer none', 'It bothers me somewhat, only rarely', 'It depends how often', 'It barely bothers me', 'It does not bother me, they are welcome'],
   },
   noise: {
-    question: "What kind of atmosphere do you feel most comfortable with at home?",
+    question: "Your roommates are in the living room, talking, listening to music or watching TV. How are you with that?",
     options: ['I am most comfortable in near silence', 'I prefer a calm, quiet home', 'Some TV or music in the background is fine', 'I enjoy music or voices around fairly often', 'I enjoy a loud, lively home'],
   },
   socialBattery: {
