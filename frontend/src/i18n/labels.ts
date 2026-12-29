@@ -69,7 +69,7 @@ const EN_HABITS: Record<string, { topic: string; levels: string[] }> = {
   presence: { topic: 'Time at home', levels: ['Mostly out', 'Mostly evenings', 'Half the day', 'Most of the day', 'Mostly at home'] },
   guests: { topic: 'Friends visiting', levels: ['Almost never', 'Rarely', 'Sometimes', 'Often', 'As much as possible'] },
   partner: { topic: 'Partners staying over', levels: ['Bothers me a lot', 'Bothers me somewhat', 'It depends', 'Barely bothers me', 'Does not bother me'] },
-  noise: { topic: 'Noise at home', levels: ['Very quiet', 'Quiet', 'Moderate', 'Lively', 'Very lively'] },
+  noise: { topic: 'Noise at home', levels: ['It bothers me', 'Quiet', 'Moderate', 'Lively', 'I love it'] },
   socialBattery: { topic: 'Social vibe', levels: ['Probably not', 'Not much', 'It depends', 'Usually yes', 'I am in'] },
 };
 
@@ -141,8 +141,8 @@ const EN_QUESTIONS: Record<string, { question: string; hint?: string; options: s
     options: ['It bothers me a lot, I prefer none', 'It bothers me somewhat, only rarely', 'It depends how often', 'It barely bothers me', 'It does not bother me, they are welcome'],
   },
   noise: {
-    question: "What kind of atmosphere do you feel most comfortable with at home?",
-    options: ['I am most comfortable in near silence', 'I prefer a calm, quiet home', 'Some TV or music in the background is fine', 'I enjoy music or voices around fairly often', 'I enjoy a loud, lively home'],
+    question: "Your roommates are in the living room, talking, listening to music or watching TV. How are you with that?",
+    options: ['I love a quiet, calm home', 'I usually prefer quiet', 'It depends on my mood', 'As long as it is in moderation, I do not mind', 'I love a lively home'],
   },
   socialBattery: {
     question: 'The day is over and your roommates suggest sitting together in the living room. Are you in?',

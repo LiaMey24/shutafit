@@ -134,7 +134,7 @@ describe('insights', () => {
     const me = makeProfile({ habits: { cleanliness: 3, presence: 3, guests: 3, noise: 1 } });
     const other = makeProfile({ habits: { cleanliness: 3, presence: 4, guests: 3, noise: 5 } });
     const { gaps, shared } = buildInsights(me, other);
-    expect(gaps).toEqual([{ topic: 'רעש בבית', mine: 'שקט מאוד', theirs: 'תוסס מאוד', size: 4 }]);
+    expect(gaps).toEqual([{ topic: 'רעש בבית', mine: 'מפריע לי', theirs: 'כיף לי', size: 4 }]);
     expect(shared.some((s) => s.startsWith('סופ״ש'))).toBe(false);
     expect(shared.length).toBeGreaterThan(0); // shared habits (e.g. cleanliness) are still listed
     expect(shared.some((s) => s.startsWith('נוכחות'))).toBe(false); // gap of 1 is neither shared nor friction
