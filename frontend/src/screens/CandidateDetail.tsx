@@ -125,7 +125,7 @@ export default function CandidateDetail() {
         )}
 
         <Section title={t('practice.title')}>
-          <PracticeTags profile={other} />
+          <PracticeTags profile={other} full />
         </Section>
 
         <Section title={t('profile.housing')}>

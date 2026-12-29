@@ -64,6 +64,14 @@ describe('cardTraits', () => {
 });
 
 describe('categoryScores', () => {
+  it('counts vegetarian and vegan in the lifestyle percentage', () => {
+    const percent = (a: string[], b: string[]) =>
+      categoryScores(makeProfile({ lifestyle: a }), makeProfile({ lifestyle: b })).find((c) => c.key === 'conditions')!.percent;
+    expect(percent(['vegetarian'], [])).toBe(83);
+    expect(percent(['vegetarian'], ['vegan'])).toBe(83);
+    expect(percent(['vegan'], [])).toBe(67);
+  });
+
   it('scores budget, area, conditions and lifestyle and omits move-in when unknown', () => {
     const a = makeProfile();
     const b = makeProfile({ id: 'y' });
@@ -71,7 +79,7 @@ describe('categoryScores', () => {
     const s = Object.fromEntries(categoryScores(a, b).map((c) => [c.key, c.percent]));
     expect(s.budget).toBe(75);
     expect(s.area).toBe(100);
-    expect(s.conditions).toBe(75); // pets differ, the other three practices match
+    expect(s.conditions).toBe(83); // pets differ, the other three practices match
     expect(s.lifestyle).toBe(100);
     expect(s.moveIn).toBeUndefined();
   });

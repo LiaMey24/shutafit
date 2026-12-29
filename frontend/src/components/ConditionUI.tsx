@@ -146,10 +146,37 @@ export function ConditionSubsections({ required, excluded, withIcons = false }: 
   );
 }
 
-/** What the person does, as neutral tags (smoking, pets, kosher, Shabbat, vegetarian, vegan). */
-export function PracticeTags({ profile }: { profile: Profile }) {
+/**
+ * What the person does (smoking, pets, kosher, Shabbat, vegetarian, vegan). By default neutral tags of what applies;
+ * `full` (someone else's profile) lists all six: green ✓ when they do it, red ✕ when they don't.
+ */
+export function PracticeTags({ profile, full = false }: { profile: Profile; full?: boolean }) {
   const { t, lang } = useT();
   const f = profile.filters;
+  const diets = lifestyleOf(profile);
+  if (full) {
+    // A vegan is also vegetarian, as in the match percentage.
+    const all: [boolean, string][] = [
+      [f.smokes, t('practice.smokesYes')],
+      [f.hasPet, petSummary(lang, f) ?? t('practice.petYes')],
+      [f.keepsShabbat, t('practice.shabbatYes')],
+      [f.keepsKosher, t('practice.kosherYes')],
+      [diets.includes('vegetarian') || diets.includes('vegan'), t(LIFESTYLE_LABEL.vegetarian)],
+      [diets.includes('vegan'), t(LIFESTYLE_LABEL.vegan)],
+    ];
+    return (
+      <ul className="flex flex-wrap gap-2">
+        {all.map(([yes, label]) => (
+          <li key={label}>
+            <Tag variant={yes ? 'required' : 'excluded'} srLabel={t(yes ? 'common.yes' : 'common.no')} className="break-words">
+              <bdi>{label}</bdi>
+            </Tag>
+          </li>
+        ))}
+        {f.okWithPet && f.petAttitude === 'preferNot' && <li className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm">{t('practice.petPreferNot')}</li>}
+      </ul>
+    );
+  }
   const items = [
     t(f.smokes ? 'practice.smokesYes' : 'practice.smokesNo'),
     f.keepsKosher ? t('practice.kosherYes') : null,
