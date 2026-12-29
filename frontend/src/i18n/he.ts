@@ -416,7 +416,6 @@ export const he = {
     sortName: 'לפי שם (א׳–ת׳)',
     sortOldest: 'הישנות ביותר',
     title: 'ההתאמות שלי',
-    subtitle: 'פיט טוב מתחיל בהיי.',
     emptyText: 'עוד אין פיט. הראשון במרחק החלקה.',
     discover: 'לגלות שותפים',
     filterAll: 'הכל',

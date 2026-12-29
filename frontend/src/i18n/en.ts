@@ -414,7 +414,6 @@ export const en: Messages = {
     sortName: 'Name: alphabetical',
     sortOldest: 'Oldest first',
     title: 'My matches',
-    subtitle: 'Good fits start with a hello.',
     emptyText: 'No fits yet. Your first one is just a swipe away.',
     discover: 'Discover roommates',
     filterAll: 'All',
