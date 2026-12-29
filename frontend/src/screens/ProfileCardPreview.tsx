@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import DiscoverCardBody from '../components/DiscoverCardBody';
 import ProfileCardHead from '../components/ProfileCardHead';
 import { PrimaryButton } from '../components/ui';
@@ -13,6 +13,8 @@ export default function ProfileCardPreview() {
   const { t } = useT();
   const navigate = useNavigate();
   const me = useApp((s) => s.me)!;
+  // Opened from a group's member list: the button goes back there instead of to My Profile.
+  const fromGroup = !!(useLocation().state as { fromGroup?: boolean } | null)?.fromGroup;
   return (
     <div className="flex h-[calc(100dvh-58px)] flex-col px-4 pt-14 pb-3">
       <h1 className="sr-only">{t('profile.previewTitle')}</h1>
@@ -22,8 +24,8 @@ export default function ProfileCardPreview() {
       </article>
       <div>
         <p className="mt-3 text-center text-xs text-slate-600">{t('profile.previewNote')}</p>
-        <PrimaryButton className="mt-3 min-h-[48px] w-full" onClick={() => navigate('/me')}>
-          {t('profile.backToEdit')}
+        <PrimaryButton className="mt-3 min-h-[48px] w-full" onClick={() => (fromGroup ? navigate(-1) : navigate('/me'))}>
+          {t(fromGroup ? 'chat.back' : 'profile.backToEdit')}
         </PrimaryButton>
       </div>
     </div>
