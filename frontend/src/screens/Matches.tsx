@@ -8,7 +8,7 @@ import ConfirmUnmatch from '../components/ConfirmUnmatch';
 import OptionsMenu from '../components/OptionsMenu';
 import GenderBadge from '../components/GenderBadge';
 import { useT } from '../i18n';
-import { filterMatches, isNewMatch, matchDateLabel, sortMatches, type MatchFilter, type MatchSort, type MatchRow } from '../matching/matchList';
+import { filterGroupMatches, filterMatches, isNewMatch, matchDateLabel, sortMatches, type MatchFilter, type MatchSort, type MatchRow } from '../matching/matchList';
 import { matchPercent } from '../matching/preferences';
 import FilterSheet from '../components/FilterSheet';
 import SearchBar from '../components/SearchBar';
@@ -24,7 +24,7 @@ const chip = (active: boolean) =>
 /**
  * Matches (Stitch "Final UI" matches screen, individual matches only): photo, name and age, match
  * percentage, area and budget, a chat button and an options menu per match, plus search, filters,
- * "new / no chat yet" tabs, sorting and unmatch. Groups have their own tab (Groups.tsx).
+ * "all / no chat yet" tabs, sorting and unmatch. Groups have their own tab (Groups.tsx).
  */
 export default function Matches() {
   const { t, lang, locale } = useT();
@@ -75,7 +75,6 @@ export default function Matches() {
   ];
   const FILTERS: { id: MatchFilter; label: string }[] = [
     { id: 'all', label: t('matches.filterAll') },
-    { id: 'new', label: t('matches.filterNew') },
     { id: 'noChat', label: t('matches.filterNoChat') },
   ];
 
@@ -84,7 +83,7 @@ export default function Matches() {
     return p ? [{ match, score: matchPercent(me, p), messages: messages[p.id] ?? [], name: p.name }] : [];
   });
   const now = Date.now();
-  const visible = sortMatches(filterMatches(rows, filter, now), sort, locale).filter((r) => matchesSearch(getProfile(r.match.profileId)!, filters));
+  const visible = sortMatches(filterMatches(rows, filter), sort, locale).filter((r) => matchesSearch(getProfile(r.match.profileId)!, filters));
   const confirming = confirmId ? getProfile(confirmId) : undefined;
 
   // Opening Matches marks the matches as seen (clears the bottom-nav counter). The 48 hour "New" label is unaffected.
@@ -93,17 +92,16 @@ export default function Matches() {
   }, [matches, markMatchesSeen]);
 
   const searching = !isEmptyFilters(filters, 'matches');
+  // The search and its filters describe one person, so group matches step aside while they are on.
+  const shownGroups = personalOnly ? [] : onlyGroups ? groupItems : searching ? [] : filterGroupMatches(groupItems, filter);
   const empty = searching
     ? { icon: <NoResultsIcon size={40} className="mx-auto text-brand-500" />, title: t('matches.emptySearchTitle'), body: t('matches.emptySearchBody'), action: t('matches.clearSearch'), run: () => setFilters(EMPTY_FILTERS) }
-    : filter === 'new'
-      ? { icon: <MatchesIcon size={40} className="mx-auto text-brand-500" />, title: t('matches.emptyNewTitle'), body: t('matches.emptyNewBody'), action: t('matches.showAll'), run: () => setFilter('all') }
-      : { icon: <ChatIcon width={40} height={40} className="mx-auto text-brand-500" />, title: t('matches.emptyNoChatTitle'), body: t('matches.emptyNoChatBody'), action: t('matches.showAll'), run: () => setFilter('all') };
+    : { icon: <ChatIcon width={40} height={40} className="mx-auto text-brand-500" />, title: t('matches.emptyNoChatTitle'), body: t('matches.emptyNoChatBody'), action: t('matches.showAll'), run: () => setFilter('all') };
 
   return (
     <div className="pb-4">
       <PageTitle>{t('matches.title')}</PageTitle>
       <div className="px-4">
-      <p className="mb-4 text-sm text-slate-600">{t('matches.subtitle')}</p>
       {focused && (
         // The same page without the state that narrows it.
         <Link to="/matches" className="mb-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-100 px-4 text-sm font-bold text-brand-700">
@@ -139,7 +137,7 @@ export default function Matches() {
             </>
           )}
 
-          {!focused && visible.length === 0 && (
+          {!focused && visible.length === 0 && shownGroups.length === 0 && (
             <div role="status" className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
               {empty.icon}
               <p className="mt-3 font-bold">{empty.title}</p>
@@ -148,12 +146,12 @@ export default function Matches() {
             </div>
           )}
 
-          {!personalOnly && groupItems.length > 0 && (onlyGroups || (filter === 'all' && !searching)) && (
+          {shownGroups.length > 0 && (
             <section className="mb-5">
               <h2 className="mb-2 font-bold">{t('matches.groupTitle')}</h2>
               <p role="alert" className="text-sm font-semibold text-coral-700 empty:hidden">{startError}</p>
               <GroupMatchList
-                items={groupItems}
+                items={shownGroups}
                 action={(item) => {
                   const style = 'flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-100 px-3 text-sm font-bold text-brand-700 disabled:opacity-40';
                   return item.group ? (
@@ -167,7 +165,7 @@ export default function Matches() {
                   );
                 }}
               />
-              {!onlyGroups && <h2 className="mt-5 font-bold">{t('matches.personalTitle')}</h2>}
+              {!onlyGroups && visible.length > 0 && <h2 className="mt-5 font-bold">{t('matches.personalTitle')}</h2>}
             </section>
           )}
 

@@ -1,7 +1,7 @@
 import type { Match, Message } from '../types';
 
 export type MatchSort = 'newest' | 'oldest' | 'score' | 'name';
-export type MatchFilter = 'all' | 'new' | 'noChat';
+export type MatchFilter = 'all' | 'noChat';
 
 export interface MatchRow {
   match: Match;
@@ -25,12 +25,19 @@ export function isNewMatch(createdAt: number, now: number = Date.now()): boolean
 }
 
 /**
- * Applies the Matches-screen tab: all, new (the 48 hour rule above) or "no chat yet" (no messages exchanged, at any
- * match age). Opening a chat creates no message, so it does not change the "no chat yet" status.
+ * Applies the Matches-screen tab: all, or "no chat yet" (no messages exchanged, at any match age). Opening a chat creates
+ * no message, so it does not change the "no chat yet" status.
  */
-export function filterMatches(rows: MatchRow[], filter: MatchFilter, now: number = Date.now()): MatchRow[] {
-  if (filter === 'all') return rows;
-  return rows.filter((r) => (filter === 'new' ? isNewMatch(r.match.createdAt, now) : r.messages.length === 0));
+export function filterMatches(rows: MatchRow[], filter: MatchFilter): MatchRow[] {
+  return filter === 'all' ? rows : rows.filter((r) => r.messages.length === 0);
+}
+
+/**
+ * The group matches a tab shows: all of them under "all", those whose group has no message yet (or that have no group)
+ * under "no chat yet".
+ */
+export function filterGroupMatches<T extends { group?: { last?: unknown } }>(items: T[], filter: MatchFilter): T[] {
+  return filter === 'all' ? items : items.filter((i) => !i.group?.last);
 }
 
 /**

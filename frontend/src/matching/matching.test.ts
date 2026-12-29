@@ -154,9 +154,7 @@ describe('matches list', () => {
     expect(sortMatches(rows, 'score').map((r) => r.match.profileId)).toEqual(['c', 'a', 'b']);
   });
 
-  it('filters new (48 hour rule, see matchSort.test.tsx) vs no chat yet', () => {
-    // createdAt 1, 2, 3 are all "just now" relative to now = 4
-    expect(filterMatches(rows, 'new', 4).map((r) => r.match.profileId)).toEqual(['a', 'b', 'c']);
+  it('filters no chat yet vs all', () => {
     expect(filterMatches(rows, 'noChat').map((r) => r.match.profileId)).toEqual(['b', 'c']);
     expect(filterMatches(rows, 'all')).toHaveLength(3);
   });
