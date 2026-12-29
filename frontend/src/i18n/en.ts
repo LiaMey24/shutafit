@@ -426,7 +426,6 @@ export const en: Messages = {
     you: 'You: ',
     chat: 'Chat',
     chatWith: 'Chat with {name}',
-    options: 'Options for {name}',
     fullProfile: 'Full profile',
     unmatch: 'Unmatch',
     matchPercent: '{n}% match',

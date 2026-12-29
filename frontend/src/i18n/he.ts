@@ -428,7 +428,6 @@ export const he = {
     you: 'את/ה: ',
     chat: 'צ׳אט',
     chatWith: 'צ׳אט עם {name}',
-    options: 'אפשרויות עבור {name}',
     fullProfile: 'לפרופיל המלא',
     unmatch: 'ביטול התאמה',
     matchPercent: '{n}% התאמה',
