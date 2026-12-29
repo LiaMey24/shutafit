@@ -70,7 +70,7 @@ const EN_HABITS: Record<string, { topic: string; levels: string[] }> = {
   guests: { topic: 'Friends visiting', levels: ['Almost never', 'Rarely', 'Sometimes', 'Often', 'As much as possible'] },
   partner: { topic: 'Partners staying over', levels: ['Bothers me a lot', 'Bothers me somewhat', 'It depends', 'Barely bothers me', 'Does not bother me'] },
   noise: { topic: 'Noise at home', levels: ['It bothers me', 'Quiet', 'Moderate', 'Lively', 'I love it'] },
-  socialBattery: { topic: 'Social vibe', levels: ['Probably not', 'Not much', 'It depends', 'Usually yes', 'I am in'] },
+  socialBattery: { topic: 'Social energy', levels: ['Probably not', 'Not much', 'It depends', 'Usually yes', 'I am in'] },
 };
 
 /** Label of an option id in the given language (falls back to the Hebrew label, then the id). */

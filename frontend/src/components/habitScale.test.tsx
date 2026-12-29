@@ -72,8 +72,8 @@ describe('HabitScale (comparison)', () => {
 
 describe('Scale names and copy', () => {
   it('uses the requested names in both languages', () => {
-    expect(he.habitScale).toMatchObject({ cleanliness: 'ניקיון וסדר', noise: 'רעש בבית', socialBattery: 'אווירה חברתית', guests: 'אירוח חברים', partner: 'אירוח בני זוג', presence: 'נוכחות בבית' });
-    expect(en.habitScale).toMatchObject({ cleanliness: 'Cleanliness and tidiness', noise: 'Noise level', socialBattery: 'Social vibe', guests: 'Friends visiting', partner: 'Partners staying over', presence: 'Presence at home' });
+    expect(he.habitScale).toMatchObject({ cleanliness: 'ניקיון וסדר', noise: 'רעש בבית', socialBattery: 'אנרגיה חברתית', guests: 'אירוח חברים', partner: 'אירוח בני זוג', presence: 'נוכחות בבית' });
+    expect(en.habitScale).toMatchObject({ cleanliness: 'Cleanliness and tidiness', noise: 'Noise level', socialBattery: 'Social energy', guests: 'Friends visiting', partner: 'Partners staying over', presence: 'Presence at home' });
   });
   it('the questionnaire has six scenario questions, five answers each', () => {
     expect(HABIT_QUESTIONS.map((q) => q.key)).toEqual(['cleanliness', 'socialBattery', 'presence', 'guests', 'partner', 'noise']);

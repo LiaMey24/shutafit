@@ -197,3 +197,4 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 - **Sign-up step 1** holds the "Lifestyle" (אורח חיים) practice questions, then the optional hobbies, then the free text. Step 4 has the scenarios only.
 - **Partner hosting exists only as the step 4 `partner` scenario**, which affects the score and nothing else: it was removed from the step 3 preferences, the Discover conditions, My Profile and the cards (`hosts_partners` stays in the database for old clients, unused).
 - **Noise question wording**: the `noise` scenario now asks about roommates in the living room talking, listening to music or watching TV (Hebrew in `questions.ts`, English in `labels.ts`). The five answers and the two end labels (מפריע לי / כיף לי) were reworded too; stored values and scoring are unchanged.
+- **Social scale title**: the `socialBattery` scale is titled אנרגיה חברתית / Social energy (was אווירה חברתית / Social vibe).
