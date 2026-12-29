@@ -3,7 +3,7 @@ import { api } from '../lib/api';
 import { normalizeLanguages } from '../data/languages';
 import { currentMoveIn } from '../data/moveIn';
 import type { Gender, Match, Message, Profile, SwipeDir } from '../types';
-import { addWrite, configureOutbox, saveNow, type Write } from './outbox';
+import { addWrite, configureOutbox, queuedUnmatches, saveNow, type Write } from './outbox';
 
 /**
  * Database sync for the logged-in user (through our backend; the database enforces RLS).
@@ -33,6 +33,23 @@ export function setProfileSource(get: typeof myProfile, saved: typeof profileSav
   profileSaved = saved;
 }
 
+/** The last unmatch with a person that this device knows of, and what the server says about one. Set by useApp. */
+let knownUnmatch: (profileId: string) => number | null = () => null;
+let unmatchSaved: (profileId: string, at: number) => void = () => {};
+let matchRefused: (profileId: string) => void = () => {};
+export function setUnmatchSource(known: typeof knownUnmatch, saved: typeof unmatchSaved, refused: typeof matchRefused) {
+  knownUnmatch = known;
+  unmatchSaved = saved;
+  matchRefused = refused;
+}
+
+/**
+ * Sent with every write about a person, so the server can ignore one made before an unmatch this device had not
+ * heard of. Behind my own unmatch that is still waiting, the write is new by definition: nothing to compare.
+ */
+const sinceFor = (profileId: string) => (queuedUnmatches().has(profileId) ? undefined : knownUnmatch(profileId));
+const isoTime = (t: number | null | undefined) => (typeof t === 'number' ? new Date(t).toISOString() : t);
+
 /** Without a login there is nothing to save to. */
 const push = (w: Write): Promise<unknown> => (cloudUser() ? addWrite(w) : Promise.resolve());
 
@@ -49,10 +66,21 @@ async function send(w: Write, owner: string): Promise<unknown> {
       if (cloudUser() === owner) profileSaved(row.languages as string[], (answer as { details?: boolean } | undefined)?.details === true);
       return answer;
     }
-    case 'swipe':
-      return api('PUT', `/swipes/${encodeURIComponent(w.profileId)}`, { direction: w.dir, matched: w.matched, checkMutual: w.checkMutual }, owner);
+    case 'swipe': {
+      const body = { direction: w.dir, matched: w.matched, checkMutual: w.checkMutual, since: isoTime(w.since) };
+      const answer = await api('PUT', `/swipes/${encodeURIComponent(w.profileId)}`, body, owner);
+      if (cloudUser() === owner && (answer as { refused?: boolean } | undefined)?.refused) matchRefused(w.profileId);
+      return answer;
+    }
     case 'match':
-      return api('PUT', `/matches/${encodeURIComponent(w.profileId)}`, undefined, owner);
+      return api('PUT', `/matches/${encodeURIComponent(w.profileId)}`, { since: isoTime(w.since) }, owner);
+    case 'unmatch': {
+      // A 404 (a backend without this route yet) is retried like any other failure: the unmatch stays queued.
+      const answer = await api('POST', `/unmatch/${encodeURIComponent(w.profileId)}`, { since: w.since }, owner);
+      const at = (answer as { at?: string | null } | undefined)?.at;
+      if (at && cloudUser() === owner) unmatchSaved(w.profileId, Date.parse(at));
+      return answer;
+    }
     case 'message':
       return api('POST', '/messages', {
         id: w.msg.id,
@@ -60,6 +88,7 @@ async function send(w: Write, owner: string): Promise<unknown> {
         fromPeer: w.msg.from !== 'me',
         body: w.msg.text,
         sentAt: new Date(w.msg.ts).toISOString(),
+        since: isoTime(w.since),
       }, owner);
   }
 }
@@ -165,7 +194,16 @@ const toMatches = (rows: Row[], userId: string): Match[] =>
     createdAt: new Date(r.created_at as string).getTime(),
   }));
 
+/** Per other person, when we last unmatched. */
+const toUnmatches = (rows: Row[] | undefined, userId: string): Record<string, number> =>
+  Object.fromEntries((rows ?? []).map((r) => [(r.profile_a === userId ? r.profile_b : r.profile_a) as string, new Date(r.unmatched_at as string).getTime()]));
+
+const toSwipes = (rows: Row[]): Record<string, SwipeDir> =>
+  Object.fromEntries(rows.map((r) => [r.to_profile_id as string, r.direction as SwipeDir]));
+
 export interface CloudState {
+  /** Absent from a backend without unmatching. */
+  unmatches?: Record<string, number>;
   me: Profile | null;
   swipes: Record<string, SwipeDir>;
   matches: Match[];
@@ -176,10 +214,20 @@ export interface CloudState {
   likedMe: string[];
 }
 
-/** Other real users, who liked me, and my matches. */
-export async function loadSocial(userId: string): Promise<{ others: Profile[]; likedMe: string[]; matches: Match[] }> {
-  const data = await api<{ others: Row[]; likedMe: Row[]; matches: Row[] }>('GET', '/social');
+export interface SocialState {
+  others: Profile[];
+  likedMe: string[];
+  matches: Match[];
+  unmatches?: Record<string, number>;
+  swipes?: Record<string, SwipeDir>;
+}
+
+/** Other real users, who liked me, my matches, my swipes and who unmatched. */
+export async function loadSocial(userId: string): Promise<SocialState> {
+  const data = await api<{ others: Row[]; likedMe: Row[]; matches: Row[]; unmatches?: Row[]; swipes?: Row[] }>('GET', '/social');
   return {
+    unmatches: toUnmatches(data.unmatches, userId),
+    swipes: toSwipes(data.swipes ?? []),
     others: data.others.map((r) => fromRow(r, r.id as string)),
     likedMe: data.likedMe.map((r) => r.from_profile_id as string),
     matches: toMatches(data.matches, userId),
@@ -194,14 +242,18 @@ export async function loadIncoming(fromId: string): Promise<Message[]> {
 
 /** Creates the match row (both sides may try; duplicates are ignored). */
 export function pushMatch(profileId: string) {
-  return push({ kind: 'match', profileId });
+  return push({ kind: 'match', profileId, since: sinceFor(profileId) });
+}
+
+/** Ends the match for both sides. `since: null` when it was made by an earlier version, on this device only. */
+export function pushUnmatch(profileId: string, since?: null) {
+  return push({ kind: 'unmatch', profileId, since });
 }
 
 export async function loadCloudState(userId: string): Promise<CloudState> {
-  const data = await api<{ profile: Row | null; swipes: Row[]; matches: Row[]; messages: Row[] }>('GET', '/state');
+  const data = await api<{ profile: Row | null; swipes: Row[]; matches: Row[]; messages: Row[]; unmatches?: Row[] }>('GET', '/state');
 
-  const swipes: Record<string, SwipeDir> = {};
-  for (const r of data.swipes) swipes[r.to_profile_id as string] = r.direction as SwipeDir;
+  const swipes = toSwipes(data.swipes);
 
   const matches = toMatches(data.matches, userId);
 
@@ -224,7 +276,8 @@ export async function loadCloudState(userId: string): Promise<CloudState> {
   } catch (e) {
     warn('load other users', e);
   }
-  return { me: data.profile ? fromRow(data.profile) : null, swipes, matches, messages, others, likedMe };
+  // Unmatches come from the same answer as the matches and messages, never from the newer /social one.
+  return { unmatches: toUnmatches(data.unmatches, userId), me: data.profile ? fromRow(data.profile) : null, swipes, matches, messages, others, likedMe };
 }
 
 /** Saves the current profile (whatever it is when the request is sent). */
@@ -246,10 +299,10 @@ export function pushProfileChecked(): Promise<void> {
  * created a match the UI did not know about yet.
  */
 export async function pushSwipe(profileId: string, dir: SwipeDir, matched: boolean, checkMutual = false): Promise<boolean> {
-  const answer = await push({ kind: 'swipe', profileId, dir, matched, checkMutual });
+  const answer = await push({ kind: 'swipe', profileId, dir, matched, checkMutual, since: sinceFor(profileId) });
   return !!(answer as { late?: boolean } | undefined)?.late;
 }
 
 export function pushMessage(profileId: string, msg: Message) {
-  return push({ kind: 'message', profileId, msg });
+  return push({ kind: 'message', profileId, msg, since: sinceFor(profileId) });
 }

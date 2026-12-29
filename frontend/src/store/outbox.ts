@@ -11,9 +11,11 @@ export type Write =
   | { kind: 'login'; name: string }
   /** A marker only: the current profile is read when it is sent (photos are big). */
   | { kind: 'profile' }
-  | { kind: 'swipe'; profileId: string; dir: SwipeDir; matched: boolean; checkMutual: boolean }
-  | { kind: 'match'; profileId: string }
-  | { kind: 'message'; profileId: string; msg: Message };
+  | { kind: 'swipe'; profileId: string; dir: SwipeDir; matched: boolean; checkMutual: boolean; since?: number | null }
+  | { kind: 'match'; profileId: string; since?: number | null }
+  | { kind: 'message'; profileId: string; msg: Message; since?: number | null }
+  /** `since: null` only for an unmatch that an earlier version kept on this device alone. */
+  | { kind: 'unmatch'; profileId: string; since?: null };
 /** `at` is the place in line; the login row goes first. */
 type Entry = Write & { id: string; at: number };
 
@@ -210,6 +212,31 @@ export async function saveNow(w: Write): Promise<void> {
   if (entries.some((e) => e.kind === w.kind)) throw lastError ?? new Error('not saved yet');
 }
 
+/** People I unmatched whom the database has not heard about yet. */
+export function queuedUnmatches(): Set<string> {
+  sync();
+  return new Set(entries.flatMap((e) => (e.kind === 'unmatch' ? [e.profileId] : [])));
+}
+
+/**
+ * Forgets what is still waiting for a chat or a match with `profileId` that has ended. With my own unmatch still
+ * waiting, only what was made before it: a later like belongs to the time after.
+ */
+export function dropWritesFor(profileId: string, kinds: ('swipe' | 'match' | 'message')[] = ['swipe', 'match', 'message']) {
+  sync();
+  const cut = entries.find((e) => e.kind === 'unmatch' && e.profileId === profileId)?.at ?? Infinity;
+  const ids = entries
+    .filter((e) => (e.kind === 'swipe' || e.kind === 'match' || e.kind === 'message') && kinds.includes(e.kind) && e.profileId === profileId && e.at < cut)
+    .map((e) => e.id);
+  if (!ids.length) return;
+  for (const id of ids) {
+    waiting.get(id)?.(undefined);
+    waiting.delete(id);
+  }
+  drop(ids);
+  publish();
+}
+
 function finish(e: Entry, result?: unknown) {
   waiting.get(e.id)?.(result);
   waiting.delete(e.id);
@@ -222,6 +249,7 @@ function failed(e: Entry, error: unknown): boolean {
   const status = (error as { status?: number } | null)?.status ?? 0;
   console.warn(`[cloud] saving ${e.kind} failed`, error);
   lastError = error;
+  if (gone.has(e.id)) return true; // Dropped while it was on its way (see dropWritesFor).
   if (PERMANENT.includes(status)) {
     if (e.kind === 'profile') {
       sync();

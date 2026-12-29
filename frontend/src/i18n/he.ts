@@ -423,7 +423,7 @@ export const he = {
     matchPercent: '{n}% התאמה',
     confirmLabel: 'אישור ביטול התאמה',
     confirmTitle: 'לבטל את ההתאמה עם {name}?',
-    confirmBody: 'הצ׳אט יימחק והפרופיל לא יופיע שוב בגילוי.',
+    confirmBody: 'ההתאמה תוסר אצל שניכם והצ׳אט יוסתר משניכם. ייתכן שתראה/י את הפרופיל שוב בגילוי, וגם הצד השני יוכל לראות את שלך.',
     confirmBack: 'חזרה',
     upTo: 'עד {amount}',
   },

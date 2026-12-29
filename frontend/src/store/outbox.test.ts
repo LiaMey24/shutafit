@@ -439,3 +439,21 @@ describe('login and logout', () => {
     expect(stored()).toEqual({ owner: 'u2', entries: [] });
   });
 });
+
+describe('unmatching with writes still waiting', () => {
+  it('sends the waiting swipe before the unmatch, so there is a match to end, and drops the unsent message', async () => {
+    const t = await load();
+    t.start('u1');
+    answer = () => fail(500);
+    t.useApp.setState({ me, matches: [{ profileId: 'a', createdAt: 1 }] });
+    void t.pushSwipe('a', 'like', true);
+    t.useApp.getState().sendMessage('a', 'hi');
+    await tick();
+    t.useApp.getState().unmatch('a');
+    await tick();
+    answer = () => ({});
+    await t.flush();
+    expect(sent).toEqual(['/swipes/a', '/unmatch/a']);
+    expect(t.hasUnsaved()).toBe(false);
+  });
+});

@@ -33,7 +33,7 @@ Each item below was **left out of the UI on purpose** instead of being faked. "O
 
 - **Unread counts** on the chat list: there is no read-state (no "last read" timestamp per conversation, locally or in the DB). Needs e.g. `lastReadAt` per match and a column/endpoint, then a badge.
 - **Groups** (roommate groups, "Three-way FIT" suggestion, group chat, create-group flow, invitations that need every member's consent before a group is active): nothing exists. CLAUDE.md lists groups as planned but not built. Needs tables (groups, members, invitation status), RLS policies, group compatibility (pairwise scores of all members) and group messages. The Matches/Chats screens are built for individual matches only.
-- **Per-chat options menu** is limited to what exists today (unmatch). Block/report/mute need backend support.
+- **Per-chat options menu** is limited to what exists today (unmatch, which ends the match for both sides; see CLAUDE.md "Unmatching"). Block/report/mute need backend support.
 
 ## Spoken languages (built on `feat/mary-ui-languages`)
 
