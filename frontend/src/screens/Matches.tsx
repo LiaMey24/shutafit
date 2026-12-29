@@ -8,7 +8,7 @@ import ConfirmUnmatch from '../components/ConfirmUnmatch';
 import OptionsMenu from '../components/OptionsMenu';
 import GenderBadge from '../components/GenderBadge';
 import { useT } from '../i18n';
-import { filterMatches, isNewMatch, matchDateLabel, sortMatches, type MatchFilter, type MatchSort, type MatchRow } from '../matching/matchList';
+import { filterGroupMatches, filterMatches, isNewMatch, matchDateLabel, sortMatches, type MatchFilter, type MatchSort, type MatchRow } from '../matching/matchList';
 import { matchPercent } from '../matching/preferences';
 import FilterSheet from '../components/FilterSheet';
 import SearchBar from '../components/SearchBar';
@@ -93,6 +93,8 @@ export default function Matches() {
   }, [matches, markMatchesSeen]);
 
   const searching = !isEmptyFilters(filters, 'matches');
+  // The search and its filters describe one person, so group matches step aside while they are on.
+  const shownGroups = personalOnly ? [] : onlyGroups ? groupItems : searching ? [] : filterGroupMatches(groupItems, filter);
   const empty = searching
     ? { icon: <NoResultsIcon size={40} className="mx-auto text-brand-500" />, title: t('matches.emptySearchTitle'), body: t('matches.emptySearchBody'), action: t('matches.clearSearch'), run: () => setFilters(EMPTY_FILTERS) }
     : filter === 'new'
@@ -139,7 +141,7 @@ export default function Matches() {
             </>
           )}
 
-          {!focused && visible.length === 0 && (
+          {!focused && visible.length === 0 && shownGroups.length === 0 && (
             <div role="status" className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
               {empty.icon}
               <p className="mt-3 font-bold">{empty.title}</p>
@@ -148,12 +150,12 @@ export default function Matches() {
             </div>
           )}
 
-          {!personalOnly && groupItems.length > 0 && (onlyGroups || (filter === 'all' && !searching)) && (
+          {shownGroups.length > 0 && (
             <section className="mb-5">
               <h2 className="mb-2 font-bold">{t('matches.groupTitle')}</h2>
               <p role="alert" className="text-sm font-semibold text-coral-700 empty:hidden">{startError}</p>
               <GroupMatchList
-                items={groupItems}
+                items={shownGroups}
                 action={(item) => {
                   const style = 'flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-100 px-3 text-sm font-bold text-brand-700 disabled:opacity-40';
                   return item.group ? (
@@ -167,7 +169,7 @@ export default function Matches() {
                   );
                 }}
               />
-              {!onlyGroups && <h2 className="mt-5 font-bold">{t('matches.personalTitle')}</h2>}
+              {!onlyGroups && visible.length > 0 && <h2 className="mt-5 font-bold">{t('matches.personalTitle')}</h2>}
             </section>
           )}
 

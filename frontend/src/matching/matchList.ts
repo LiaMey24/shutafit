@@ -34,6 +34,15 @@ export function filterMatches(rows: MatchRow[], filter: MatchFilter, now: number
 }
 
 /**
+ * The group matches a tab shows: all of them under "all", those whose group has no message yet (or that have no group)
+ * under "no chat yet", and none under "new", since a group match has no date of its own.
+ */
+export function filterGroupMatches<T extends { group?: { last?: unknown } }>(items: T[], filter: MatchFilter): T[] {
+  if (filter === 'all') return items;
+  return filter === 'noChat' ? items.filter((i) => !i.group?.last) : [];
+}
+
+/**
  * Subtle date under a match card: "Today", "Yesterday", "5 days ago" (calendar days, up to 6), then a formatted
  * date (with the year only when it is not the current year). Localised by `locale`.
  */
