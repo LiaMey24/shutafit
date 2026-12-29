@@ -14,8 +14,4 @@ describe('filterGroupMatches', () => {
   it('keeps those without a message under "no chat yet"', () => {
     expect(filterGroupMatches(items, 'noChat')).toEqual([none, quiet]);
   });
-
-  it('shows none under "new"', () => {
-    expect(filterGroupMatches(items, 'new')).toEqual([]);
-  });
 });

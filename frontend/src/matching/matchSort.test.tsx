@@ -44,10 +44,9 @@ describe('Matches sorting', () => {
     }
     expect(JSON.stringify(rows)).toBe(before);
   });
-  it('works together with the All / New / In conversation tabs', () => {
+  it('works together with the All / No chat yet tabs', () => {
     for (const s of ['newest', 'oldest', 'score', 'name'] as const) {
-      expect(ids(sortMatches(filterMatches(rows, 'new', 10), s)).sort()).toEqual(['a', 'b', 'c', 'd']); // createdAt 1–4 are all within 48 h of now = 10
-      expect(ids(sortMatches(filterMatches(rows, 'noChat', 10), s)).sort()).toEqual(['b', 'c', 'd']);
+      expect(ids(sortMatches(filterMatches(rows, 'noChat'), s)).sort()).toEqual(['b', 'c', 'd']);
     }
   });
   it('works together with search and filters: sorting only reorders what they leave', () => {
@@ -103,22 +102,11 @@ describe('New match = created within the last 48 hours', () => {
     expect(isNewMatch(now, now)).toBe(true);
     expect(isNewMatch(now + H, now)).toBe(true); // clock skew: never treated as old
   });
-  it('the New tab uses the same rule and All keeps every match regardless of age', () => {
-    const rows = [row('fresh', 'A', now - 1 * H, 50), row('edge', 'B', now - 48 * H + 1, 50), row('old', 'C', now - 48 * H, 50), row('ancient', 'D', now - 400 * 24 * H, 50)];
-    expect(ids(filterMatches(rows, 'new', now))).toEqual(['fresh', 'edge']);
-    expect(ids(filterMatches(rows, 'all', now))).toEqual(['fresh', 'edge', 'old', 'ancient']);
-  });
-  it('starting a conversation neither makes an old match new nor makes a new one old', () => {
-    const rows = [row('newChat', 'A', now - 2 * H, 50, 3), row('newQuiet', 'B', now - 2 * H, 50, 0), row('oldChat', 'C', now - 5 * 24 * H, 50, 3), row('oldQuiet', 'D', now - 5 * 24 * H, 50, 0)];
-    expect(ids(filterMatches(rows, 'new', now))).toEqual(['newChat', 'newQuiet']);
-    // "No chat yet" = no messages at any age; the old match without messages is included, matches with messages are not
-    expect(ids(filterMatches(rows, 'noChat', now))).toEqual(['newQuiet', 'oldQuiet']);
-  });
   it('the badge disappears by itself as time passes, without removing the match', () => {
     const r = row('x', 'X', now, 50);
     expect(isNewMatch(r.match.createdAt, now + 47 * H)).toBe(true);
     expect(isNewMatch(r.match.createdAt, now + 49 * H)).toBe(false);
-    expect(filterMatches([r], 'all', now + 49 * H)).toHaveLength(1);
+    expect(filterMatches([r], 'all')).toHaveLength(1);
   });
 });
 
@@ -146,10 +134,10 @@ describe('No chat yet tab', () => {
     const now = 1_000_000_000_000;
     const D = 24 * 3_600_000;
     const quiet = [row('a', 'A', now - 1000, 50), row('b', 'B', now - 3 * D, 50), row('c', 'C', now - 400 * D, 50)];
-    expect(ids(filterMatches(quiet, 'noChat', now))).toEqual(['a', 'b', 'c']);
+    expect(ids(filterMatches(quiet, 'noChat'))).toEqual(['a', 'b', 'c']);
     const started = quiet.map((r) => (r.match.profileId === 'b' ? { ...r, messages: [{ id: 'm', from: 'me', text: 'hi', ts: now }] } : r));
-    expect(ids(filterMatches(started, 'noChat', now))).toEqual(['a', 'c']);
-    expect(filterMatches(started, 'all', now)).toHaveLength(3);
+    expect(ids(filterMatches(started, 'noChat'))).toEqual(['a', 'c']);
+    expect(filterMatches(started, 'all')).toHaveLength(3);
   });
 });
 
@@ -158,7 +146,7 @@ describe('Offline demo matches and every sort order', () => {
   const demo = demoMatches(now);
   const rows: MatchRow[] = demo.matches.map((m, i) => ({ match: m, score: 40 + ((i * 17) % 55), name: SEED_PROFILES.find((p) => p.id === m.profileId)?.name ?? '', messages: demo.messages[m.profileId] ?? [] }));
   it('has recent and older matches, with and without conversations', () => {
-    const fresh = filterMatches(rows, 'new', now);
+    const fresh = rows.filter((r) => isNewMatch(r.match.createdAt, now));
     const old = rows.filter((r) => !isNewMatch(r.match.createdAt, now));
     expect(fresh.length).toBeGreaterThanOrEqual(3);
     expect(old.length).toBeGreaterThanOrEqual(3);

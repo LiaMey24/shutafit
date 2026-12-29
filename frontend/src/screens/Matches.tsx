@@ -24,7 +24,7 @@ const chip = (active: boolean) =>
 /**
  * Matches (Stitch "Final UI" matches screen, individual matches only): photo, name and age, match
  * percentage, area and budget, a chat button and an options menu per match, plus search, filters,
- * "new / no chat yet" tabs, sorting and unmatch. Groups have their own tab (Groups.tsx).
+ * "all / no chat yet" tabs, sorting and unmatch. Groups have their own tab (Groups.tsx).
  */
 export default function Matches() {
   const { t, lang, locale } = useT();
@@ -75,7 +75,6 @@ export default function Matches() {
   ];
   const FILTERS: { id: MatchFilter; label: string }[] = [
     { id: 'all', label: t('matches.filterAll') },
-    { id: 'new', label: t('matches.filterNew') },
     { id: 'noChat', label: t('matches.filterNoChat') },
   ];
 
@@ -84,7 +83,7 @@ export default function Matches() {
     return p ? [{ match, score: matchPercent(me, p), messages: messages[p.id] ?? [], name: p.name }] : [];
   });
   const now = Date.now();
-  const visible = sortMatches(filterMatches(rows, filter, now), sort, locale).filter((r) => matchesSearch(getProfile(r.match.profileId)!, filters));
+  const visible = sortMatches(filterMatches(rows, filter), sort, locale).filter((r) => matchesSearch(getProfile(r.match.profileId)!, filters));
   const confirming = confirmId ? getProfile(confirmId) : undefined;
 
   // Opening Matches marks the matches as seen (clears the bottom-nav counter). The 48 hour "New" label is unaffected.
@@ -97,9 +96,7 @@ export default function Matches() {
   const shownGroups = personalOnly ? [] : onlyGroups ? groupItems : searching ? [] : filterGroupMatches(groupItems, filter);
   const empty = searching
     ? { icon: <NoResultsIcon size={40} className="mx-auto text-brand-500" />, title: t('matches.emptySearchTitle'), body: t('matches.emptySearchBody'), action: t('matches.clearSearch'), run: () => setFilters(EMPTY_FILTERS) }
-    : filter === 'new'
-      ? { icon: <MatchesIcon size={40} className="mx-auto text-brand-500" />, title: t('matches.emptyNewTitle'), body: t('matches.emptyNewBody'), action: t('matches.showAll'), run: () => setFilter('all') }
-      : { icon: <ChatIcon width={40} height={40} className="mx-auto text-brand-500" />, title: t('matches.emptyNoChatTitle'), body: t('matches.emptyNoChatBody'), action: t('matches.showAll'), run: () => setFilter('all') };
+    : { icon: <ChatIcon width={40} height={40} className="mx-auto text-brand-500" />, title: t('matches.emptyNoChatTitle'), body: t('matches.emptyNoChatBody'), action: t('matches.showAll'), run: () => setFilter('all') };
 
   return (
     <div className="pb-4">
