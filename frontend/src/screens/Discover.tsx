@@ -7,13 +7,13 @@ import { PrimaryButton, scoreLevelKey } from '../components/ui';
 import FilterSheet from '../components/FilterSheet';
 import DailyLimit from '../components/DailyLimit';
 import SearchBar from '../components/SearchBar';
-import { isEmptyFilters, lowerMinimumTarget, matchesSearch, meetsMinScore } from '../matching/searchFilters';
+import { isEmptyFilters, matchesSearch } from '../matching/searchFilters';
 import { refreshSocial } from '../store/sync';
 import { useFilters } from '../store/useFilters';
 import { buildDeck, FREE_SWIPES_PER_DAY, getProfile, useApp } from '../store/useApp';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import type { SwipeDir } from '../types';
-import { CloseIcon, CrownIcon, FiltersIcon as SlidersIcon, FinishIcon, LikeIcon, NoResultsIcon } from '../components/icons';
+import { CloseIcon, CrownIcon, FinishIcon, LikeIcon, NoResultsIcon } from '../components/icons';
 
 const SEED_PROFILES_COUNT = SEED_PROFILES.length;
 
@@ -49,11 +49,8 @@ export default function Discover() {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const fullDeck = useMemo(() => buildDeck(me, swipes, others), [me, swipes, others]);
-  // fullDeck already applies the hard filters and the descending compatibility sort; the minimum below only hides, never reorders.
-  const searched = useMemo(() => fullDeck.filter((c) => matchesSearch(c.profile, filters)), [fullDeck, filters]);
-  const deck = useMemo(() => searched.filter((c) => meetsMinScore(c.score, filters)), [searched, filters]);
-  const lowerTo = useMemo(() => lowerMinimumTarget(searched.map((c) => c.score), filters), [searched, filters]);
-  const bestHidden = useMemo(() => Math.max(0, ...searched.filter((c) => !meetsMinScore(c.score, filters)).map((c) => c.score)), [searched, filters]);
+  // fullDeck already applies the hard filters and the compatibility sort; the search only hides, never reorders.
+  const deck = useMemo(() => fullDeck.filter((c) => matchesSearch(c.profile, filters)), [fullDeck, filters]);
   const searching = !isEmptyFilters(filters);
   const poolSize = SEED_PROFILES_COUNT + others.length;
   const filteredOut = Math.max(0, poolSize - Object.keys(swipes).length - fullDeck.length);
@@ -111,18 +108,6 @@ export default function Discover() {
             {deck[1] && <div aria-hidden="true" className="absolute inset-x-3 top-3 bottom-0 rounded-3xl bg-white/70 shadow" />}
             <SwipeCard key={top.profile.id} ref={cardRef} me={me} profile={top.profile} score={top.score} onSwiped={onSwiped} />
           </>
-        ) : searched.length > 0 && lowerTo !== null ? (
-          <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
-            <SlidersIcon size={44} className="text-brand-500" />
-            <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">{t('discover.belowMinTitle')}</h2>
-            <p className="mt-1 text-sm text-slate-600">{t('discover.belowMinBody', { min: filters.minScore, best: bestHidden })}</p>
-            <PrimaryButton className="mt-5" onClick={() => setFilters({ ...filters, minScore: lowerTo })}>
-              {t('discover.lowerMinimum', { n: lowerTo })}
-            </PrimaryButton>
-            <button type="button" onClick={() => setSheetOpen(true)} className="mt-3 min-h-[44px] font-bold text-brand-600">
-              {t('discover.openFilters')}
-            </button>
-          </div>
         ) : searching && fullDeck.length > 0 ? (
           <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
             <NoResultsIcon size={44} className="text-brand-500" />

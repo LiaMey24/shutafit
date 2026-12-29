@@ -90,8 +90,7 @@ export function matchScore(a: Profile, b: Profile): ScoreBreakdown {
 
 /**
  * LIVING compatibility, 0–100: the living habits only. This is the one score shown on Discover, Matches, Chat and the
- * match screen, the one that orders the Discover deck and the one the minimum-compatibility filter (default 60 %) compares
- * with. Hobbies and personality answers never change it, and it never decides who appears (that is the hard filters).
+ * match screen, and the one that orders the Discover deck. Hobbies and personality answers never change it, and it never decides who appears (that is the hard filters).
  */
 export function livingScore(a: Profile, b: Profile): number {
   return Math.round(100 * habitsScore(scaleValues(a), scaleValues(b)));

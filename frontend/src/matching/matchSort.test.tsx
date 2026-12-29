@@ -76,16 +76,16 @@ describe('Sort menu', () => {
 describe('Matches search is independent of the Discover filters', () => {
   it('counts only its own active filters, not the Discover ones', () => {
     useFilters.getState().set({ ...EMPTY_FILTERS, gender: 'f' });
-    const matches = renderToStaticMarkup(<SearchBar scope="matches" filters={EMPTY_FILTERS} onChange={() => {}} onOpenFilters={() => {}} />);
+    const matches = renderToStaticMarkup(<SearchBar filters={EMPTY_FILTERS} onChange={() => {}} onOpenFilters={() => {}} />);
     expect(matches).toContain('<button');
     expect(matches).not.toContain('sr-only');
-    const own = renderToStaticMarkup(<SearchBar scope="matches" filters={{ ...EMPTY_FILTERS, gender: 'f' }} onChange={() => {}} onOpenFilters={() => {}} />);
+    const own = renderToStaticMarkup(<SearchBar filters={{ ...EMPTY_FILTERS, gender: 'f' }} onChange={() => {}} onOpenFilters={() => {}} />);
     expect(own).toContain('sr-only');
     useFilters.getState().reset();
   });
   it('shows the Matches text from its own value, not from the shared filter store', () => {
     useFilters.getState().set({ ...EMPTY_FILTERS, text: 'discover-only' });
-    const html = renderToStaticMarkup(<SearchBar scope="matches" filters={{ ...EMPTY_FILTERS, text: 'mine' }} onChange={() => {}} onOpenFilters={() => {}} />);
+    const html = renderToStaticMarkup(<SearchBar filters={{ ...EMPTY_FILTERS, text: 'mine' }} onChange={() => {}} onOpenFilters={() => {}} />);
     expect(html).toContain('value="mine"');
     expect(html).not.toContain('discover-only');
     useFilters.getState().reset();

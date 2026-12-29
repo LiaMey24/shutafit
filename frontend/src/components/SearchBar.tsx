@@ -1,4 +1,4 @@
-import { activeFilterCount, type FilterScope, type SearchFilters } from '../matching/searchFilters';
+import { activeFilterCount, type SearchFilters } from '../matching/searchFilters';
 import { useFilters } from '../store/useFilters';
 import { useT } from '../i18n';
 import { FiltersIcon } from './icons';
@@ -7,13 +7,13 @@ import { FiltersIcon } from './icons';
  * Text search plus the button that opens the filter sheet. Discover uses the shared filter store; Matches passes its own
  * `filters` / `onChange`, so the two screens never filter each other.
  */
-export default function SearchBar({ onOpenFilters, scope = 'discover', filters: own, onChange }: { onOpenFilters: () => void; scope?: FilterScope; filters?: SearchFilters; onChange?: (f: SearchFilters) => void }) {
+export default function SearchBar({ onOpenFilters, filters: own, onChange }: { onOpenFilters: () => void; filters?: SearchFilters; onChange?: (f: SearchFilters) => void }) {
   const { t, tp } = useT();
   const shared = useFilters((s) => s.filters);
   const setShared = useFilters((s) => s.set);
   const filters = own ?? shared;
   const setFilters = onChange ?? setShared;
-  const count = activeFilterCount(filters, scope);
+  const count = activeFilterCount(filters);
   return (
     <div className="flex gap-2">
       <input

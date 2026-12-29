@@ -1,9 +1,9 @@
 import { useT, type MessageKey } from '../i18n';
 import { petSummary } from '../i18n/labels';
-import { CONDITION_IDS, LIFESTYLE_IDS, lifestyleOf, type ConditionId, type ConditionState, type LifestyleId } from '../matching/conditions';
+import { lifestyleOf, type ConditionId, type LifestyleId } from '../matching/conditions';
 import type { ConditionKey } from '../matching/cardData';
 import type { Profile } from '../types';
-import { Chip, Tag } from './design';
+import { Tag } from './design';
 import { KosherIcon, PetsIcon, ShabbatIcon, SmokingIcon } from './icons';
 
 const CONDITION_ICON = { smoking: SmokingIcon, pets: PetsIcon, shabbat: ShabbatIcon, kosher: KosherIcon } as const;
@@ -28,80 +28,6 @@ export const LIFESTYLE_LABEL: Record<LifestyleId, MessageKey> = {
   vegan: 'lifestyleNames.vegan',
   lgbtq: 'lifestyleNames.lgbtq',
 };
-
-/** One side of the conditions: five chips, green (required) or red (not for me). Unselected chips are gray. */
-export function ConditionGroup({
-  side,
-  label,
-  stateOf,
-  onToggle,
-  heading = false,
-}: {
-  side: 'required' | 'excluded';
-  label: string;
-  stateOf: (id: ConditionId) => ConditionState;
-  onToggle: (id: ConditionId, side: 'required' | 'excluded') => void;
-  /** Show the ✓ / ✕ heading above the chips (the filter sheet does; onboarding puts it in the section title). */
-  heading?: boolean;
-}) {
-  const { t } = useT();
-  const required = side === 'required';
-  return (
-    <>
-      {heading && (
-        <h4 className={`mb-2 text-sm font-bold ${required ? 'text-ok-800 dark:text-ok-200' : 'text-no-800 dark:text-no-200'}`}>
-          <span aria-hidden="true">{required ? '✓ ' : '✕ '}</span>{label}
-        </h4>
-      )}
-      <div role="group" aria-label={label} className="flex flex-wrap gap-2">
-        {CONDITION_IDS.map((id) => (
-          <Chip key={id} variant={side} selected={stateOf(id) === side} onClick={() => onToggle(id, side)}>
-            {t(CONDITION_LABEL[id])}
-          </Chip>
-        ))}
-      </div>
-    </>
-  );
-}
-
-/**
- * Both condition sections of the approved design (the Discover filters and My Profile use this).
- * Both list the same five conditions; choosing one in a section clears it in the other (the caller
- * decides how, through onToggle), and unselected chips are gray.
- */
-export function ConditionSections({
-  stateOf,
-  onToggle,
-  requiredLabel,
-  excludedLabel,
-}: {
-  stateOf: (id: ConditionId) => ConditionState;
-  onToggle: (id: ConditionId, side: 'required' | 'excluded') => void;
-  requiredLabel: string;
-  excludedLabel: string;
-}) {
-  return (
-    <>
-      <ConditionGroup side="required" label={requiredLabel} stateOf={stateOf} onToggle={onToggle} heading />
-      <hr className="my-3 border-slate-200" />
-      <ConditionGroup side="excluded" label={excludedLabel} stateOf={stateOf} onToggle={onToggle} heading />
-    </>
-  );
-}
-
-/** Yellow multi-select lifestyle chips (the Discover filters). */
-export function LifestyleChips({ selected, onToggle, label }: { selected: readonly string[]; onToggle: (id: LifestyleId) => void; label: string }) {
-  const { t } = useT();
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
-      {LIFESTYLE_IDS.map((id) => (
-        <Chip key={id} variant="lifestyle" selected={selected.includes(id)} onClick={() => onToggle(id)}>
-          {t(LIFESTYLE_LABEL[id])}
-        </Chip>
-      ))}
-    </div>
-  );
-}
 
 /** Read-only presentation of a profile's conditions (cards, My Profile, card preview). */
 export function ConditionTags({ required, excluded, withIcons = false }: { required: ConditionKey[]; excluded: ConditionKey[]; withIcons?: boolean }) {

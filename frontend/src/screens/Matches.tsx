@@ -86,7 +86,7 @@ export default function Matches() {
     markMatchesSeen();
   }, [matches, markMatchesSeen]);
 
-  const searching = !isEmptyFilters(filters, 'matches');
+  const searching = !isEmptyFilters(filters);
   // The search and its filters describe one person, so group matches step aside while they are on.
   const shownGroups = personalOnly ? [] : onlyGroups ? groupItems : searching ? [] : filterGroupMatches(groupItems, filter);
   const empty = searching
@@ -117,7 +117,7 @@ export default function Matches() {
           {!focused && (
             <>
               <div className="mb-2">
-                <SearchBar scope="matches" filters={filters} onChange={setFilters} onOpenFilters={() => setSheetOpen(true)} />
+                <SearchBar filters={filters} onChange={setFilters} onOpenFilters={() => setSheetOpen(true)} />
               </div>
               <div role="group" aria-label={t('matches.title')} className="mb-2 flex flex-wrap gap-2">
                 {FILTERS.map((f) => (
@@ -223,7 +223,7 @@ export default function Matches() {
 
       </div>
 
-      {sheetOpen && <FilterSheet scope="matches" filters={filters} onChange={setFilters} count={visible.length} onClose={() => setSheetOpen(false)} />}
+      {sheetOpen && <FilterSheet filters={filters} onChange={setFilters} count={visible.length} onClose={() => setSheetOpen(false)} />}
     </div>
   );
 }

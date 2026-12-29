@@ -7,15 +7,10 @@ import type { Profile } from '../types';
 import {
   EMPTY_FILTERS,
   MOVE_IN_RANGE,
-  activeFilterCount,
   matchesSearch,
   moveInMode,
-  resetSection,
   setMoveInMode,
   setMoveInMonth,
-  toggleArea,
-  toggleLifestyle,
-  toggleTrait,
 } from './searchFilters';
 
 function makeProfile(over: Partial<Profile> = {}): Profile {
@@ -42,44 +37,6 @@ function makeProfile(over: Partial<Profile> = {}): Profile {
     ...over,
   };
 }
-
-describe('lifestyle filter', () => {
-  it('requires every selected trait (derived from habits) and ignores it when empty', () => {
-    const homebody = makeProfile({ habits: { cleanliness: 3, presence: 5, guests: 3, noise: 1 } });
-    const plain = makeProfile();
-    expect(matchesSearch(plain, EMPTY_FILTERS)).toBe(true);
-    const wfh = toggleLifestyle(EMPTY_FILTERS, 'workFromHome');
-    expect(matchesSearch(homebody, wfh)).toBe(true);
-    expect(matchesSearch(plain, wfh)).toBe(false);
-    const both = toggleLifestyle(wfh, 'vegan');
-    expect(matchesSearch(homebody, both)).toBe(false);
-  });
-
-  it('counts as an active section and resets', () => {
-    const f = toggleLifestyle(EMPTY_FILTERS, 'vegetarian');
-    expect(activeFilterCount(f)).toBe(1);
-    expect(resetSection(f, 'lifestyle').lifestyle).toEqual([]);
-    expect(toggleLifestyle(f, 'vegetarian').lifestyle).toEqual([]);
-  });
-});
-
-describe('conditions and areas never sit on both sides', () => {
-  it('toggleTrait keeps a trait out of the opposite list', () => {
-    const f = toggleTrait(toggleTrait(EMPTY_FILTERS, 'pets', 'include'), 'pets', 'exclude');
-    expect(f.include).toEqual([]);
-    expect(f.exclude).toEqual(['pets']);
-  });
-
-  it('toggleArea includes, excludes and deselects', () => {
-    let f = toggleArea(EMPTY_FILTERS, 'tlv', 'include');
-    expect(f.includeAreas).toEqual(['tlv']);
-    f = toggleArea(f, 'tlv', 'exclude');
-    expect(f.includeAreas).toEqual([]);
-    expect(f.excludeAreas).toEqual(['tlv']);
-    f = toggleArea(f, 'tlv', 'exclude');
-    expect(f.excludeAreas).toEqual([]);
-  });
-});
 
 describe('move-in modes', () => {
   it('maps flexible / soon / month onto the month window and back', () => {

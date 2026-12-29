@@ -4,11 +4,10 @@ import type { Profile } from '../types';
 import { CONDITION_IDS, LIFESTYLE_IDS, RETIRED_LIFESTYLE_IDS, conditionState, isEnforced, lifestyleOf, toggleCondition, toggleLifestyleOf, withConditionState } from './conditions';
 import { cardConditions } from './cardData';
 import { passesHardFilters } from './hardFilters';
-import { EMPTY_FILTERS, matchesSearch, toggleLanguageFilter, type SearchFilters } from './searchFilters';
+import { EMPTY_FILTERS, matchesSearch, toggleLanguageFilter } from './searchFilters';
 
 const neutralFilters = { ...SEED_PROFILES[0].filters, smokes: false, okWithSmoker: true, hasPet: false, okWithPet: true, keepsKosher: false, kosherIsDealBreaker: false, keepsShabbat: false, shabbatIsDealBreaker: false };
 const base = (): Profile => ({ ...SEED_PROFILES[0], id: 'me', filters: neutralFilters, languages: undefined, conditionPrefs: undefined, lifestyle: undefined });
-const f = (over: Partial<SearchFilters>): SearchFilters => ({ ...EMPTY_FILTERS, ...over });
 
 describe('condition states', () => {
   it('has the same four conditions in both sections', () => {
@@ -126,11 +125,6 @@ describe('Discover filters for the new fields', () => {
     expect(toggleLanguageFilter(flt, 'fr').languages).toEqual(['ru']);
   });
 
-  it('lifestyle filter uses the selected chips, including the new ones', () => {
-    const veg = { ...base(), lifestyle: ['vegetarian', 'lgbtq'] };
-    expect(matchesSearch(veg, f({ lifestyle: ['vegetarian'] }))).toBe(true);
-    expect(matchesSearch(veg, f({ lifestyle: ['vegan'] }))).toBe(false);
-  });
 });
 
 describe('own practice vs roommate preference (independence and legacy coupling)', () => {
