@@ -34,7 +34,7 @@ function Bar({ label, value }: { label: string; value: number }) {
   );
 }
 
-const CAT_LABEL: Record<CategoryKey, MessageKey> = { budget: 'card.catBudget', area: 'card.catArea', conditions: 'card.catConditions', lifestyle: 'card.catLifestyle', moveIn: 'card.catMoveIn' };
+const CAT_LABEL: Record<CategoryKey, MessageKey> = { budget: 'card.catBudget', conditions: 'card.catConditions', lifestyle: 'card.catLifestyle', moveIn: 'card.catMoveIn' };
 
 export default function CandidateDetail() {
   const { id = '' } = useParams();

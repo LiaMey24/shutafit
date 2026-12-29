@@ -72,13 +72,13 @@ describe('categoryScores', () => {
     expect(percent(['vegan'], [])).toBe(67);
   });
 
-  it('scores budget, area, conditions and lifestyle and omits move-in when unknown', () => {
+  it('scores budget, conditions and lifestyle (no area: it is a deal-breaker) and omits move-in when unknown', () => {
     const a = makeProfile();
     const b = makeProfile({ id: 'y' });
     b.filters = { ...b.filters, maxBudget: 4000, areas: ['tlv', 'jlm'], hasPet: true };
     const s = Object.fromEntries(categoryScores(a, b).map((c) => [c.key, c.percent]));
     expect(s.budget).toBe(75);
-    expect(s.area).toBe(100);
+    expect(s.area).toBeUndefined();
     expect(s.conditions).toBe(83); // pets differ, the other three practices match
     expect(s.lifestyle).toBe(100);
     expect(s.moveIn).toBeUndefined();

@@ -578,7 +578,6 @@ export const he = {
     nothingSelected: 'לא נבחרו תנאים.',
     matchHint: 'החלקה הצידה בחלק זה עוברת בין הלשוניות ואינה מסמנת התאמה או דחייה.',
     catBudget: 'תקציב',
-    catArea: 'אזור',
     catConditions: 'אורח חיים',
     catLifestyle: 'הרגלים',
     catMoveIn: 'תאריך כניסה',
