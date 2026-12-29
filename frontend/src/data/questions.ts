@@ -169,8 +169,8 @@ export const HABIT_QUESTIONS: ScaleQuestion<ScaleKey>[] = [
 
 export const SOCIAL_QUESTION = HABIT_QUESTIONS.find((q) => q.key === 'socialBattery')!;
 
-/** Scales whose wording starts at the high value, so value 5 sits at the START edge. Stored values keep their meaning. */
-export const REVERSED_SCALES: ScaleKey[] = ['socialBattery', 'partner'];
+/** Scales shown with value 5 at the START edge, so that the open, sociable end of the related scales is always on the same side. Stored values keep their meaning. */
+export const REVERSED_SCALES: ScaleKey[] = ['presence'];
 
 /** The stored values 1–5 in the order they are shown, start edge first. */
 export const scalePositions = (key: ScaleKey) => (REVERSED_SCALES.includes(key) ? [5, 4, 3, 2, 1] : [1, 2, 3, 4, 5]);

@@ -25,7 +25,7 @@ function cellOf(html: string, marker: 'you' | 'other'): number {
 describe('HabitScale (single, My Profile)', () => {
   it('puts the marker on the answered position with its label', () => {
     const html = render(<HabitScale habit="presence" mine={2} />);
-    expect(cellOf(html, 'you')).toBe(1);
+    expect(cellOf(html, 'you')).toBe(3); // presence is shown from value 5
     expect(html).toContain(he.habitScale.presence);
     expect(html).toContain(habitLevel('he', 'presence', 2)); // the selected label comes from the existing scale
     expect(html).toContain(habitLevel('he', 'presence', 1)); // endpoint labels are levels 1 and 5
@@ -56,7 +56,7 @@ describe('HabitScale (comparison)', () => {
   });
   it('value 5 is the fifth position, whatever the page direction does with it', () => {
     const html = render(<HabitScale habit="presence" compare mine={5} theirs={2} />);
-    expect([cellOf(html, 'you'), cellOf(html, 'other')]).toEqual([4, 1]);
+    expect([cellOf(html, 'you'), cellOf(html, 'other')]).toEqual([0, 3]);
     expect(html).not.toMatch(/dir="/); // no direction logic inside the scale: the grid follows the page direction
   });
   it('has an accessible text alternative with both answers', () => {
@@ -134,8 +134,11 @@ describe('HabitScaleInput (onboarding and My Profile editing)', () => {
       expect(html).toContain(habitLevel('he', q.key, 5));
     }
   });
-  it('shows social battery and partners from the high value, keeping the stored meaning', () => {
-    for (const habit of ['socialBattery', 'partner'] as const) {
+  it('shows presence from the high value and the sociable scales from the low one, keeping the stored meaning', () => {
+    for (const habit of ['socialBattery', 'partner', 'guests', 'noise'] as const) {
+      expect(cellOfInput(render(<HabitScaleInput habit={habit} value={5} onChange={noop} />))).toBe(4);
+    }
+    for (const habit of ['presence'] as const) {
       const html = render(<HabitScaleInput habit={habit} value={5} onChange={noop} />);
       expect(cellOfInput(html)).toBe(0);
       expect(html.indexOf(`>${habitLevel('he', habit, 5)}</span>`)).toBeLessThan(html.indexOf(`>${habitLevel('he', habit, 1)}</span>`));
@@ -145,7 +148,7 @@ describe('HabitScaleInput (onboarding and My Profile editing)', () => {
   it('shows the selected answer in full', () => {
     const html = render(<HabitScaleInput habit="presence" value={5} onChange={noop} />);
     expect(html).toContain(habitQuestion('he', 'presence').options[4]);
-    expect(cellOfInput(html)).toBe(4);
+    expect(cellOfInput(html)).toBe(0);
   });
   it('does not preselect anything when unanswered (0, missing or out of range)', () => {
     for (const v of [undefined, 0, 7]) {
