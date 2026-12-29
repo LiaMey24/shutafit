@@ -15,7 +15,7 @@ import { HABIT_QUESTIONS, scaleValue } from '../data/questions';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import { groupCompatibility } from './group';
 import { monthKey } from '../data/moveIn';
-import { EMPTY_FILTERS, activeFilterCount, cycleArea, matchesSearch, resetSection, toggleTrait, type SearchFilters } from './searchFilters';
+import { EMPTY_FILTERS, activeFilterCount, matchesSearch, resetSection, type SearchFilters } from './searchFilters';
 import { filterMatches, sortMatches, type MatchRow } from './matchList';
 import { useApp } from '../store/useApp';
 
@@ -201,34 +201,14 @@ describe('search filters', () => {
     expect(matchesSearch(makeProfile(), f({ gender: 'f' }))).toBe(false);
   });
 
-  it('includes and excludes lifestyle traits, never both', () => {
-    const smoker = withFilters({ smokes: true });
-    expect(matchesSearch(smoker, f({ include: ['smoking'] }))).toBe(true);
-    expect(matchesSearch(smoker, f({ exclude: ['smoking'] }))).toBe(false);
-    expect(matchesSearch(p, f({ include: ['smoking'] }))).toBe(false);
-    expect(matchesSearch(p, f({ exclude: ['smoking'] }))).toBe(true);
-    const both = toggleTrait(toggleTrait(EMPTY_FILTERS, 'smoking', 'include'), 'smoking', 'exclude');
-    expect(both.include).toEqual([]);
-    expect(both.exclude).toEqual(['smoking']);
-  });
-
-  it('includes and excludes areas', () => {
-    expect(matchesSearch(p, f({ includeAreas: ['jlm', 'tlv'] }))).toBe(true);
-    expect(matchesSearch(p, f({ includeAreas: ['jlm'] }))).toBe(false);
-    expect(matchesSearch(p, f({ excludeAreas: ['haifa'] }))).toBe(false);
-    expect(matchesSearch(p, f({ excludeAreas: ['jlm'] }))).toBe(true);
-    expect(cycleArea(cycleArea(EMPTY_FILTERS, 'tlv'), 'tlv').excludeAreas).toEqual(['tlv']);
-  });
-
   it('each section resets on its own', () => {
-    const busy = f({ age: [20, 25], budget: [2000, 3000], gender: 'f', include: ['pets'], exclude: ['smoking'], includeAreas: ['tlv'] });
-    expect(activeFilterCount(busy)).toBe(6);
+    const busy = f({ age: [20, 25], budget: [2000, 3000], gender: 'f', moveIn: [0, 1], languages: ['he'] });
+    expect(activeFilterCount(busy)).toBe(5);
     const afterAge = resetSection(busy, 'age');
     expect(afterAge.age).toEqual(EMPTY_FILTERS.age);
     expect(afterAge.budget).toEqual([2000, 3000]);
-    expect(afterAge.include).toEqual(['pets']);
-    expect(resetSection(busy, 'areas').includeAreas).toEqual([]);
-    expect(activeFilterCount(resetSection(resetSection(busy, 'include'), 'exclude'))).toBe(4);
+    expect(afterAge.languages).toEqual(['he']);
+    expect(activeFilterCount(resetSection(resetSection(afterAge, 'gender'), 'moveIn'))).toBe(2);
   });
 });
 

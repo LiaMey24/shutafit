@@ -4,8 +4,6 @@ import { areaLabel } from '../data/areas';
 import { Avatar, PageTitle, ScoreRing } from '../components/ui';
 import { ArrowIcon, ChatIcon, MatchesIcon, NoResultsIcon } from '../components/icons';
 import { GroupMatchList, useGroupMatches, type GroupMatch } from '../components/GroupCards';
-import ConfirmUnmatch from '../components/ConfirmUnmatch';
-import OptionsMenu from '../components/OptionsMenu';
 import GenderBadge from '../components/GenderBadge';
 import { useT } from '../i18n';
 import { filterGroupMatches, filterMatches, isNewMatch, matchDateLabel, sortMatches, type MatchFilter, type MatchSort, type MatchRow } from '../matching/matchList';
@@ -23,8 +21,8 @@ const chip = (active: boolean) =>
 
 /**
  * Matches (Stitch "Final UI" matches screen, individual matches only): photo, name and age, match
- * percentage, area and budget, a chat button and an options menu per match, plus search, filters,
- * "all / no chat yet" tabs, sorting and unmatch. Groups have their own tab (Groups.tsx).
+ * percentage, area and budget, and a chat button per match, plus search, filters,
+ * "all / no chat yet" tabs and sorting (unmatching is on the profile). Groups have their own tab (Groups.tsx).
  */
 export default function Matches() {
   const { t, lang, locale } = useT();
@@ -32,11 +30,9 @@ export default function Matches() {
   const me = useApp((s) => s.me)!;
   const matches = useApp((s) => s.matches);
   const messages = useApp((s) => s.messages);
-  const unmatch = useApp((s) => s.unmatch);
   const markMatchesSeen = useApp((s) => s.markMatchesSeen);
   const [sort, setSort] = useState<MatchSort>('newest');
   const [filter, setFilter] = useState<MatchFilter>('all');
-  const [confirmId, setConfirmId] = useState<string | null>(null);
   // Matches has its own search and filters. It never reads the Discover filters, so those cannot hide an existing match.
   const [filters, setFilters] = useState<SearchFilters>(EMPTY_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -84,14 +80,13 @@ export default function Matches() {
   });
   const now = Date.now();
   const visible = sortMatches(filterMatches(rows, filter), sort, locale).filter((r) => matchesSearch(getProfile(r.match.profileId)!, filters));
-  const confirming = confirmId ? getProfile(confirmId) : undefined;
 
   // Opening Matches marks the matches as seen (clears the bottom-nav counter). The 48 hour "New" label is unaffected.
   useEffect(() => {
     markMatchesSeen();
   }, [matches, markMatchesSeen]);
 
-  const searching = !isEmptyFilters(filters, 'matches');
+  const searching = !isEmptyFilters(filters);
   // The search and its filters describe one person, so group matches step aside while they are on.
   const shownGroups = personalOnly ? [] : onlyGroups ? groupItems : searching ? [] : filterGroupMatches(groupItems, filter);
   const empty = searching
@@ -122,7 +117,7 @@ export default function Matches() {
           {!focused && (
             <>
               <div className="mb-2">
-                <SearchBar scope="matches" filters={filters} onChange={setFilters} onOpenFilters={() => setSheetOpen(true)} />
+                <SearchBar filters={filters} onChange={setFilters} onOpenFilters={() => setSheetOpen(true)} />
               </div>
               <div role="group" aria-label={t('matches.title')} className="mb-2 flex flex-wrap gap-2">
                 {FILTERS.map((f) => (
@@ -178,9 +173,9 @@ export default function Matches() {
               return (
                 <li
                   key={p.id}
-                  // The whole card opens the full profile; clicks on the chat link, the options menu and its items are left alone.
+                  // The whole card opens the full profile; clicks on its links are left alone.
                   onClick={(e) => {
-                    if (!(e.target as HTMLElement).closest('a, button, [role="menu"]')) navigate(`/profile/${p.id}`);
+                    if (!(e.target as HTMLElement).closest('a, button')) navigate(`/profile/${p.id}`);
                   }}
                   className="cursor-pointer rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
                 >
@@ -217,13 +212,6 @@ export default function Matches() {
                       >
                         <ChatIcon width={18} height={18} /> {t('matches.chat')}
                       </Link>
-                      <OptionsMenu
-                        label={t('matches.options', { name: p.name })}
-                        items={[
-                          { label: t('matches.fullProfile'), onSelect: () => navigate(`/profile/${p.id}`) },
-                          { label: t('matches.unmatch'), danger: true, onSelect: () => setConfirmId(p.id) },
-                        ]}
-                      />
                     </div>
                   </div>
                 </li>
@@ -235,11 +223,7 @@ export default function Matches() {
 
       </div>
 
-      {sheetOpen && <FilterSheet scope="matches" filters={filters} onChange={setFilters} count={visible.length} onClose={() => setSheetOpen(false)} />}
-
-      {confirming && (
-        <ConfirmUnmatch name={confirming.name} onCancel={() => setConfirmId(null)} onConfirm={() => { unmatch(confirming.id); setConfirmId(null); }} />
-      )}
+      {sheetOpen && <FilterSheet filters={filters} onChange={setFilters} count={visible.length} onClose={() => setSheetOpen(false)} />}
     </div>
   );
 }

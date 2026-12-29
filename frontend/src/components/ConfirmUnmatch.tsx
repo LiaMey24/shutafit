@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useDialog } from '../a11y/useDialog';
 import { useT } from '../i18n';
 
-/** Confirmation dialog for cancelling a match (used from Matches and from the chat menu). */
+/** Confirmation dialog for cancelling a match (used from a match's profile and from the chat menu). */
 export default function ConfirmUnmatch({ name, onCancel, onConfirm }: { name: string; onCancel: () => void; onConfirm: () => void }) {
   const { t } = useT();
   const ref = useRef<HTMLDivElement>(null);

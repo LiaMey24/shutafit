@@ -5,6 +5,7 @@ import HabitScale, { HabitScaleLegend } from '../components/HabitScale';
 import { HobbyTags } from '../components/Personality';
 import { ConditionSubsections, hasConditions, PracticeTags } from '../components/ConditionUI';
 import { Hero, InsightsView, ScoreRing, Section } from '../components/ui';
+import ConfirmUnmatch from '../components/ConfirmUnmatch';
 import { areaLabel } from '../data/areas';
 import { HABIT_QUESTIONS, scaleValue } from '../data/questions';
 import { useT, type MessageKey } from '../i18n';
@@ -46,6 +47,8 @@ export default function CandidateDetail() {
   const swipe = useApp((s) => s.swipe);
   const left = useApp((s) => s.swipesLeft());
   const [showMatch, setShowMatch] = useState(false);
+  const unmatch = useApp((s) => s.unmatch);
+  const [confirming, setConfirming] = useState(false);
   const other = getProfile(id);
   if (!other) return <Navigate to="/discover" replace />;
 
@@ -141,6 +144,12 @@ export default function CandidateDetail() {
             <ConditionSubsections required={conditions.required} excluded={conditions.excluded} withIcons />
           </Section>
         )}
+
+        {isMatch && (
+          <button type="button" onClick={() => setConfirming(true)} className="min-h-[44px] w-full rounded-xl bg-slate-100 py-2 text-sm font-semibold text-coral-700">
+            {t('matches.unmatch')}
+          </button>
+        )}
       </div>
 
       <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[430px] gap-3 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent dark:from-[#12141f] dark:via-[#12141f] px-4 pt-6 pb-4">
@@ -163,6 +172,10 @@ export default function CandidateDetail() {
           </>
         ) : null}
       </div>
+
+      {confirming && (
+        <ConfirmUnmatch name={other.name} onCancel={() => setConfirming(false)} onConfirm={() => { unmatch(id); navigate('/matches', { replace: true }); }} />
+      )}
 
       {showMatch && <MatchModal me={me} other={other} onClose={() => navigate('/discover')} />}
     </div>
