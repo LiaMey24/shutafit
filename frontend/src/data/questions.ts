@@ -127,12 +127,12 @@ export const HABIT_QUESTIONS: ScaleQuestion<ScaleKey>[] = [
     key: 'cleanliness',
     topic: 'ניקיון וסדר',
     question: 'הגעת הביתה ואת/ה רואה שנשארו כלים בכיור. איך את/ה עם זה?',
-    options: ['לא מפריע לי במיוחד, בית זה לא מוזיאון', 'לא מתרגש/ת, כל עוד זה לא נערם', 'מעדיף/ה כיור נקי, אבל לא עושה מזה עניין', 'מפריע לי, לא אוהב/ת לראות כלים בכיור', 'אין דבר כזה אצלי, כלים שוטפים מיד'],
+    options: ['לא מתרגש/ת, בית זה לא מוזיאון', 'לא מפריע לי במיוחד, כל עוד זה לא נערם', 'מעדיף/ה כיור נקי, אבל לא עושה מזה עניין', 'מפריע לי, לא אוהב/ת לראות כלים בכיור', 'אין דבר כזה אצלי, כלים שוטפים מיד'],
     levels: ['לא קריטי לי', 'די זורם/ת', 'תלוי', 'חשוב לי', 'לא בא בחשבון'],
   },
   {
     key: 'socialBattery',
-    topic: 'אווירה חברתית',
+    topic: 'אנרגיה חברתית',
     question: 'סוף היום הגיע, והשותפים מציעים לשבת יחד בסלון. את/ה בפנים?',
     options: ['מעדיף/ה את השקט שלי', 'לא ממש, שלום קצר ולחדר', 'תלוי במצב הרוח', 'בדרך כלל כן', 'כל עוד אין לי תכניות, אשמח לזמן איכות עם השותפים'],
     levels: ['כנראה שלא', 'לא ממש', 'תלוי', 'בדרך כלל כן', 'אני בפנים'],
@@ -169,8 +169,8 @@ export const HABIT_QUESTIONS: ScaleQuestion<ScaleKey>[] = [
 
 export const SOCIAL_QUESTION = HABIT_QUESTIONS.find((q) => q.key === 'socialBattery')!;
 
-/** Scales whose wording starts at the high value, so value 5 sits at the START edge. Stored values keep their meaning. */
-export const REVERSED_SCALES: ScaleKey[] = ['socialBattery', 'partner'];
+/** Scales shown with value 5 at the START edge, so that the open, sociable end of the related scales is always on the same side. Stored values keep their meaning. */
+export const REVERSED_SCALES: ScaleKey[] = ['presence'];
 
 /** The stored values 1–5 in the order they are shown, start edge first. */
 export const scalePositions = (key: ScaleKey) => (REVERSED_SCALES.includes(key) ? [5, 4, 3, 2, 1] : [1, 2, 3, 4, 5]);

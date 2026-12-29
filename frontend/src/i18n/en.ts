@@ -14,7 +14,7 @@ export const en: Messages = {
   habitScale: {
     cleanliness: 'Cleanliness and tidiness',
     noise: 'Noise level',
-    socialBattery: 'Social vibe',
+    socialBattery: 'Social energy',
     guests: 'Friends visiting',
     partner: 'Partners staying over',
     presence: 'Presence at home',
