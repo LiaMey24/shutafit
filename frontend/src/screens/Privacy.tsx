@@ -12,6 +12,7 @@ const UPDATED = '2026-12-30';
  * so a change to what is stored or who can read it (migrations, routes.ts, cloud.ts) must change the text.
  */
 const SECTIONS: { title: MessageKey; items: MessageKey[] }[] = [
+  { title: 'privacy.whyTitle', items: ['privacy.whyMatch', 'privacy.whyShow', 'privacy.whyChat'] },
   { title: 'privacy.collectTitle', items: ['privacy.collectAccount', 'privacy.collectProfile', 'privacy.collectLife', 'privacy.collectOlder', 'privacy.collectActivity'] },
   { title: 'privacy.whereTitle', items: ['privacy.whereCloud', 'privacy.wherePhoto', 'privacy.whereBrowser', 'privacy.whereLocal'] },
   { title: 'privacy.whoTitle', items: ['privacy.whoProfile', 'privacy.whoEmail', 'privacy.whoSwipes', 'privacy.whoChat', 'privacy.whoGroups', 'privacy.whoTeam'] },
