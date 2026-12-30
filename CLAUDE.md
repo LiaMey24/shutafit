@@ -147,6 +147,10 @@ Every new feature goes through these steps in order:
 
 Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
 
+## Unknown addresses
+
+- Any other route shows `src/screens/NotFound.tsx` (heading and a link to "/"), instead of redirecting. Its title comes from `titleFor` in `src/a11y/RouteA11y.tsx`, which keeps its own `ROUTES` list: add every new route of `App.tsx` there, or it is titled "page not found".
+
 ## Login
 
 - `src/screens/Login.tsx` is both sign-in and sign-up. The password field has a show/hide button (`login.showPassword` / `hidePassword`, the label says what pressing does); its wrapper is `dir="ltr"` like the field, so the button sits after the text in both languages.

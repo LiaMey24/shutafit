@@ -74,7 +74,13 @@ export const he = {
     light: 'מצב בהיר',
     dark: 'מצב כהה',
   },
+  notFound: {
+    title: 'העמוד לא נמצא',
+    body: 'אין עמוד בכתובת הזו.',
+    home: 'לדף הבית',
+  },
   titles: {
+    notFound: 'העמוד לא נמצא',
     welcome: 'ברוכים הבאים',
     onboardingEdit: 'עריכת פרופיל ושאלון',
     onboardingNew: 'הרשמה ושאלון',
