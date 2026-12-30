@@ -147,6 +147,10 @@ Every new feature goes through these steps in order:
 
 Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
 
+## Login
+
+- `src/screens/Login.tsx` is both sign-in and sign-up. The password field has a show/hide button (`login.showPassword` / `hidePassword`, the label says what pressing does); its wrapper is `dir="ltr"` like the field, so the button sits after the text in both languages.
+
 ## Share preview and home screen
 
 - `frontend/index.html` has the description and Open Graph tags, and `frontend/public/manifest.webmanifest` lets the app be added to the home screen (icon: `icon.svg`, no service worker). Link readers do not run the app, so these texts are fixed Hebrew, outside `src/i18n`; keep the description the same in both files. The PNGs in `public/` (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `og-image.png`) were drawn from `icon.svg`; redraw them if it changes. `og:image` needs a full address, so `frontend/shareImage.ts` (a Vite plugin) adds it at build time from `RAILWAY_PUBLIC_DOMAIN` (each environment gets its own domain) or `SITE_URL`; with neither there is no tag.

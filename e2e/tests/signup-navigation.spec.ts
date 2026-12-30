@@ -8,7 +8,7 @@ test('a new account can go back from the first sign-up step to the landing page'
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
   await page.getByLabel('שם').fill('Navya');
   await page.getByLabel('אימייל').fill('navya@example.test');
-  await page.getByLabel('סיסמה').fill('local-e2e-only');
+  await page.getByLabel('סיסמה', { exact: true }).fill('local-e2e-only');
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
   await expect(page).toHaveURL(/onboarding/);
 
