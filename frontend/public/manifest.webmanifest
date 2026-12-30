@@ -1,0 +1,12 @@
+{
+  "name": "Shutafit",
+  "short_name": "Shutafit",
+  "description": "התאמת שותפים לדירה לפי אורח חיים, עוד לפני שמחפשים דירה.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#7845b5",
+  "background_color": "#ffffff",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
