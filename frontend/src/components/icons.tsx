@@ -39,7 +39,7 @@ export const ArrowIcon = (p: SVGProps<SVGSVGElement>) => (
  */
 import { createElement, type ComponentType } from 'react';
 import {
-  Accessibility, ArrowUpDown, Camera, Image, BedDouble, CalendarDays, Eye, LogOut, Pencil, Volume2, Cigarette, Check, Flame, PawPrint, Users, Utensils, ChevronDown, ChevronRight, ChevronUp, Crown, Flag, Heart, HeartHandshake, House, Languages, MapPin, MessageCircle,
+  Accessibility, ArrowUpDown, Camera, Image, BedDouble, CalendarDays, Eye, EyeOff, LogOut, Pencil, Volume2, Cigarette, Check, Flame, PawPrint, Users, Utensils, ChevronDown, ChevronRight, ChevronUp, Crown, Flag, Heart, HeartHandshake, House, Languages, MapPin, MessageCircle,
   Moon, SearchX, Settings, SlidersHorizontal, Sparkles, Sun, TriangleAlert, Wallet, X, Zap,
   type LucideProps,
 } from 'lucide-react';
@@ -80,6 +80,7 @@ export const KosherIcon = ui(Utensils);
 export const SortIcon = ui(ArrowUpDown);
 export const PencilIcon = ui(Pencil);
 export const EyeIcon = ui(Eye);
+export const EyeOffIcon = ui(EyeOff);
 export const AccessibilityIcon = ui(Accessibility);
 export const BedIcon = ui(BedDouble);
 export const NoiseIcon = ui(Volume2);

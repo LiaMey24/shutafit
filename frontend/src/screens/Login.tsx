@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { authErrorKey, useAuth } from '../auth/useAuth';
 import { useT } from '../i18n';
+import { EyeIcon, EyeOffIcon } from '../components/icons';
 
 const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 placeholder:text-slate-500 focus:border-brand-400';
 
@@ -15,6 +16,7 @@ export default function Login() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -60,18 +62,31 @@ export default function Login() {
         </div>
         <div>
           <label htmlFor="password" className="mb-1 block font-medium">{t('login.password')}</label>
-          <input
-            id="password"
-            type="password"
-            dir="ltr"
-            className={`${input} text-start`}
-            autoComplete={signup ? 'new-password' : 'current-password'}
-            minLength={signup ? 8 : undefined}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            aria-describedby={signup ? 'pw-hint' : undefined}
-            required
-          />
+          {/* LTR like the field, so the button sits after the text in both languages. */}
+          <div dir="ltr" className="relative">
+            <input
+              id="password"
+              type={showPassword ? 'text' : 'password'}
+              className={`${input} pe-12 text-start`}
+              autoCapitalize="none"
+              spellCheck={false}
+              autoComplete={signup ? 'new-password' : 'current-password'}
+              minLength={signup ? 8 : undefined}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-describedby={signup ? 'pw-hint' : undefined}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
+              aria-controls="password"
+              className="absolute inset-y-0 end-0 flex w-12 items-center justify-center rounded-xl text-slate-600"
+            >
+              {showPassword ? <EyeOffIcon size={20} /> : <EyeIcon size={20} />}
+            </button>
+          </div>
           {signup && <p id="pw-hint" className="mt-1 text-sm text-slate-700">{t('login.passwordHint')}</p>}
         </div>
 
