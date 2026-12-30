@@ -6,6 +6,7 @@ import { StorageFullError, useApp } from '../store/useApp';
 import { cloudConfigured } from '../lib/neon';
 import { useT } from '../i18n';
 import type { Profile } from '../types';
+import PrivacyLink from '../components/PrivacyLink';
 import PhotoPicker from '../photo/PhotoPicker';
 import { PrimaryButton, Section } from '../components/ui';
 import { Chip } from '../components/design';
@@ -225,6 +226,7 @@ export default function Onboarding() {
               <HobbyFields value={d} update={setD} />
             </Section>
             <textarea className={`${input} min-h-24`} maxLength={200} aria-label={t('onboarding.fields.bioPlaceholder')} placeholder={t('onboarding.fields.bioPlaceholder')} value={d.bio} onChange={(e) => setD({ ...d, bio: e.target.value })} />
+            {!existing && <PrivacyLink newTab />}
           </>
         )}
 

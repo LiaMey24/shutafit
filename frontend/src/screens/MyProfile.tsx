@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
+import PrivacyLink from '../components/PrivacyLink';
 import PhotoPicker from '../photo/PhotoPicker';
 import { HobbyFields, HobbyTags } from '../components/Personality';
 import { PageTitle } from '../components/ui';
@@ -351,6 +352,7 @@ export default function MyProfile() {
             </div>
           </ProfileSection>
         )}
+        <PrivacyLink />
       </div>
 
       {confirming === 'reset' && (

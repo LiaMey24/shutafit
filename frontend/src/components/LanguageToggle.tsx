@@ -22,7 +22,7 @@ export default function LanguageToggle() {
           setLang(next);
           setAnnounce(next === 'he' ? 'השפה שונתה לעברית' : 'Language changed to English');
         }}
-        className="pointer-events-auto absolute top-3 end-[7.25rem] flex h-10 w-10 items-center justify-center rounded-full bg-white text-sm font-bold text-brand-600 shadow-lg ring-1 ring-slate-200 transition hover:scale-105"
+        className="pointer-events-auto absolute top-[12px] end-[116px] flex h-[40px] w-[40px] items-center justify-center rounded-full bg-white text-[14px] font-bold text-brand-600 shadow-lg ring-1 ring-slate-200 transition hover:scale-105"
       >
         {next === 'en' ? 'EN' : 'עב'}
       </button>

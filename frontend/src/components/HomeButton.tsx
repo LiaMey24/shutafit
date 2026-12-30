@@ -14,7 +14,7 @@ export default function HomeButton() {
         type="button"
         aria-label={t('nav.home')}
         onClick={() => navigate('/discover')}
-        className="pointer-events-auto absolute top-3 start-3 flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-600 shadow-lg ring-1 ring-slate-200 transition hover:scale-105"
+        className="pointer-events-auto absolute top-[12px] start-[12px] flex h-[40px] w-[40px] items-center justify-center rounded-full bg-white text-brand-600 shadow-lg ring-1 ring-slate-200 transition hover:scale-105"
       >
         <HouseIcon />
       </button>
