@@ -147,6 +147,10 @@ Every new feature goes through these steps in order:
 
 Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
 
+## Share preview and home screen
+
+- `frontend/index.html` has the description and Open Graph tags, and `frontend/public/manifest.webmanifest` lets the app be added to the home screen (icon: `icon.svg`, no service worker). Link readers do not run the app, so these texts are fixed Hebrew, outside `src/i18n`; keep the description the same in both files. There is no `og:image` or `apple-touch-icon` yet: both need a PNG, and `og:image` also an absolute address.
+
 ## Profile picture
 
 - `src/photo/PhotoPicker.tsx` is the one picker, used in Onboarding (updates the draft) and MyProfile (saves at once). Its dialog has four steps: `view` (large picture, replace, remove), `choose` (gallery or camera), `camera` and `crop`. Nothing is saved before the crop step is confirmed. The dialog is `z-[65]`: above the Home and theme buttons, below the accessibility dialog.
