@@ -1,11 +1,15 @@
 import { useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, matchPath } from 'react-router-dom';
 import { getProfile, useApp } from '../store/useApp';
 import { focusMain } from './useDialog';
 import { translate, useLang, useT, type Lang } from '../i18n';
 
+/** The patterns of the routes in App.tsx (a new route goes here too); any other address is "page not found". */
+const ROUTES = ['/', '/welcome', '/login', '/onboarding', '/accessibility', '/discover', '/profile/:id', '/matches', '/chats', '/chat/:id', '/groups', '/groups/:id', '/groups/:id/chat', '/me', '/me/card'];
+
 function titleFor(path: string, hasProfile: boolean, lang: Lang): string | null {
   const t = (key: Parameters<typeof translate>[1], p?: Record<string, string>) => translate(lang, key, p);
+  if (!ROUTES.some((route) => matchPath(route, path))) return t('titles.notFound');
   const [, section, id] = path.split('/');
   const name = id ? getProfile(id)?.name : undefined;
   switch (section) {

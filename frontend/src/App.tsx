@@ -24,6 +24,7 @@ import Chats from './screens/Chats';
 import ProfileCardPreview from './screens/ProfileCardPreview';
 import Landing from './screens/Landing';
 import Login from './screens/Login';
+import NotFound from './screens/NotFound';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
@@ -151,7 +152,7 @@ export default function App() {
             <Route path="/groups/:id/chat" element={<RequireAuth><RequireProfile><GroupChat /></RequireProfile></RequireAuth>} />
             <Route path="/me/card" element={<RequireAuth><WithNav><ProfileCardPreview /></WithNav></RequireAuth>} />
             <Route path="/me" element={<RequireAuth><WithNav><MyProfile /></WithNav></RequireAuth>} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
         <HomeButton />

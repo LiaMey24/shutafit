@@ -79,7 +79,13 @@ export const he = {
     body: 'אירעה תקלה בתצוגה. טעינה מחדש אמורה לעזור.',
     reload: 'טעינה מחדש',
   },
+  notFound: {
+    title: 'העמוד לא נמצא',
+    body: 'אין עמוד בכתובת הזו.',
+    home: 'לדף הבית',
+  },
   titles: {
+    notFound: 'העמוד לא נמצא',
     welcome: 'ברוכים הבאים',
     onboardingEdit: 'עריכת פרופיל ושאלון',
     onboardingNew: 'הרשמה ושאלון',
@@ -126,6 +132,8 @@ export const he = {
     email: 'אימייל',
     password: 'סיסמה',
     passwordHint: 'לפחות 8 תווים.',
+    showPassword: 'הצגת הסיסמה',
+    hidePassword: 'הסתרת הסיסמה',
     busy: 'רגע...',
     signInButton: 'כניסה',
     signUpButton: 'הרשמה',

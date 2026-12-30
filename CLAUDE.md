@@ -151,6 +151,18 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 
 - `src/components/ErrorBoundary.tsx` wraps the whole app in `main.tsx`: a render error shows a message and a reload button instead of a white screen. It does not catch errors in event handlers or async code.
 
+## Unknown addresses
+
+- Any other route shows `src/screens/NotFound.tsx` (heading and a link to "/"), instead of redirecting. Its title comes from `titleFor` in `src/a11y/RouteA11y.tsx`, which keeps its own `ROUTES` list: add every new route of `App.tsx` there, or it is titled "page not found".
+
+## Login
+
+- `src/screens/Login.tsx` is both sign-in and sign-up. The password field has a show/hide button (`login.showPassword` / `hidePassword`, the label says what pressing does); its wrapper is `dir="ltr"` like the field, so the button sits after the text in both languages.
+
+## Share preview and home screen
+
+- `frontend/index.html` has the description and Open Graph tags, and `frontend/public/manifest.webmanifest` lets the app be added to the home screen (icon: `icon.svg`, no service worker). Link readers do not run the app, so these texts are fixed Hebrew, outside `src/i18n`; keep the description the same in both files. The PNGs in `public/` (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `og-image.png`) were drawn from `icon.svg`; redraw them if it changes. `og:image` needs a full address, so `frontend/shareImage.ts` (a Vite plugin) adds it at build time from `RAILWAY_PUBLIC_DOMAIN` (each environment gets its own domain) or `SITE_URL`; with neither there is no tag.
+
 ## Profile picture
 
 - `src/photo/PhotoPicker.tsx` is the one picker, used in Onboarding (updates the draft) and MyProfile (saves at once). Its dialog has four steps: `view` (large picture, replace, remove), `choose` (gallery or camera), `camera` and `crop`. Nothing is saved before the crop step is confirmed. The dialog is `z-[65]`: above the Home and theme buttons, below the accessibility dialog.

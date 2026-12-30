@@ -77,7 +77,13 @@ export const en: Messages = {
     body: 'The screen could not be shown. Reloading should help.',
     reload: 'Reload',
   },
+  notFound: {
+    title: 'Page not found',
+    body: 'There is no page at this address.',
+    home: 'Go to home page',
+  },
   titles: {
+    notFound: 'Page not found',
     welcome: 'Welcome',
     onboardingEdit: 'Edit profile and questionnaire',
     onboardingNew: 'Sign up and questionnaire',
@@ -124,6 +130,8 @@ export const en: Messages = {
     email: 'Email',
     password: 'Password',
     passwordHint: 'At least 8 characters.',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     busy: 'One moment...',
     signInButton: 'Log in',
     signUpButton: 'Sign up',
