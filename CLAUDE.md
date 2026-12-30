@@ -147,6 +147,10 @@ Every new feature goes through these steps in order:
 
 Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
 
+## Unknown addresses
+
+- Any other route shows `src/screens/NotFound.tsx` (heading and a link to "/"), instead of redirecting. Its title comes from `titleFor` in `src/a11y/RouteA11y.tsx`, which keeps its own `ROUTES` list: add every new route of `App.tsx` there, or it is titled "page not found".
+
 ## Profile picture
 
 - `src/photo/PhotoPicker.tsx` is the one picker, used in Onboarding (updates the draft) and MyProfile (saves at once). Its dialog has four steps: `view` (large picture, replace, remove), `choose` (gallery or camera), `camera` and `crop`. Nothing is saved before the crop step is confirmed. The dialog is `z-[65]`: above the Home and theme buttons, below the accessibility dialog.

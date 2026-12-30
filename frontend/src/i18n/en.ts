@@ -72,7 +72,13 @@ export const en: Messages = {
     light: 'Light mode',
     dark: 'Dark mode',
   },
+  notFound: {
+    title: 'Page not found',
+    body: 'There is no page at this address.',
+    home: 'Go to home page',
+  },
   titles: {
+    notFound: 'Page not found',
     welcome: 'Welcome',
     onboardingEdit: 'Edit profile and questionnaire',
     onboardingNew: 'Sign up and questionnaire',
