@@ -28,13 +28,14 @@ export function createApp(origins: string[], auth: RequestHandler, { behindRailw
     }
   });
 
-  // Answers hold personal data, so nothing may keep a copy. The limit comes before the body is read.
-  const noStore: RequestHandler = (_req, res, next) => {
-    res.set('Cache-Control', 'no-store');
+  // Answers hold personal data: only this browser may keep a copy, and it must ask before using it. That
+  // keeps ETags working, so an unchanged poll is an empty 304. The limit comes before the body is read.
+  const privateCache: RequestHandler = (_req, res, next) => {
+    res.set('Cache-Control', 'private, no-cache');
     next();
   };
   // Photos are sent as data URLs, hence the larger body limit.
-  app.use('/api', noStore, auth, limit.user, express.json({ limit: '8mb' }), api);
+  app.use('/api', privateCache, auth, limit.user, express.json({ limit: '8mb' }), api);
 
   const onError: ErrorRequestHandler = (err, req, res, _next) => {
     // A rejected token (see requireUser): counted against the address, apart from signed-in traffic.

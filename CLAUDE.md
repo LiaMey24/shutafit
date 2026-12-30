@@ -77,7 +77,7 @@ Railway project `shutafit` in Lia's Railway account (built with the Railway CLI;
 
 - `backend/src/limits.ts`, per minute and counted in memory (a restart resets it; several instances would each count separately): 1200 signed-in requests per **account**, 300 rejected tokens per **address**, 120 health checks per address. An address is never used to limit a signed-in request, so a shared network or a proxy address cannot block real users, and a bad-token flood does not touch them. Raise `LIMITS.user` if polling gets heavier (today: two calls per 15 s plus one per real match, and one per 3 s in an open chat).
 - The address comes from `X-Real-IP` only on Railway (`RAILWAY_ENVIRONMENT_NAME` is set), whose proxy writes it; anywhere else it is the socket address. `X-Forwarded-For` and `trust proxy` are not used.
-- `app.ts` sends Helmet's headers with `default-src 'none'` (the backend only answers JSON) and `Cache-Control: no-store` on `/api`. `requireUser` passes a rejected token to the error handler, which counts it. Helmet stays on 8 while `engines` allows Node 20.
+- `app.ts` sends Helmet's headers with `default-src 'none'` (the backend only answers JSON) and `Cache-Control: private, no-cache` on `/api` (not `no-store`: polling relies on ETags, so an unchanged answer is an empty 304). The rejected-token limit counts, it does not block: the token is still checked, only the answer becomes 429. `requireUser` passes a rejected token to the error handler, which counts it. Helmet stays on 8 while `engines` allows Node 20.
 
 ## Accessibility
 

@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import type { RequestHandler } from 'express';
 import { afterEach, expect, it } from 'vitest';
 import { createApp, type AppOptions } from './app.js';
+import { requireUser } from './auth.js';
 
 const limits = { user: 3, failedAuth: 2, health: 2 };
 // Stands in for requireUser: "Bearer <id>" is that user, no token is rejected the same way.
@@ -79,6 +80,31 @@ it('lets the app read a refusal, and sends the security headers', async () => {
   expect(res.headers.get('content-security-policy')).toContain("default-src 'none'");
   expect(res.headers.get('strict-transport-security')).toBeTruthy();
   expect(res.headers.get('x-content-type-options')).toBe('nosniff');
-  expect(res.headers.get('cache-control')).toBe('no-store');
+  expect(res.headers.get('cache-control')).toBe('private, no-cache');
   expect(res.headers.get('x-powered-by')).toBeNull();
+});
+
+/** For requests the helper above cannot make: another method, a body, or the real login check. */
+function listen(check: RequestHandler, over: Partial<typeof limits>) {
+  server = createApp(['http://app.example.test'], check, { limits: { ...limits, ...over } }).listen(0);
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}${call}`;
+}
+
+it('counts tokens refused by the real login check', async () => {
+  const url = listen(requireUser('https://auth.example.test/db/auth', async () => new Uint8Array()), { failedAuth: 1 });
+  const bad = () => fetch(url, { headers: { Authorization: 'Bearer garbage' } });
+  expect(await statuses(2, bad)).toEqual([401, 429]);
+});
+
+it('refuses an account over its limit before reading the body', async () => {
+  const url = listen(auth, { user: 1 });
+  const post = () => fetch(url, { method: 'POST', headers: { Authorization: 'Bearer noa', 'Content-Type': 'application/json' }, body: '{broken' });
+  expect(await statuses(2, post)).toEqual([400, 429]);
+});
+
+it('never counts or refuses a CORS preflight', async () => {
+  const url = listen(auth, { failedAuth: 1 });
+  const preflight = () => fetch(url, { method: 'OPTIONS', headers: { Origin: 'http://app.example.test' } });
+  expect(await statuses(3, preflight)).toEqual([204, 204, 204]);
+  expect((await fetch(url)).status).toBe(401);
 });
