@@ -72,6 +72,11 @@ export const en: Messages = {
     light: 'Light mode',
     dark: 'Dark mode',
   },
+  crash: {
+    title: 'Something went wrong',
+    body: 'The screen could not be shown. Reloading should help.',
+    reload: 'Reload',
+  },
   notFound: {
     title: 'Page not found',
     body: 'There is no page at this address.',

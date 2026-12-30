@@ -147,6 +147,10 @@ Every new feature goes through these steps in order:
 
 Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
 
+## Crash screen
+
+- `src/components/ErrorBoundary.tsx` wraps the whole app in `main.tsx`: a render error shows a message and a reload button instead of a white screen. It does not catch errors in event handlers or async code.
+
 ## Unknown addresses
 
 - Any other route shows `src/screens/NotFound.tsx` (heading and a link to "/"), instead of redirecting. Its title comes from `titleFor` in `src/a11y/RouteA11y.tsx`, which keeps its own `ROUTES` list: add every new route of `App.tsx` there, or it is titled "page not found".
