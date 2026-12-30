@@ -11,4 +11,7 @@ env('DATABASE_URL');
 const origins = env('FRONTEND_ORIGIN').split(',').map((s) => s.trim().replace(/\/$/, ''));
 const port = Number(process.env.PORT ?? 3001);
 
-createApp(origins, requireUser(env('NEON_AUTH_URL'))).listen(port, () => console.log(`API listening on ${port}`));
+// Railway sets this variable; it decides whether X-Real-IP can be believed (see limits.ts).
+const behindRailway = Boolean(process.env.RAILWAY_ENVIRONMENT_NAME);
+
+createApp(origins, requireUser(env('NEON_AUTH_URL')), { behindRailway }).listen(port, () => console.log(`API listening on ${port}`));
