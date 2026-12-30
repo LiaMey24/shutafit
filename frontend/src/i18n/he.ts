@@ -121,6 +121,8 @@ export const he = {
     email: 'אימייל',
     password: 'סיסמה',
     passwordHint: 'לפחות 8 תווים.',
+    showPassword: 'הצגת הסיסמה',
+    hidePassword: 'הסתרת הסיסמה',
     busy: 'רגע...',
     signInButton: 'כניסה',
     signUpButton: 'הרשמה',

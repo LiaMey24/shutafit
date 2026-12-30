@@ -147,6 +147,10 @@ Every new feature goes through these steps in order:
 
 Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
 
+## Login
+
+- `src/screens/Login.tsx` is both sign-in and sign-up. The password field has a show/hide button (`login.showPassword` / `hidePassword`, the label says what pressing does); its wrapper is `dir="ltr"` like the field, so the button sits after the text in both languages.
+
 ## Profile picture
 
 - `src/photo/PhotoPicker.tsx` is the one picker, used in Onboarding (updates the draft) and MyProfile (saves at once). Its dialog has four steps: `view` (large picture, replace, remove), `choose` (gallery or camera), `camera` and `crop`. Nothing is saved before the crop step is confirmed. The dialog is `z-[65]`: above the Home and theme buttons, below the accessibility dialog.

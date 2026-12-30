@@ -119,6 +119,8 @@ export const en: Messages = {
     email: 'Email',
     password: 'Password',
     passwordHint: 'At least 8 characters.',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     busy: 'One moment...',
     signInButton: 'Log in',
     signUpButton: 'Sign up',
