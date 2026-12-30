@@ -119,6 +119,12 @@ Ages are whole numbers from 18 to 99. `src/data/age.ts` (`MIN_AGE`, `MAX_AGE`, `
 
 `cd e2e && npm install && npm test`: the real frontend, backend and migrations against a throwaway local Postgres, with the login service stubbed (`frontend/e2e/neon.stub.ts`). Uses the installed Chrome. It never touches Neon. `e2e/server.ts` copies Neon's default privileges, so the tests also catch missing revokes.
 
+## Privacy page
+
+- `src/screens/Privacy.tsx` at `/privacy` is public (no login), Hebrew and English (`privacy` block in the dictionaries). It is linked from the sign-up form and the first sign-up step (new tab, so typed answers stay) and from the bottom of My Profile (`components/PrivacyLink.tsx`).
+- Every sentence describes what the code does today. **A change to what is collected, stored, or who can read it (a migration, `routes.ts`, `groups.ts`, `cloud.ts`, a new outside service) must update the text and its `UPDATED` date.** The app has no account deletion: the page asks people to email the address used in the accessibility statement, so the team handles such requests by hand.
+- The floating Home, theme and language buttons are sized in px (like the accessibility button), so large text never makes them cover each other.
+
 ## Real-user deck, matching and chat
 
 - The deck (`buildDeck` in `src/store/useApp.ts`, pure logic in `src/store/deck.ts` with tests) merges the 20 demo profiles with real users (`profiles` rows with is_demo=false, not me), loaded into the store as `others`. Ids of real users are their auth user ids. `getProfile` looks in demo profiles first, then `others`.
