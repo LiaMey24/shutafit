@@ -149,7 +149,7 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 
 ## Share preview and home screen
 
-- `frontend/index.html` has the description and Open Graph tags, and `frontend/public/manifest.webmanifest` lets the app be added to the home screen (icon: `icon.svg`, no service worker). Link readers do not run the app, so these texts are fixed Hebrew, outside `src/i18n`; keep the description the same in both files. There is no `og:image` or `apple-touch-icon` yet: both need a PNG, and `og:image` also an absolute address.
+- `frontend/index.html` has the description and Open Graph tags, and `frontend/public/manifest.webmanifest` lets the app be added to the home screen (icon: `icon.svg`, no service worker). Link readers do not run the app, so these texts are fixed Hebrew, outside `src/i18n`; keep the description the same in both files. The PNGs in `public/` (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `og-image.png`) were drawn from `icon.svg`; redraw them if it changes. `og:image` needs a full address, so `frontend/shareImage.ts` (a Vite plugin) adds it at build time from `RAILWAY_PUBLIC_DOMAIN` (each environment gets its own domain) or `SITE_URL`; with neither there is no tag.
 
 ## Profile picture
 
