@@ -147,6 +147,10 @@ Every new feature goes through these steps in order:
 
 Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
 
+## Crash screen
+
+- `src/components/ErrorBoundary.tsx` wraps the whole app in `main.tsx`: a render error shows a message and a reload button instead of a white screen. It does not catch errors in event handlers or async code.
+
 ## Profile picture
 
 - `src/photo/PhotoPicker.tsx` is the one picker, used in Onboarding (updates the draft) and MyProfile (saves at once). Its dialog has four steps: `view` (large picture, replace, remove), `choose` (gallery or camera), `camera` and `crop`. Nothing is saved before the crop step is confirmed. The dialog is `z-[65]`: above the Home and theme buttons, below the accessibility dialog.

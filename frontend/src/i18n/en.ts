@@ -72,6 +72,11 @@ export const en: Messages = {
     light: 'Light mode',
     dark: 'Dark mode',
   },
+  crash: {
+    title: 'Something went wrong',
+    body: 'The screen could not be shown. Reloading should help.',
+    reload: 'Reload',
+  },
   titles: {
     welcome: 'Welcome',
     onboardingEdit: 'Edit profile and questionnaire',

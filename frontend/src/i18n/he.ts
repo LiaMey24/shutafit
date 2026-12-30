@@ -74,6 +74,11 @@ export const he = {
     light: 'מצב בהיר',
     dark: 'מצב כהה',
   },
+  crash: {
+    title: 'משהו השתבש',
+    body: 'אירעה תקלה בתצוגה. טעינה מחדש אמורה לעזור.',
+    reload: 'טעינה מחדש',
+  },
   titles: {
     welcome: 'ברוכים הבאים',
     onboardingEdit: 'עריכת פרופיל ושאלון',
