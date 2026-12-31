@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import type { Query, User } from './db.js';
 import { groups } from './groups.js';
+import { reports } from './reports.js';
 import { BadRequest, handle, text } from './http.js';
 import { hobbyIds } from './hobbies.js';
 
@@ -59,6 +60,7 @@ export const housingType = (value: unknown) => optionalId(value, ['sharedApartme
 
 export const api = Router();
 api.use('/groups', groups);
+api.use('/reports', reports);
 
 /** Identification row: created on first login, last_login_at refreshed on each login. */
 api.put('/me', handle(async (q, user, req) => {
