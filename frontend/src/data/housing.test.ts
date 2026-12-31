@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { passesHardFilters } from '../matching/hardFilters';
-import { matchPercent } from '../matching/preferences';
+import { matchPercent, passesDealBreakers } from '../matching/preferences';
+import { EMPTY_FILTERS, matchesSearch } from '../matching/searchFilters';
 import { fromRow, toRow } from '../store/cloud';
 import type { Profile } from '../types';
 import { demoProfile } from './demoProfile';
@@ -38,6 +39,8 @@ describe('optional housing answers', () => {
       const a: Profile = { ...me, roommateCount: '1', housingType: 'room' };
       const b: Profile = { ...other, roommateCount: '3', housingType: 'sharedStudio' };
       expect(passesHardFilters(a.filters, b.filters)).toEqual(passesHardFilters(me.filters, other.filters));
+      expect(passesDealBreakers(a, b)).toEqual(passesDealBreakers(me, other));
+      expect(matchesSearch(b, EMPTY_FILTERS)).toBe(matchesSearch(other, EMPTY_FILTERS));
       expect(matchPercent(a, b)).toBe(matchPercent(me, other));
     }
   });

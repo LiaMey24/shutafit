@@ -94,9 +94,10 @@ function ProfileSection({
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-1.5">
-      <dt className="shrink-0 text-slate-600">{label}</dt>
-      <dd className="min-w-0 text-end font-medium">{children}</dd>
+    // Wraps: at large text a long label and its value do not fit side by side.
+    <div className="flex flex-wrap items-start justify-between gap-x-4 py-1.5">
+      <dt className="min-w-0 break-words text-slate-600">{label}</dt>
+      <dd className="ms-auto min-w-0 break-words text-end font-medium">{children}</dd>
     </div>
   );
 }

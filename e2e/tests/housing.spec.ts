@@ -48,4 +48,25 @@ test('housing answers are saved, shown to others and can be removed', async ({ b
   await choose('', '');
   await view();
   await expect(viewer.getByText(/שותפים נוספים:/)).toHaveCount(0);
+  await expect(viewer.getByText(/סוג מגורים:/)).toHaveCount(0);
+
+  // The server refuses anything but the known options.
+  const token = await (await owner.request.post('http://127.0.0.1:3199/token', { data: { id: 'u-home', email: 'home@example.test' } })).json();
+  for (const data of [{ roommate_count: '9' }, { housing_type: 'castle' }]) {
+    const res = await owner.request.put('http://127.0.0.1:3198/api/profile', { data, headers: { Authorization: `Bearer ${token.token}` } });
+    expect(res.status()).toBe(400);
+  }
+
+  // My Profile with both rows at 200% text on a narrow phone, in both languages.
+  await choose('any', 'sharedApartment');
+  await owner.setViewportSize({ width: 320, height: 700 });
+  for (const lang of ['he', 'en']) {
+    await owner.evaluate((l) => localStorage.setItem('shutafit-lang', l), lang);
+    await owner.reload();
+    await expect(owner.locator('dl div').first()).toBeVisible();
+    await owner.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+    for (const row of await owner.locator('dl > div').all()) {
+      expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+  }
 });
