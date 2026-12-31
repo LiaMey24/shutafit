@@ -10,6 +10,8 @@ interface Props {
   value: string;
   onChange: (v: string) => void;
   isNew: boolean;
+  /** The field for the password the account has now, beside a new one. */
+  current?: boolean;
   /** The form was refused because of this password. */
   invalid?: boolean;
   /** Set on the second copy of a new password; `error` is its mismatch message, or empty. */
@@ -17,10 +19,15 @@ interface Props {
 }
 
 /** A password input with a show/hide button. `isNew` is a password being chosen: its rules are listed under it. */
-export default function PasswordField({ label, value, onChange, isNew, invalid, confirm }: Props) {
+export default function PasswordField({ label, value, onChange, isNew, current, invalid, confirm }: Props) {
   const { t } = useT();
   const [show, setShow] = useState(false);
-  const id = confirm ? 'password-confirm' : 'password';
+  const id = confirm ? 'password-confirm' : current ? 'password-current' : 'password';
+  const toggle = confirm
+    ? (show ? 'login.hideConfirm' : 'login.showConfirm')
+    : current
+      ? (show ? 'changePassword.hideCurrent' : 'changePassword.showCurrent')
+      : show ? 'login.hidePassword' : 'login.showPassword';
   const rules = isNew && !confirm;
   return (
     // Leaving means leaving the input and its button both. When the whole window loses focus, the field keeps it.
@@ -46,7 +53,7 @@ export default function PasswordField({ label, value, onChange, isNew, invalid, 
           // Keeps the focus in the input: Safari would otherwise blur it, as if the person had left the field.
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => setShow(!show)}
-          aria-label={t(show ? (confirm ? 'login.hideConfirm' : 'login.hidePassword') : confirm ? 'login.showConfirm' : 'login.showPassword')}
+          aria-label={t(toggle)}
           aria-controls={id}
           className="absolute inset-y-0 end-0 flex w-12 items-center justify-center rounded-xl text-slate-600"
         >

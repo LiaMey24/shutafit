@@ -17,6 +17,14 @@ export const auth = {
   signUp: { email: async (v: { email: string; name: string }) => enter(v.email, v.name) },
   signIn: { email: async (v: { email: string }) => enter(v.email, v.email.split('@')[0]) },
   signOut: async () => localStorage.removeItem(KEY),
+  // Change password: "Wrong-pass1" is a wrong current password, "Offline-pass1" a lost connection.
+  // The call is kept in memory only, so that a test can see that no password reaches storage.
+  changePassword: async (v: { currentPassword: string; newPassword: string; revokeOtherSessions?: boolean }) => {
+    if (v.currentPassword === 'Offline-pass1') throw new TypeError('Failed to fetch');
+    if (v.currentPassword === 'Wrong-pass1') throw { status: 400, code: 'invalid_credentials', error: { code: 'INVALID_PASSWORD' } };
+    (window as unknown as { e2ePasswordChange: typeof v }).e2ePasswordChange = v;
+    return { data: { token: null }, error: null };
+  },
   // Password reset: no email is sent. The request is recorded, and only the token "good-token" is accepted.
   requestPasswordReset: async (v: { email: string; redirectTo: string }) => {
     localStorage.setItem('e2e-reset-request', JSON.stringify(v));

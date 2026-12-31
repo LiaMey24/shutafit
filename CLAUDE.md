@@ -195,6 +195,13 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 
 - A new password is typed twice, on sign-up and on the reset screen; sign-in has one field. The second field is `PasswordField` with `confirm` (id `password-confirm`, its own show/hide labels). `components/useConfirmPassword.ts` shows the mismatch message only after the person leaves the field (its button included) or sends the form, and clears it when either field changes. A mismatch is never sent to the login service. Covered by `e2e/tests/confirm-password.spec.ts`.
 
+## Change password
+
+- "Change password" in the account section of My Profile (`components/ChangePassword.tsx`, calls in `auth/changePassword.ts`): current password, new password and its copy, with the sign-up rules and components. Real accounts only; the offline demo does not show it. The current password is not checked against the rules.
+- It always passes `revokeOtherSessions: true` (the team chose to always sign out other devices). A signed-out device keeps working until its short-lived token expires, and the app does not send it to the login screen by itself.
+- Never log, store or put a password anywhere but the call to Neon Auth. The fields exist only while the form is open.
+- Covered by `auth/changePassword.test.ts` and `e2e/tests/change-password.spec.ts` (stub: `Wrong-pass1` is wrong, `Offline-pass1` has no connection). Only a real account can verify that the password really changes and that other devices are signed out.
+
 ## Password reset
 
 - `/forgot-password` and `/reset-password` are public screens (`screens/ForgotPassword.tsx`, `ResetPassword.tsx`), linked from the sign-in form. Calls and error mapping are in `src/auth/passwordReset.ts`. A new password follows "Password rules" below, as at sign-up; `components/PasswordField.tsx` is shared with the login form.

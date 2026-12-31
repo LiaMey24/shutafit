@@ -161,6 +161,17 @@ export const en: Messages = {
     errNetwork: 'No connection to the server. Check your connection and try again.',
     errGeneric: 'Something went wrong. Please try again in a moment.',
   },
+  changePassword: {
+    open: 'Change password',
+    current: 'Current password',
+    showCurrent: 'Show current password',
+    hideCurrent: 'Hide current password',
+    signsOut: 'Changing your password signs you out on all your other devices.',
+    cancel: 'Cancel',
+    done: 'Your password was changed. Your other devices will be signed out shortly.',
+    errWrongCurrent: 'The current password is wrong.',
+    errSession: 'Your login has expired. Log out, log in again and retry.',
+  },
   reset: {
     forgotTitle: 'Reset password',
     forgotSub: 'We will email you a link for choosing a new password.',
