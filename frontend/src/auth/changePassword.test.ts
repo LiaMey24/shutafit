@@ -18,7 +18,8 @@ describe('changing the password', () => {
 
   it('knows a wrong current password, also when the client renamed the code', async () => {
     const wrong = { ok: false, wrongCurrent: true, error: 'changePassword.errWrongCurrent' };
-    api.changePassword.mockRejectedValue({ status: 400, code: 'invalid_credentials', error: { code: 'INVALID_PASSWORD' } });
+    // The real client's shape: 401 on top, the service's 400 and code underneath.
+    api.changePassword.mockRejectedValue({ status: 401, code: 'invalid_credentials', error: { code: 'INVALID_PASSWORD', status: 400 } });
     expect(await changePassword('a', 'b')).toEqual(wrong);
     api.changePassword.mockResolvedValue({ data: null, error: { status: 400, code: 'INVALID_PASSWORD' } });
     expect(await changePassword('a', 'b')).toEqual(wrong);

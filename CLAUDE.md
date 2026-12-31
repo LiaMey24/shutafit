@@ -186,14 +186,14 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 
 ## Password rules
 
-- A password being chosen (sign-up and reset) needs at least 8 characters, only printable ASCII without spaces, and an uppercase and a lowercase English letter; digits and symbols are optional. The rules live only in `src/auth/passwordRules.ts`; `components/PasswordRules.tsx` lists them under the first field, marked met or not by icon and screen-reader text.
+- A password being chosen (sign-up, reset and change password) needs at least 8 characters, only printable ASCII without spaces, and an uppercase and a lowercase English letter; digits and symbols are optional. The rules live only in `src/auth/passwordRules.ts`; `components/PasswordRules.tsx` lists them under the first field, marked met or not by icon and screen-reader text.
 - **Sign-in checks nothing**, so accounts with older passwords still work. Keep it that way.
 - **The check is in the app only.** Neon Auth has no password policy setting and its webhooks never receive the password, so a direct call to the auth service skips these rules; the service itself only limits the length.
 - Covered by `auth/passwordRules.test.ts` and `e2e/tests/password-rules.spec.ts`. Test sign-up passwords need both cases.
 
 ## Confirm password
 
-- A new password is typed twice, on sign-up and on the reset screen; sign-in has one field. The second field is `PasswordField` with `confirm` (id `password-confirm`, its own show/hide labels). `components/useConfirmPassword.ts` shows the mismatch message only after the person leaves the field (its button included) or sends the form, and clears it when either field changes. A mismatch is never sent to the login service. Covered by `e2e/tests/confirm-password.spec.ts`.
+- A new password is typed twice, on sign-up, on the reset screen and in "Change password"; sign-in has one field. The second field is `PasswordField` with `confirm` (id `password-confirm`, its own show/hide labels). `components/useConfirmPassword.ts` shows the mismatch message only after the person leaves the field (its button included) or sends the form, and clears it when either field changes. A mismatch is never sent to the login service. Covered by `e2e/tests/confirm-password.spec.ts`.
 
 ## Change password
 

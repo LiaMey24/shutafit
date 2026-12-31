@@ -14,12 +14,14 @@ interface Props {
   current?: boolean;
   /** The form was refused because of this password. */
   invalid?: boolean;
+  /** The id of the form's message saying why, read with the field while it is invalid. */
+  errorId?: string;
   /** Set on the second copy of a new password; `error` is its mismatch message, or empty. */
   confirm?: { error: string; onLeave: () => void };
 }
 
 /** A password input with a show/hide button. `isNew` is a password being chosen: its rules are listed under it. */
-export default function PasswordField({ label, value, onChange, isNew, current, invalid, confirm }: Props) {
+export default function PasswordField({ label, value, onChange, isNew, current, invalid, errorId, confirm }: Props) {
   const { t } = useT();
   const [show, setShow] = useState(false);
   const id = confirm ? 'password-confirm' : current ? 'password-current' : 'password';
@@ -44,7 +46,7 @@ export default function PasswordField({ label, value, onChange, isNew, current, 
           autoComplete={isNew ? 'new-password' : 'current-password'}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          aria-describedby={rules ? 'pw-rules' : confirm?.error ? 'pw-mismatch' : undefined}
+          aria-describedby={[rules && 'pw-rules', invalid && errorId, confirm?.error && 'pw-mismatch'].filter(Boolean).join(' ') || undefined}
           aria-invalid={invalid || confirm?.error ? true : undefined}
           required
         />

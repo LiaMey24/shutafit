@@ -51,6 +51,8 @@ function Form({ email, onDone, onCancel }: { email?: string; onDone: () => void;
   const [password, setPassword] = useState('');
   const [error, setError] = useState<MessageKey | null>(null);
   const [busy, setBusy] = useState(false);
+  // A new node for every attempt, so the same message is announced again.
+  const [attempt, setAttempt] = useState(0);
   const again = useConfirmPassword(setPassword, password);
   const focus = (id: string) => document.getElementById(id)?.focus();
 
@@ -60,6 +62,7 @@ function Form({ email, onDone, onCancel }: { email?: string; onDone: () => void;
     e.preventDefault();
     if (busy) return;
     setError(null);
+    setAttempt((n) => n + 1);
     if (!isValidPassword(password)) {
       setError('login.errPasswordRules');
       focus('password');
@@ -88,6 +91,7 @@ function Form({ email, onDone, onCancel }: { email?: string; onDone: () => void;
         isNew={false}
         current
         invalid={error === 'changePassword.errWrongCurrent'}
+        errorId="change-password-error"
       />
       <PasswordField
         label={t('reset.newPassword')}
@@ -98,11 +102,13 @@ function Form({ email, onDone, onCancel }: { email?: string; onDone: () => void;
         }}
         isNew
         invalid={error === 'login.errPasswordRules'}
+        errorId="change-password-error"
       />
       <PasswordField label={t('login.confirmPassword')} isNew {...again.field} />
-      <p className="text-sm text-slate-700">{t('changePassword.signsOut')}</p>
-      <div role="alert" className="text-sm font-medium text-coral-700">{error && t(error)}</div>
-      <button type="submit" aria-disabled={busy} className="min-h-[48px] w-full rounded-xl bg-brand-700 px-3 py-2 font-bold text-white aria-disabled:opacity-60">
+      <p id="change-password-note" className="text-sm text-slate-700">{t('changePassword.signsOut')}</p>
+      <div id="change-password-error" role="alert" className="text-sm font-medium text-coral-700">{error && <span key={attempt}>{t(error)}</span>}</div>
+      <p role="status" className="sr-only">{busy && t('login.busy')}</p>
+      <button type="submit" aria-disabled={busy} aria-describedby="change-password-note" className="min-h-[48px] w-full rounded-xl bg-brand-700 px-3 py-2 font-bold text-white aria-disabled:opacity-60">
         {busy ? t('login.busy') : t('reset.save')}
       </button>
       <button type="button" onClick={onCancel} disabled={busy} className={secondary}>

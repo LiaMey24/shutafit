@@ -45,6 +45,8 @@ test('a signed-in user changes the password from My Profile, and nothing keeps o
   await expect(alert).toHaveText('הסיסמה הנוכחית שגויה.');
   await expect(current).toBeFocused();
   await expect(current).toHaveAttribute('aria-invalid', 'true');
+  await expect(current).toHaveAccessibleDescription('הסיסמה הנוכחית שגויה.');
+  await expect(save).toHaveAccessibleDescription(/מכל המכשירים האחרים/);
 
   await fill('Offline-pass1', 'Brand-new-pass1');
   await save.click();
@@ -70,5 +72,9 @@ test('a signed-in user changes the password from My Profile, and nothing keeps o
   await page.getByLabel('Confirm password', { exact: true }).fill('Brand-new-pass1');
   await page.getByRole('button', { name: 'Save password' }).click();
   await expect(page.getByRole('form', { name: 'Change password' }).getByRole('alert')).toHaveText('The current password is wrong.');
+  // No sideways scrolling on a narrow screen with the largest text.
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.context().close();
 });

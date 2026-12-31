@@ -21,7 +21,7 @@ export const auth = {
   // The call is kept in memory only, so that a test can see that no password reaches storage.
   changePassword: async (v: { currentPassword: string; newPassword: string; revokeOtherSessions?: boolean }) => {
     if (v.currentPassword === 'Offline-pass1') throw new TypeError('Failed to fetch');
-    if (v.currentPassword === 'Wrong-pass1') throw { status: 400, code: 'invalid_credentials', error: { code: 'INVALID_PASSWORD' } };
+    if (v.currentPassword === 'Wrong-pass1') throw { status: 401, code: 'invalid_credentials', error: { code: 'INVALID_PASSWORD', status: 400 } };
     (window as unknown as { e2ePasswordChange: typeof v }).e2ePasswordChange = v;
     return { data: { token: null }, error: null };
   },

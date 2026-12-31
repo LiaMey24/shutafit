@@ -168,7 +168,7 @@ export const en: Messages = {
     hideCurrent: 'Hide current password',
     signsOut: 'Changing your password signs you out on all your other devices.',
     cancel: 'Cancel',
-    done: 'Your password was changed. Your other devices will be signed out shortly.',
+    done: 'Your password was changed. Your other devices lose access shortly, but a page already open there may stay visible until it is reloaded.',
     errWrongCurrent: 'The current password is wrong.',
     errSession: 'Your login has expired. Log out, log in again and retry.',
   },
