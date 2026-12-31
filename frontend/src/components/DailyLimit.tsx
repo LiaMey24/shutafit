@@ -6,8 +6,8 @@ import { CrownIcon, MoonIcon } from './icons';
 
 /**
  * Shown by Discover when the free daily swipes are used up (Stitch "Final UI" daily-limit screen).
- * Likes and skips both count (see `swipe()` in useApp). The reset note says "tomorrow", not
- * "midnight": the counter's day comes from the UTC date, so it renews at 02:00/03:00 Israel time.
+ * Likes and skips both count (see `swipe()` in useApp). The counter renews at midnight in Israel
+ * (`store/swipeDay.ts`); the reset note says "tomorrow".
  */
 const DailyLimit = forwardRef<HTMLHeadingElement, { used: number; max: number; onTryPremium: () => void }>(function DailyLimit({ used, max, onTryPremium }, headingRef) {
   const { t } = useT();

@@ -53,9 +53,9 @@ describe.each(MIDNIGHTS)('swipe day around Israeli midnight ($season)', ({ midni
 
   it('does not renew again when the UTC date changes later that night', () => {
     vi.setSystemTime(at(midnight, 1000));
-    useUpToday();
+    useApp.getState().swipe('d1', 'pass');
     // Past 00:00 UTC, still the same day in Israel.
     vi.setSystemTime(at(midnight, 4 * 3_600_000));
-    expect(useApp.getState().swipesLeft()).toBe(0);
+    expect(useApp.getState().swipesLeft()).toBe(FREE_SWIPES_PER_DAY - 1);
   });
 });
