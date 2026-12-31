@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import { api } from '../lib/api';
 import { setCloudUser } from './cloud';
+import { refreshSocial } from './sync';
 
 vi.mock('../lib/api', () => ({ api: vi.fn() }));
 
@@ -126,6 +127,26 @@ describe('unmatch', () => {
       await vi.waitFor(() => expect(useApp.getState().unmatched).toEqual([]));
       expect(useApp.getState().unmatchedAt[other]).toBe(at);
     } finally {
+      setCloudUser(null);
+    }
+  });
+
+  it('discards a refresh that was requested before an unmatch', async () => {
+    setCloudUser('me-id');
+    try {
+      let answer: (rows: unknown) => void = () => {};
+      vi.mocked(api).mockImplementation(((method: string) =>
+        method === 'GET' ? new Promise<unknown>((resolve) => (answer = resolve)) : Promise.resolve({ at })) as typeof api);
+      const useApp = await matched({ pendingMatchId: null });
+      const refresh = refreshSocial();
+      useApp.getState().unmatch(other);
+      await vi.waitFor(() => expect(useApp.getState().unmatched).toEqual([]));
+      answer({ others: [], likedMe: [], swipes: [], unmatches: [], matches: [{ profile_a: 'me-id', profile_b: other, created_at: at }] });
+      await refresh;
+      expect(useApp.getState().matches).toEqual([]);
+      expect(useApp.getState().pendingMatchId).toBeNull();
+    } finally {
+      vi.mocked(api).mockReset();
       setCloudUser(null);
     }
   });

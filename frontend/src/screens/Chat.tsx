@@ -61,7 +61,7 @@ export default function Chat() {
   // taller than the window as the conversation grows, leaving a blank gap under the composer after scrolling to the latest message.)
   const { viewportH, setComposing } = useKeyboardViewport(endRef);
 
-  if (!other || !isMatch || !insights) return <Navigate to="/chats" replace state={wasMatch.current ? { matchEnded: true } : undefined} />;
+  if (!other || !isMatch || !insights) return <Navigate to="/chats" replace state={wasMatch.current && !isMatch ? { matchEnded: true } : undefined} />;
   const hasGaps = insights.gaps.length > 0;
 
   function send(msg: string) {

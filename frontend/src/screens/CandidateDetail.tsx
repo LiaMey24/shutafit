@@ -18,6 +18,7 @@ import { monthLabel } from '../data/moveIn';
 import { buildInsights } from '../matching/insights';
 import { SHOW_PERSONALITY_SCORE, personalityCompat } from '../matching/score';
 import { getProfile, useApp } from '../store/useApp';
+import { cloudUser } from '../store/cloud';
 import type { SwipeDir } from '../types';
 import { ArrowIcon, CalendarIcon, CloseIcon, HouseIcon, LikeIcon, MapPinIcon, MessageIcon, PersonIcon, WalletIcon } from '../components/icons';
 import { formatShekel } from '../data/format';
@@ -53,6 +54,8 @@ export default function CandidateDetail() {
   const [confirming, setConfirming] = useState(false);
   // The other side unmatched while this profile was open: say so, and move focus off the buttons that just changed.
   const [ended, setEnded] = useState(false);
+  // My unmatch of them has not reached the database yet: a like now would be removed with it.
+  const waiting = useApp((s) => s.unmatched.includes(id)) && !!cloudUser();
   const wasMatch = useRef(isMatch);
   const endedRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -180,7 +183,7 @@ export default function CandidateDetail() {
           <div className="flex-1 rounded-2xl bg-white py-3 text-center text-sm text-slate-600 shadow-sm">
             {swiped === 'like' ? t('detail.likedWaiting') : t('detail.passed')}
           </div>
-        ) : left > 0 && filter.ok ? (
+        ) : left > 0 && filter.ok && !waiting ? (
           <>
             <button type="button" onClick={() => act('pass')} className="flex-1 rounded-2xl bg-white py-3 font-bold text-coral-700 shadow">
               <span className="inline-flex items-center justify-center gap-2"><CloseIcon size={20} />{t('detail.pass')}</span>

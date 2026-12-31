@@ -109,11 +109,17 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
   // The group match cards on Matches land straight on the group tab.
   const state = useLocation().state as { tab?: Tab; matchEnded?: boolean } | null;
   const asked = state?.tab;
-  // Set after mounting, so screen readers announce it: the chat that was open ended (the other side unmatched).
+  // The chat that was open ended (the other side unmatched). Kept here and taken out of history, so it shows once.
+  const [matchEnded] = useState(() => !!state?.matchEnded);
+  // Set after mounting, into a region that is already there, so screen readers announce it.
   const [notice, setNotice] = useState('');
-  useEffect(() => setNotice(state?.matchEnded ? t('chat.matchEnded') : ''), [state?.matchEnded, t]);
   const [tab, setTab] = useState<Tab>(asked ?? initialTab);
   const navigate = useNavigate();
+  useEffect(() => {
+    if (!matchEnded) return;
+    setNotice(t('chat.matchEnded'));
+    navigate('.', { replace: true, state: { tab: asked } });
+  }, [matchEnded]);
   // Also kept in the history entry, so the back arrow of a conversation returns to the tab it was opened from.
   function choose(next: Tab) {
     setTab(next);
@@ -142,7 +148,9 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
   return (
     <div className="pb-2">
       <PageTitle>{t('chats.title')}</PageTitle>
-      <p role="status" className="mx-4 mb-3 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 empty:hidden">{notice}</p>
+      <div role="status">
+        {notice && <p className="mx-4 mb-3 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700">{notice}</p>}
+      </div>
       <div role="group" aria-label={t('chats.tabsLabel')} className="mb-3 flex gap-2 px-4">
         <button type="button" onClick={() => choose('private')} aria-pressed={tab === 'private'} className={chip(tab === 'private')}>{t('chats.tabPrivate')}</button>
         <button type="button" onClick={() => choose('group')} aria-pressed={tab === 'group'} className={chip(tab === 'group')}>
