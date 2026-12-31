@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { MIN_PASSWORD } from '../auth/passwordRules';
+import { isValidPassword } from '../auth/passwordRules';
 import { setNewPassword } from '../auth/passwordReset';
 import { clearResetToken, resetToken } from '../auth/resetLink';
 import { useAuth } from '../auth/useAuth';
@@ -33,8 +33,9 @@ export default function ResetPassword() {
     e.preventDefault();
     if (busy) return;
     setError(null);
-    if (password.length < MIN_PASSWORD) {
-      setError('login.errPasswordShort');
+    if (!isValidPassword(password)) {
+      setError('login.errPasswordRules');
+      document.getElementById('password')?.focus();
       return;
     }
     if (!again.check()) return;
@@ -55,7 +56,7 @@ export default function ResetPassword() {
       <h1 className="break-words text-center text-3xl font-extrabold text-brand-700">{t('reset.newTitle')}</h1>
       {view === 'form' ? (
         <form onSubmit={submit} className="mt-6 space-y-4">
-          <PasswordField label={t('reset.newPassword')} value={password} onChange={again.changePassword} isNew />
+          <PasswordField label={t('reset.newPassword')} value={password} onChange={(v) => { setError(null); again.changePassword(v); }} isNew invalid={error === 'login.errPasswordRules'} />
           <PasswordField label={t('login.confirmPassword')} isNew {...again.field} />
           <div aria-live="assertive" role="alert" className="min-h-[1.5rem] text-sm font-medium text-coral-700">{error && t(error)}</div>
           <button type="submit" aria-disabled={busy} className="min-h-[48px] w-full rounded-2xl bg-brand-700 py-3 font-bold text-white aria-disabled:opacity-60">

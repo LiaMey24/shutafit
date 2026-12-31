@@ -184,13 +184,20 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 
 - `src/screens/Login.tsx` is both sign-in and sign-up. The password field has a show/hide button (`login.showPassword` / `hidePassword`, the label says what pressing does); its wrapper is `dir="ltr"` like the field, so the button sits after the text in both languages.
 
+## Password rules
+
+- A password being chosen (sign-up and reset) needs at least 8 characters, only printable ASCII without spaces, and an uppercase and a lowercase English letter; digits and symbols are optional. The rules live only in `src/auth/passwordRules.ts`; `components/PasswordRules.tsx` lists them under the first field, marked met or not by icon and screen-reader text.
+- **Sign-in checks nothing**, so accounts with older passwords still work. Keep it that way.
+- **The check is in the app only.** Neon Auth has no password policy setting and its webhooks never receive the password, so a direct call to the auth service skips these rules; the service itself only limits the length.
+- Covered by `auth/passwordRules.test.ts` and `e2e/tests/password-rules.spec.ts`. Test sign-up passwords need both cases.
+
 ## Confirm password
 
 - A new password is typed twice, on sign-up and on the reset screen; sign-in has one field. The second field is `PasswordField` with `confirm` (id `password-confirm`, its own show/hide labels). `components/useConfirmPassword.ts` shows the mismatch message only after the person leaves the field (its button included) or sends the form, and clears it when either field changes. A mismatch is never sent to the login service. Covered by `e2e/tests/confirm-password.spec.ts`.
 
 ## Password reset
 
-- `/forgot-password` and `/reset-password` are public screens (`screens/ForgotPassword.tsx`, `ResetPassword.tsx`), linked from the sign-in form. Calls and error mapping are in `src/auth/passwordReset.ts`. A new password needs `MIN_PASSWORD` (8, `auth/passwordRules.ts`), as at sign-up; `components/PasswordField.tsx` is shared with the login form.
+- `/forgot-password` and `/reset-password` are public screens (`screens/ForgotPassword.tsx`, `ResetPassword.tsx`), linked from the sign-in form. Calls and error mapping are in `src/auth/passwordReset.ts`. A new password follows "Password rules" below, as at sign-up; `components/PasswordField.tsx` is shared with the login form.
 - The request answers the same whether or not the address has an account: only no connection, 429 and 403 are reported, everything else shows the "sent" text. Keep it that way.
 - The emailed link returns to `/?reset-password=1&token=…` (or `&error=INVALID_TOKEN`), a query and not a `#/` route. `captureResetLink()` in `main.tsx` reads it before the router, keeps the token in memory only and replaces the address with `#/reset-password`. A reload loses it; opening the email link again works.
 - Neon Auth sends the email (shared sender, link valid one hour); each site origin must be a trusted domain. No setting was changed for this. "Revoke sessions on password reset" is off, so devices already signed in stay signed in. The e2e stub accepts only the token `good-token`; real delivery and the link can only be checked with a real email.

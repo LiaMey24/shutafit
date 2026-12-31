@@ -24,11 +24,14 @@ interface AuthState {
 
 /** Maps SDK errors to a dictionary key (never reveals whether an email exists). */
 export function authErrorKey(e: unknown): MessageKey {
-  const code = String((e as { code?: string })?.code ?? '').toLowerCase();
+  // The client library renames some codes and keeps the original under `error`.
+  const failure = e as { code?: string; error?: { code?: string } } | null;
+  const code = `${failure?.code ?? ''} ${failure?.error?.code ?? ''}`.toLowerCase();
   const msg = String((e as { message?: string })?.message ?? '').toLowerCase();
   const has = (s: string) => code.includes(s) || msg.includes(s);
   if (has('invalid') && (has('credential') || has('password') || has('email'))) return 'login.errBadCredentials';
   if (has('exist') || has('already')) return 'login.errCannotSignUp';
+  if (has('password_too_long') || has('password too long')) return 'reset.errPasswordLong';
   if (has('short') || has('password_too')) return 'login.errPasswordShort';
   if (has('network') || has('fetch') || has('failed')) return 'login.errNetwork';
   return 'login.errGeneric';

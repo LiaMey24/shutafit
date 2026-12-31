@@ -4,7 +4,7 @@ import { authErrorKey, useAuth } from '../auth/useAuth';
 import { useT } from '../i18n';
 import PrivacyLink from '../components/PrivacyLink';
 import PasswordField, { fieldClass as input } from '../components/PasswordField';
-import { MIN_PASSWORD } from '../auth/passwordRules';
+import { isValidPassword } from '../auth/passwordRules';
 import { useConfirmPassword } from '../components/useConfirmPassword';
 
 export default function Login() {
@@ -28,8 +28,9 @@ export default function Login() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
-    if (signup && password.length < MIN_PASSWORD) {
-      setError(t('login.errPasswordShort'));
+    if (signup && !isValidPassword(password)) {
+      setError(t('login.errPasswordRules'));
+      document.getElementById('password')?.focus();
       return;
     }
     if (signup && !again.check()) return;
@@ -62,7 +63,7 @@ export default function Login() {
           <label htmlFor="email" className="mb-1 block font-medium">{t('login.email')}</label>
           <input id="email" type="email" dir="ltr" className={`${input} text-start`} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
-        <PasswordField key={mode} label={t('login.password')} value={password} onChange={again.changePassword} isNew={signup} />
+        <PasswordField key={mode} label={t('login.password')} value={password} onChange={(v) => { setError(''); again.changePassword(v); }} isNew={signup} invalid={error === t('login.errPasswordRules')} />
         {signup && <PasswordField label={t('login.confirmPassword')} isNew {...again.field} />}
         {!signup && (
           <p>
