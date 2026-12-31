@@ -5,6 +5,7 @@ import { useT } from '../i18n';
 import PrivacyLink from '../components/PrivacyLink';
 import PasswordField, { fieldClass as input } from '../components/PasswordField';
 import { MIN_PASSWORD } from '../auth/passwordRules';
+import { useConfirmPassword } from '../components/useConfirmPassword';
 
 export default function Login() {
   const { t } = useT();
@@ -18,6 +19,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const again = useConfirmPassword(setPassword, password);
 
   if (status === 'in') return <Navigate to="/" replace />;
 
@@ -30,6 +32,7 @@ export default function Login() {
       setError(t('login.errPasswordShort'));
       return;
     }
+    if (signup && !again.check()) return;
     setBusy(true);
     try {
       if (signup) await signUp(name.trim() || email.split('@')[0], email.trim(), password);
@@ -59,7 +62,8 @@ export default function Login() {
           <label htmlFor="email" className="mb-1 block font-medium">{t('login.email')}</label>
           <input id="email" type="email" dir="ltr" className={`${input} text-start`} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
-        <PasswordField key={mode} label={t('login.password')} value={password} onChange={setPassword} isNew={signup} />
+        <PasswordField key={mode} label={t('login.password')} value={password} onChange={again.changePassword} isNew={signup} />
+        {signup && <PasswordField label={t('login.confirmPassword')} isNew {...again.field} />}
         {!signup && (
           <p>
             <Link to="/forgot-password" state={{ email: email.trim() }} className="inline-block py-1 text-sm font-medium text-brand-700 underline">{t('login.forgot')}</Link>
@@ -86,6 +90,7 @@ export default function Login() {
           onClick={() => {
             setMode(signup ? 'in' : 'up');
             setError('');
+            again.reset();
           }}
           className="font-bold text-brand-700 underline"
         >

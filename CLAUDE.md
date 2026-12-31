@@ -184,6 +184,10 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 
 - `src/screens/Login.tsx` is both sign-in and sign-up. The password field has a show/hide button (`login.showPassword` / `hidePassword`, the label says what pressing does); its wrapper is `dir="ltr"` like the field, so the button sits after the text in both languages.
 
+## Confirm password
+
+- A new password is typed twice, on sign-up and on the reset screen; sign-in has one field. The second field is `PasswordField` with `confirm` (id `password-confirm`, its own show/hide labels). `components/useConfirmPassword.ts` shows the mismatch message only after the person leaves the field (its button included) or sends the form, and clears it when either field changes. A mismatch is never sent to the login service. Covered by `e2e/tests/confirm-password.spec.ts`.
+
 ## Password reset
 
 - `/forgot-password` and `/reset-password` are public screens (`screens/ForgotPassword.tsx`, `ResetPassword.tsx`), linked from the sign-in form. Calls and error mapping are in `src/auth/passwordReset.ts`. A new password needs `MIN_PASSWORD` (8, `auth/passwordRules.ts`), as at sign-up; `components/PasswordField.tsx` is shared with the login form.
