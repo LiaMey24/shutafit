@@ -21,6 +21,7 @@ test('sign-up and My Profile link to it, and what was typed stays', async ({ pag
 
   await page.getByLabel('אימייל').fill(`privacy-${Date.now()}@example.test`);
   await page.locator('#password').fill('secret-123');
+  await page.locator('#password-confirm').fill('secret-123');
   await page.getByRole('button', { name: 'הרשמה' }).click();
   await expect(page).toHaveURL(/onboarding/);
   await expect(page.getByRole('link', { name: /מדיניות פרטיות/ })).toHaveAttribute('target', '_blank');

@@ -29,10 +29,13 @@ test('the emailed link sets a new password', async ({ page }) => {
   await page.goto('/?reset-password=1&token=good-token');
   await expect(page).toHaveURL('http://localhost:5199/#/reset-password');
   const field = page.getByLabel('סיסמה חדשה', { exact: true });
+  const again = page.getByLabel('אימות סיסמה');
   await field.fill('short');
+  await again.fill('short');
   await page.getByRole('button', { name: 'שמירת הסיסמה' }).click();
   expect(await field.evaluate((el: HTMLInputElement) => el.validity.tooShort)).toBe(true);
   await field.fill('long-enough-1');
+  await again.fill('long-enough-1');
   await page.getByRole('button', { name: 'שמירת הסיסמה' }).click();
   await expect(page.getByText('הסיסמה שונתה')).toBeFocused();
   expect(await page.evaluate(() => localStorage.getItem('e2e-new-password'))).toBe('long-enough-1');
@@ -48,6 +51,7 @@ test('an expired, used or missing link explains and offers a new one', async ({ 
 
   await page.goto('/?reset-password=1&token=used-token');
   await page.getByLabel('סיסמה חדשה', { exact: true }).fill('long-enough-1');
+  await page.getByLabel('אימות סיסמה').fill('long-enough-1');
   await page.getByRole('button', { name: 'שמירת הסיסמה' }).click();
   await expect(page.getByText('הקישור לא תקין')).toBeVisible();
 
@@ -77,6 +81,7 @@ test('someone still signed in can use the link and continue to the app', async (
   await page.evaluate(() => localStorage.setItem('e2e-user', JSON.stringify({ id: 'u-signedin', email: 'signedin@example.test', name: 'signedin' })));
   await page.goto('/?reset-password=1&token=good-token');
   await page.getByLabel('סיסמה חדשה', { exact: true }).fill('long-enough-1');
+  await page.getByLabel('אימות סיסמה').fill('long-enough-1');
   await page.getByRole('button', { name: 'שמירת הסיסמה' }).click();
   await expect(page.getByRole('link', { name: 'המשך לאפליקציה' })).toBeVisible();
 });

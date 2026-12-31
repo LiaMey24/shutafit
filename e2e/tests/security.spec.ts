@@ -89,6 +89,7 @@ test("a new account in the same browser gets nothing of the previous person's da
   await page.getByLabel('שם').fill('second');
   await page.getByLabel('אימייל').fill('second@example.test');
   await page.getByLabel('סיסמה', { exact: true }).fill('local-e2e-only');
+  await page.getByLabel('אימות סיסמה').fill('local-e2e-only');
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
   await expect(page).toHaveURL(/onboarding/);
   await expect(page.getByLabel('שם פרטי', { exact: true })).toHaveValue('');

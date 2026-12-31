@@ -5,6 +5,7 @@ import { setNewPassword } from '../auth/passwordReset';
 import { clearResetToken, resetToken } from '../auth/resetLink';
 import { useAuth } from '../auth/useAuth';
 import PasswordField from '../components/PasswordField';
+import { useConfirmPassword } from '../components/useConfirmPassword';
 import { useT, type MessageKey } from '../i18n';
 import { cloudConfigured } from '../lib/neon';
 
@@ -17,6 +18,7 @@ export default function ResetPassword() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<MessageKey | null>(null);
   const [busy, setBusy] = useState(false);
+  const again = useConfirmPassword(setPassword, password);
   const message = useRef<HTMLParagraphElement>(null);
   const submitted = useRef(false);
 
@@ -35,6 +37,7 @@ export default function ResetPassword() {
       setError('login.errPasswordShort');
       return;
     }
+    if (!again.check()) return;
     setBusy(true);
     const result = await setNewPassword(token!, password);
     setBusy(false);
@@ -52,7 +55,8 @@ export default function ResetPassword() {
       <h1 className="break-words text-center text-3xl font-extrabold text-brand-700">{t('reset.newTitle')}</h1>
       {view === 'form' ? (
         <form onSubmit={submit} className="mt-6 space-y-4">
-          <PasswordField label={t('reset.newPassword')} value={password} onChange={setPassword} isNew />
+          <PasswordField label={t('reset.newPassword')} value={password} onChange={again.changePassword} isNew />
+          <PasswordField label={t('login.confirmPassword')} isNew {...again.field} />
           <div aria-live="assertive" role="alert" className="min-h-[1.5rem] text-sm font-medium text-coral-700">{error && t(error)}</div>
           <button type="submit" aria-disabled={busy} className="min-h-[48px] w-full rounded-2xl bg-brand-700 py-3 font-bold text-white aria-disabled:opacity-60">
             {busy ? t('login.busy') : t('reset.save')}
