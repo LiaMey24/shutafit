@@ -79,6 +79,13 @@ Railway project `shutafit` in Lia's Railway account (built with the Railway CLI;
 - The address comes from `X-Real-IP` only on Railway (`RAILWAY_ENVIRONMENT_NAME` is set), whose proxy writes it; anywhere else it is the socket address. `X-Forwarded-For` and `trust proxy` are not used.
 - `app.ts` sends Helmet's headers with `default-src 'none'` (the backend only answers JSON) and `Cache-Control: private, no-cache` on `/api` (not `no-store`: polling relies on ETags, so an unchanged answer is an empty 304). The rejected-token limit counts, it does not block: the token is still checked, only the answer becomes 429. `requireUser` passes a rejected token to the error handler, which counts it. Helmet stays on 8 while `engines` allows Node 20.
 
+## Lazy screens
+
+- `App.tsx` loads every screen with `lazy()` except `Landing` and `NotFound`; a new screen should be lazy too. Two `Suspense` boundaries show `components/ScreenLoading.tsx`: one around the routes, one inside `WithNav` so the bottom bar stays.
+- While it shows, the brand splash does not complete (`usePendingScreens`, still capped at 8 s) and route focus waits on `<main>`, then moves to the h1 unless the person moved it (`focusHeading` in `RouteA11y.tsx`; it looks for `data-screen-loading`, because React keeps the previous screen hidden in the page meanwhile). Titles do not depend on the screen's code.
+- The loading text is announced by `LoadingAnnouncer`, a live region that is always mounted. A dialog on the hidden previous screen is still mounted, so `useDialog` ignores keys while it is not displayed and does not take focus back once something else has it.
+- A screen whose code cannot be downloaded (offline, or an old tab after a new deploy) shows the crash screen; its reload button fixes it. Covered by `e2e/tests/code-splitting.spec.ts`.
+
 ## Accessibility
 
 The app targets Israeli Standard IS 5568 part 1 (WCAG 2.0 AA, aiming for 2.1 AA), as Israeli accessibility law requires. The layer lives in `src/a11y/`:

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../auth/useAuth';
 import { useMotionOff } from '../../a11y/useA11y';
+import { usePendingScreens } from '../ScreenLoading';
 import BrandAnimation from './BrandAnimation';
 import { useBrandFont } from './wordmark';
 import type { Completion } from './motion';
@@ -9,12 +10,14 @@ import type { Completion } from './motion';
 const MAX_WAIT_MS = 8000;
 
 /**
- * True when the app is actually ready: the page has loaded, the brand font is available (capped) and the
- * session check / first data sync has finished (status is 'in' or 'out', also after an error).
+ * True when the app is actually ready: the page has loaded, the brand font is available (capped), the
+ * session check / first data sync has finished (status is 'in' or 'out', also after an error) and the
+ * first screen's code has arrived.
  */
 export function useAppReady(): boolean {
   const auth = useAuth((s) => s.status);
   const fontReady = useBrandFont();
+  const screenLoading = usePendingScreens((s) => s.count > 0);
   const [loaded, setLoaded] = useState(() => document.readyState === 'complete');
   const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
@@ -26,7 +29,7 @@ export function useAppReady(): boolean {
       window.clearTimeout(cap);
     };
   }, []);
-  return timedOut || (loaded && fontReady && (auth === 'in' || auth === 'out'));
+  return timedOut || (loaded && fontReady && (auth === 'in' || auth === 'out') && !screenLoading);
 }
 
 /**
