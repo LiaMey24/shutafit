@@ -25,7 +25,7 @@ Each item below was **left out of the UI on purpose** instead of being faked. "O
 
 ## Matching and swipe logic
 
-- **Daily swipe reset**: `today()` in `store/useApp.ts` uses the UTC date, so the free counter renews at 02:00/03:00 Israel time, not midnight. Left unchanged on request. The limit screen says "tomorrow", not "at midnight".
+- **Daily swipe reset** (fixed): the free counter renews at midnight in Israel (`store/swipeDay.ts`). A limit screen left open over midnight changes on the next screen update (the 15 s refresh when logged in, otherwise the next visit).
 - **Per-category percentages on the card** (budget, area, conditions, lifestyle, move-in) are computed in `matching/cardData.ts` only to *explain* the result. The overall score is still `matchScore()`; the formulas for the categories are ours and should be reviewed.
 - **Conversation starter** on the "It's a FIT!" screen: not built. CLAUDE.md says the product spec excludes auto-generated ice-breakers; the screen shows up to two shared traits from `buildInsights` instead.
 

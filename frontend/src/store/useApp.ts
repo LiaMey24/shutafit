@@ -11,12 +11,11 @@ import { matchPercent } from '../matching/preferences';
 import { cloudUser, pushMatch, pushMessage, pushProfileChecked, pushSwipe, type CloudState } from './cloud';
 import { buildDeckFrom, isMutualLike, mergeMatches, mergeMessages, mergePool, missingMatches, type Candidate } from './deck';
 import { lastWriteOk, safeStorage } from './safeStorage';
+import { swipeDate } from './swipeDay';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
 /** Free tier: swipes per day (spec §9). */
 export const FREE_SWIPES_PER_DAY = 10;
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 interface AppState {
   /** Auth user id of the account this local data belongs to (null: offline mode, or saved before this field existed). */
@@ -128,7 +127,7 @@ export const useApp = create<AppState>()(
       matches: [],
       seenMatches: [],
       messages: {},
-      swipeDay: { date: today(), count: 0 },
+      swipeDay: { date: swipeDate(), count: 0 },
       premium: false,
       others: [],
       likedMe: [],
@@ -227,7 +226,7 @@ export const useApp = create<AppState>()(
       swipe: (profileId, dir) => {
         const { me, swipes, matches, swipeDay } = get();
         if (!me || swipes[profileId]) return false;
-        const day = swipeDay.date === today() ? swipeDay : { date: today(), count: 0 };
+        const day = swipeDay.date === swipeDate() ? swipeDay : { date: swipeDate(), count: 0 };
         const demo = SEED_PROFILES.find((x) => x.id === profileId);
         const real = !demo && get().others.some((x) => x.id === profileId);
         const matched = dir === 'like' && (demo ? demoLikesBack(me, demo) : real && isMutualLike(get().likedMe, profileId));
@@ -272,14 +271,14 @@ export const useApp = create<AppState>()(
       swipesLeft: () => {
         const { premium, swipeDay } = get();
         if (premium) return Infinity;
-        const used = swipeDay.date === today() ? swipeDay.count : 0;
+        const used = swipeDay.date === swipeDate() ? swipeDay.count : 0;
         return Math.max(0, FREE_SWIPES_PER_DAY - used);
       },
 
       setPremium: (v) => set({ premium: v }),
 
       reset: () =>
-        set({ owner: null, me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: today(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false }),
+        set({ owner: null, me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: swipeDate(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false }),
     }),
     { name: 'shutafit-v1', storage: createJSONStorage(() => safeStorage(localStorage)), version: 1, migrate: migrateAnswers },
   ),
