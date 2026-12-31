@@ -4,5 +4,5 @@
 -- The table's existing RLS policies and grants cover the new columns.
 
 alter table public.profiles
-  add column roommate_count text check (roommate_count in ('1', '2', '3', 'any')),
+  add column roommate_count text check (roommate_count in ('1', '2', '3', '4+', 'any')),
   add column housing_type text check (housing_type in ('sharedApartment', 'room', 'sharedStudio'));

@@ -54,7 +54,7 @@ function optionalId(value: unknown, ids: string[], field: string): string | null
   if (value !== null && !ids.includes(value as string)) throw new BadRequest(`invalid ${field}`);
   return value as string | null;
 }
-export const roommateCount = (value: unknown) => optionalId(value, ['1', '2', '3', 'any'], 'roommate_count');
+export const roommateCount = (value: unknown) => optionalId(value, ['1', '2', '3', '4+', 'any'], 'roommate_count');
 export const housingType = (value: unknown) => optionalId(value, ['sharedApartment', 'room', 'sharedStudio'], 'housing_type');
 
 export const api = Router();

@@ -193,7 +193,7 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 
 ## Housing answers
 
-- `Profile.roommateCount` (additional roommates: `1`, `2`, `3`, `any`) and `housingType` (`sharedApartment`, `room`, `sharedStudio`), ids in `src/data/housing.ts`. Both optional: asked in onboarding step 2 and edited in My Profile (`HousingFields`), shown on another person's profile only when answered. They are not in the score, the hard filters or the filter sheet, and not in My Profile's list of missing parts (the housing section shows "not set").
+- `Profile.roommateCount` (additional roommates: `1`, `2`, `3`, `4+`, `any`; shown through `roommateCountText`, which keeps "4+" in order in Hebrew) and `housingType` (`sharedApartment`, `room`, `sharedStudio`), ids in `src/data/housing.ts`. Both optional: asked in onboarding step 2 and edited in My Profile (`HousingFields`), shown on another person's profile only when answered. They are not in the score, the hard filters or the filter sheet, and not in My Profile's list of missing parts (the housing section shows "not set").
 - Columns `roommate_count` / `housing_type` (text with checks, `017_housing_preferences.sql`); the API validates them in `routes.ts`. `toRow` sends null for no answer, so an answer can be removed.
 
 ## Share preview and home screen

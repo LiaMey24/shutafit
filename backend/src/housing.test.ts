@@ -8,7 +8,7 @@ describe('optional housing answers', () => {
   });
 
   it('accepts the known options and no answer', () => {
-    for (const v of ['1', '2', '3', 'any', null]) expect(roommateCount(v)).toBe(v);
+    for (const v of ['1', '2', '3', '4+', 'any', null]) expect(roommateCount(v)).toBe(v);
     for (const v of ['sharedApartment', 'room', 'sharedStudio', null]) expect(housingType(v)).toBe(v);
   });
 

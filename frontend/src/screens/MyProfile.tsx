@@ -1,3 +1,4 @@
+import { roommateCountText } from '../data/housing';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -289,7 +290,7 @@ export default function MyProfile() {
             <Row label={t('profile.area')}>{areas || t('profile.notSet')}</Row>
             <Row label={t('profile.budget')}>{t('profile.upTo')} {formatShekel(f.maxBudget, locale)}</Row>
             <Row label={t('profile.moveIn')}>{me.moveIn ? monthLabel(me.moveIn, locale) : t('card.flexible')}</Row>
-            <Row label={t('homePrefs.count')}>{me.roommateCount ? (me.roommateCount === 'any' ? t('homePrefs.any') : me.roommateCount) : t('profile.notSet')}</Row>
+            <Row label={t('homePrefs.count')}>{me.roommateCount ? roommateCountText(me.roommateCount, t('homePrefs.any')) : t('profile.notSet')}</Row>
             <Row label={t('homePrefs.type')}>{me.housingType ? t(`homePrefs.${me.housingType}`) : t('profile.notSet')}</Row>
           </dl>
         </ProfileSection>

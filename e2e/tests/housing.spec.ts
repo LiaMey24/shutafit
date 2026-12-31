@@ -45,6 +45,10 @@ test('housing answers are saved, shown to others and can be removed', async ({ b
   await expect(viewer.getByText('Housing type: Shared studio')).toBeVisible();
   await viewer.evaluate(() => localStorage.setItem('shutafit-lang', 'he'));
 
+  await choose('4+', 'room');
+  await view();
+  await expect(viewer.getByText(/שותפים נוספים: .?4\+/)).toBeVisible();
+
   await choose('', '');
   await view();
   await expect(viewer.getByText(/שותפים נוספים:/)).toHaveCount(0);

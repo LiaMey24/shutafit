@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { HABIT_QUESTIONS, PET_TYPES, scaleValue, withScale } from '../data/questions';
 import { monthKey, monthLabel } from '../data/moveIn';
-import { HOUSING_TYPES, ROOMMATE_COUNTS, toHousingType, toRoommateCount } from '../data/housing';
+import { HOUSING_TYPES, ROOMMATE_COUNTS, roommateCountText, toHousingType, toRoommateCount } from '../data/housing';
 import { useT, type MessageKey } from '../i18n';
 import { localized } from '../i18n/labels';
 import { lifestyleOf, toggleLifestyleOf, withPractice } from '../matching/conditions';
@@ -55,7 +55,7 @@ export function HousingFields({ value, update, card = false }: { value: Profile;
             <select className={input} value={value.roommateCount ?? ''} onChange={(e) => update((cur) => ({ ...cur, roommateCount: toRoommateCount(e.target.value) }))}>
               <option value="">{t('homePrefs.noAnswer')}</option>
               {ROOMMATE_COUNTS.map((id) => (
-                <option key={id} value={id}>{id === 'any' ? t('homePrefs.any') : id}</option>
+                <option key={id} value={id}>{roommateCountText(id, t('homePrefs.any'))}</option>
               ))}
             </select>
           </label>
