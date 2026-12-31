@@ -5,7 +5,7 @@ import { focusMain } from './useDialog';
 import { translate, useLang, useT, type Lang } from '../i18n';
 
 /** The patterns of the routes in App.tsx (a new route goes here too); any other address is "page not found". */
-const ROUTES = ['/', '/welcome', '/login', '/onboarding', '/accessibility', '/discover', '/profile/:id', '/matches', '/chats', '/chat/:id', '/groups', '/groups/:id', '/groups/:id/chat', '/me', '/me/card'];
+const ROUTES = ['/', '/welcome', '/login', '/onboarding', '/accessibility', '/privacy', '/discover', '/profile/:id', '/matches', '/chats', '/chat/:id', '/groups', '/groups/:id', '/groups/:id/chat', '/me', '/me/card'];
 
 function titleFor(path: string, hasProfile: boolean, lang: Lang): string | null {
   const t = (key: Parameters<typeof translate>[1], p?: Record<string, string>) => translate(lang, key, p);
@@ -34,6 +34,8 @@ function titleFor(path: string, hasProfile: boolean, lang: Lang): string | null 
       return path.endsWith('/chat') ? t('groups.chat') : id ? t('groups.detailTitle') : t('groups.title');
     case 'me':
       return id === 'card' ? t('titles.cardPreview') : t('titles.me');
+    case 'privacy':
+      return t('titles.privacy');
     case 'accessibility':
       return t('titles.accessibility');
     default:

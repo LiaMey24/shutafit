@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { authErrorKey, useAuth } from '../auth/useAuth';
 import { useT } from '../i18n';
+import PrivacyLink from '../components/PrivacyLink';
 import { EyeIcon, EyeOffIcon } from '../components/icons';
 
 const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 placeholder:text-slate-500 focus:border-brand-400';
@@ -116,6 +117,7 @@ export default function Login() {
           {signup ? t('login.toSignIn') : t('login.toSignUp')}
         </button>
       </p>
+      {signup && <PrivacyLink newTab />}
     </div>
   );
 }

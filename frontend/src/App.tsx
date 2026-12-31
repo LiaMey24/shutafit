@@ -25,6 +25,7 @@ import ProfileCardPreview from './screens/ProfileCardPreview';
 import Landing from './screens/Landing';
 import Login from './screens/Login';
 import NotFound from './screens/NotFound';
+import Privacy from './screens/Privacy';
 import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
@@ -38,7 +39,7 @@ import type { ReactElement } from 'react';
 const ShortQuestionnairePreview = import.meta.env.DEV ? lazy(() => import('./screens/dev/ShortQuestionnairePreview')) : null;
 const BrandPreview = import.meta.env.DEV ? lazy(() => import('./components/brand/BrandPreview')) : null;
 
-/** Everything except /login and /accessibility needs a logged-in user (no check when the database is not configured). */
+/** Everything except /login, /accessibility and /privacy needs a logged-in user (no check when the database is not configured). */
 function RequireAuth({ children }: { children: ReactNode }) {
   const status = useAuth((s) => s.status);
   const { t } = useT();
@@ -140,6 +141,7 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
             <Route path="/accessibility" element={<AccessibilityStatement />} />
+            <Route path="/privacy" element={<Privacy />} />
             {ShortQuestionnairePreview && <Route path="/dev/short-questionnaire" element={<Suspense fallback={null}><ShortQuestionnairePreview /></Suspense>} />}
             {BrandPreview && <Route path="/dev/brand" element={<Suspense fallback={null}><BrandPreview /></Suspense>} />}
             <Route path="/discover" element={<RequireAuth><WithNav><Discover /></WithNav></RequireAuth>} />

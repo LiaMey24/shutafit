@@ -73,6 +73,12 @@ Railway project `shutafit` in Lia's Railway account (built with the Railway CLI;
 - Each frontend domain is a Neon Auth trusted domain on its branch; add any new domain there too, or login fails.
 - Try the working tree on `dev` without merging: `railway up -s <service> -e dev --ci` from the repo root (the next push to `Dev` replaces it).
 
+## Rate limits and security headers
+
+- `backend/src/limits.ts`, per minute and counted in memory (a restart resets it; several instances would each count separately): 1200 signed-in requests per **account**, 300 rejected tokens per **address**, 120 health checks per address. An address is never used to limit a signed-in request, so a shared network or a proxy address cannot block real users, and a bad-token flood does not touch them. Raise `LIMITS.user` if polling gets heavier (today: two calls per 15 s plus one per real match, and one per 3 s in an open chat).
+- The address comes from `X-Real-IP` only on Railway (`RAILWAY_ENVIRONMENT_NAME` is set), whose proxy writes it; anywhere else it is the socket address. `X-Forwarded-For` and `trust proxy` are not used.
+- `app.ts` sends Helmet's headers with `default-src 'none'` (the backend only answers JSON) and `Cache-Control: private, no-cache` on `/api` (not `no-store`: polling relies on ETags, so an unchanged answer is an empty 304). The rejected-token limit counts, it does not block: the token is still checked, only the answer becomes 429. `requireUser` passes a rejected token to the error handler, which counts it. Helmet stays on 8 while `engines` allows Node 20.
+
 ## Accessibility
 
 The app targets Israeli Standard IS 5568 part 1 (WCAG 2.0 AA, aiming for 2.1 AA), as Israeli accessibility law requires. The layer lives in `src/a11y/`:
@@ -123,6 +129,12 @@ Ages are whole numbers from 18 to 99. `src/data/age.ts` (`MIN_AGE`, `MAX_AGE`, `
 
 - `.github/workflows/ci.yml` runs on every pull request into `Dev` or `master`: `npm ci`, `npm test` and `npm run build` in `frontend/` and `backend/` (one job each), and the e2e tests in a third job (the runner's installed Chrome, throwaway local Postgres). It has `permissions: contents: read` and uses no secrets; `e2e/tests/ci-workflow.spec.ts` checks these. It only reports: no branch protection rule requires it to pass.
 
+## Privacy page
+
+- `src/screens/Privacy.tsx` at `/privacy` is public (no login), Hebrew and English (`privacy` block in the dictionaries). It is linked from the sign-up form and the first sign-up step (new tab, so typed answers stay) and from the bottom of My Profile (`components/PrivacyLink.tsx`).
+- Every sentence describes what the code does today. **A change to what is collected, stored, or who can read it (a migration, `routes.ts`, `groups.ts`, `cloud.ts`, a new outside service) must update the text and its `UPDATED` date.** The app has no account deletion: the page asks people to email the address used in the accessibility statement, so the team handles such requests by hand.
+- The floating Home, theme and language buttons are sized in px (like the accessibility button), so large text never makes them cover each other.
+
 ## Real-user deck, matching and chat
 
 - The deck (`buildDeck` in `src/store/useApp.ts`, pure logic in `src/store/deck.ts` with tests) merges the 20 demo profiles with real users (`profiles` rows with is_demo=false, not me), loaded into the store as `others`. Ids of real users are their auth user ids. `getProfile` looks in demo profiles first, then `others`.
@@ -137,6 +149,7 @@ Project subagents live in `.claude/agents/`.
 - `accessability` (`.claude/agents/accessability.md`): audits and fixes accessibility against WCAG 2.1 AA / IS 5568, with a focus on Hebrew RTL, screen-reader labels, keyboard and focus (including the swipe deck and `MatchModal`), contrast and reduced motion. It works under the Dev workflow (feature branches off `Dev`) and runs `npm run build` and `npm test` after changes.
 - `PFP` (`.claude/agents/pfp.md`): owns the profile picture feature (see "Profile picture"). It works on feature branches off `Dev` and runs the builds and tests after changes.
 - `questionnaire-changes` (`.claude/agents/questionnaire-changes.md`): reviews and clarifies the onboarding questionnaire (`src/data/questions.ts`, `src/screens/Onboarding.tsx`) on feature branches off `Dev`. Wording rule: every question is about the person answering (the habit questions ask what the person prefers or is comfortable with; see `docs/habit-question-wording.md`), and its options must answer it. Option order, count and meaning are fixed, because answers are stored as values (option *i* = value *i + 1*). The kosher/Shabbat deal-breaker labels say "only with someone who keeps kosher/Shabbat" because that is what `hardFilters.ts` checks.
+- `feature-reviewer` (`.claude/agents/feature-reviewer.md`): read-only review of a feature branch for bugs, missing tests, broken CLAUDE.md rules and Hebrew/English accessibility problems. Its tools are only Read, Grep and Glob (`e2e/tests/reviewer-agent.spec.ts` checks this), so the caller commits first (the diff holds only committed changes), writes the diff to a file outside the repository with `git diff --output=<file> origin/Dev...HEAD` (a PowerShell `>` can garble Hebrew) and gives it the path. A newly added agent file may not be callable until a new session; then run a general-purpose subagent with the file's instructions, tell it to use only Read, Grep and Glob and to change nothing, and say so in the PR.
 
 ## Workflow
 
@@ -147,7 +160,8 @@ Every new feature goes through these steps in order:
 1. **New branch.** Build each feature on its own new branch, created from an up-to-date `origin/Dev`.
 2. **End-to-end and regression tests.** Once the feature is built, test it end-to-end in the running app, and run regression tests to confirm existing flows still work, including `npm test` and `npm run build` in both `frontend/` and `backend/`. The tests in `e2e/` (`npm test` there) find fields and buttons by their visible text, so a change to a UI string or screen needs the matching test change.
 3. **Security review.** Run Claude's built-in `security-review` skill (`/security-review`) on the branch's changes.
-4. **Pull request.** Only after steps 1–3 have all passed, push the branch and open a pull request into `Dev` on GitHub. If a step fails, fix the problem and repeat the checks first.
+4. **Subagent review** (every feature). After building and testing, a fitting subagent reviews the change (usually `feature-reviewer`; any other is told to report only and change nothing). Update this file and commit before the review. Fix the real problems it finds, commit, rerun the checks (the security review included), and review again if the fixes are more than small. The PR description says which subagent ran, what it found and what was fixed; never claim a subagent ran if it did not.
+5. **Pull request.** Only after steps 1–4 have all passed, push the branch and open a pull request into `Dev` on GitHub. If a step fails, fix the problem and repeat the checks first.
 
 Update this `CLAUDE.md` with every final push: before the last push of a branch (the one that goes up for review), make sure this file documents what the branch added or changed, and include that update in the same push.
 

@@ -106,7 +106,7 @@ describe('layout: balanced margins, shared page titles, floating buttons', () =>
     const toolbar = src('A11yToolbar.tsx');
     expect(toolbar).toContain('fixed inset-x-0 top-0');
     expect(toolbar).toContain('absolute end-3 top-[10px]');
-    expect(src('HomeButton.tsx')).toContain('absolute top-3 start-3');
+    expect(src('HomeButton.tsx')).toContain('absolute top-[12px] start-[12px]');
   });
   it('My Profile, Matches and Chats share one page-title component (same type, start-aligned, sticky)', () => {
     for (const f of ['MyProfile.tsx', 'Matches.tsx', 'Chats.tsx']) expect(src(f)).toContain('<PageTitle>');
