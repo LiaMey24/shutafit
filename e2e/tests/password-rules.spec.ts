@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const text = {
-  he: { password: 'סיסמה', newPassword: 'סיסמה חדשה', confirm: 'אימות סיסמה', rules: 'דרישות הסיסמה', error: 'הסיסמה לא עומדת בכל הדרישות.', signUp: 'הרשמה', signIn: 'כניסה', save: 'שמירת הסיסמה' },
-  en: { password: 'Password', newPassword: 'New password', confirm: 'Confirm password', rules: 'Password requirements', error: "The password doesn't meet all the requirements.", signUp: 'Sign up', signIn: 'Log in', save: 'Save password' },
+  he: { password: 'סיסמה', newPassword: 'סיסמה חדשה', confirm: 'אימות סיסמה', rules: 'דרישות הסיסמה', error: 'הסיסמה לא עומדת בכל הדרישות.', length: 'לפחות 8 תווים', lower: 'אות קטנה', signUp: 'הרשמה', signIn: 'כניסה', save: 'שמירת הסיסמה' },
+  en: { password: 'Password', newPassword: 'New password', confirm: 'Confirm password', rules: 'Password requirements', error: "The password doesn't meet all the requirements.", length: 'At least 8 characters', lower: 'lowercase', signUp: 'Sign up', signIn: 'Log in', save: 'Save password' },
 };
 // Each breaks exactly one rule.
 const bad = ['Abcdefg', 'Abcd efgh', 'Abcdefgh א', 'abcdefgh', 'ABCDEFGH'];
@@ -23,9 +23,10 @@ for (const lang of ['he', 'en'] as const) {
 
     const password = page.getByLabel(t.password, { exact: true });
     const again = page.getByLabel(t.confirm, { exact: true });
-    await expect(page.getByRole('list', { name: t.rules }).getByRole('listitem')).toHaveCount(4);
+    await expect(page.locator('#pw-rules').getByRole('listitem')).toHaveCount(4);
     await expect(metCount(page)).toHaveCount(0);
-    await expect(password).toHaveAttribute('aria-describedby', 'pw-rules');
+    // A screen reader hears every rule from the field, not only the list's title.
+    await expect(password).toHaveAccessibleDescription(new RegExp(t.rules + '.*' + t.length + '.*' + t.lower));
 
     await page.locator('#name').fill('Pat');
     await page.locator('#email').fill(`rules-${lang}@example.test`);
@@ -35,10 +36,13 @@ for (const lang of ['he', 'en'] as const) {
       await again.press('Enter');
       await expect(page.getByRole('alert')).toContainText(t.error);
       await expect(password).toBeFocused();
+      await expect(password).toHaveAttribute('aria-invalid', 'true');
     }
     expect(await page.evaluate(() => localStorage.getItem('e2e-user'))).toBeNull();
 
     await password.fill('Abcdefgh');
+    await expect(password).not.toHaveAttribute('aria-invalid');
+    await expect(page.getByRole('alert')).toBeEmpty();
     await expect(metCount(page)).toHaveCount(4);
     await again.fill('Abcdefgh');
     await again.press('Enter');

@@ -18,6 +18,10 @@ describe('new password field', () => {
     const html = rules('abcdefgh');
     expect(html.match(/data-met="true"/g)).toHaveLength(3);
     expect(html.match(/data-met="false"/g)).toHaveLength(1);
+    expect(html.match(/, מתקיימת</g)).toHaveLength(3);
+    expect(html.match(/, לא מתקיימת</g)).toHaveLength(1);
+    expect(html).toContain('3 מתוך 4');
+    expect(rules('')).not.toContain('מתוך');
   });
 
   it('shows no rules at sign-in', () => {

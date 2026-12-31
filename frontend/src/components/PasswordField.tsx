@@ -10,12 +10,14 @@ interface Props {
   value: string;
   onChange: (v: string) => void;
   isNew: boolean;
+  /** The form was refused because of this password. */
+  invalid?: boolean;
   /** Set on the second copy of a new password; `error` is its mismatch message, or empty. */
   confirm?: { error: string; onLeave: () => void };
 }
 
 /** A password input with a show/hide button. `isNew` is a password being chosen: its rules are listed under it. */
-export default function PasswordField({ label, value, onChange, isNew, confirm }: Props) {
+export default function PasswordField({ label, value, onChange, isNew, invalid, confirm }: Props) {
   const { t } = useT();
   const [show, setShow] = useState(false);
   const id = confirm ? 'password-confirm' : 'password';
@@ -36,7 +38,7 @@ export default function PasswordField({ label, value, onChange, isNew, confirm }
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-describedby={rules ? 'pw-rules' : confirm?.error ? 'pw-mismatch' : undefined}
-          aria-invalid={confirm?.error ? true : undefined}
+          aria-invalid={invalid || confirm?.error ? true : undefined}
           required
         />
         <button

@@ -63,7 +63,7 @@ export default function Login() {
           <label htmlFor="email" className="mb-1 block font-medium">{t('login.email')}</label>
           <input id="email" type="email" dir="ltr" className={`${input} text-start`} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
-        <PasswordField key={mode} label={t('login.password')} value={password} onChange={again.changePassword} isNew={signup} />
+        <PasswordField key={mode} label={t('login.password')} value={password} onChange={(v) => { setError(''); again.changePassword(v); }} isNew={signup} invalid={error === t('login.errPasswordRules')} />
         {signup && <PasswordField label={t('login.confirmPassword')} isNew {...again.field} />}
         {!signup && (
           <p>
