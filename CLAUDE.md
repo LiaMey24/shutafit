@@ -125,6 +125,10 @@ Ages are whole numbers from 18 to 99. `src/data/age.ts` (`MIN_AGE`, `MAX_AGE`, `
 
 `cd e2e && npm install && npm test`: the real frontend, backend and migrations against a throwaway local Postgres, with the login service stubbed (`frontend/e2e/neon.stub.ts`). Uses the installed Chrome. It never touches Neon. `e2e/server.ts` copies Neon's default privileges, so the tests also catch missing revokes.
 
+## Continuous integration
+
+- `.github/workflows/ci.yml` runs on every pull request into `Dev` or `master`: `npm ci`, `npm test` and `npm run build` in `frontend/` and `backend/` (one job each), and the e2e tests in a third job (the runner's installed Chrome, throwaway local Postgres). It has `permissions: contents: read` and uses no secrets; `e2e/tests/ci-workflow.spec.ts` checks these. It only reports: no branch protection rule requires it to pass.
+
 ## Privacy page
 
 - `src/screens/Privacy.tsx` at `/privacy` is public (no login), Hebrew and English (`privacy` block in the dictionaries). It is linked from the sign-up form and the first sign-up step (new tab, so typed answers stay) and from the bottom of My Profile (`components/PrivacyLink.tsx`).
