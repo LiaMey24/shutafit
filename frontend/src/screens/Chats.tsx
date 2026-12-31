@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Avatar, PageTitle } from '../components/ui';
 import { groupUser, type Group } from '../store/useGroups';
@@ -107,7 +107,11 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
   const messages = useApp((s) => s.messages);
   const all = useMemo(() => buildChatList(matches, messages), [matches, messages]);
   // The group match cards on Matches land straight on the group tab.
-  const asked = (useLocation().state as { tab?: Tab } | null)?.tab;
+  const state = useLocation().state as { tab?: Tab; matchEnded?: boolean } | null;
+  const asked = state?.tab;
+  // Set after mounting, so screen readers announce it: the chat that was open ended (the other side unmatched).
+  const [notice, setNotice] = useState('');
+  useEffect(() => setNotice(state?.matchEnded ? t('chat.matchEnded') : ''), [state?.matchEnded, t]);
   const [tab, setTab] = useState<Tab>(asked ?? initialTab);
   const navigate = useNavigate();
   // Also kept in the history entry, so the back arrow of a conversation returns to the tab it was opened from.
@@ -138,6 +142,7 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
   return (
     <div className="pb-2">
       <PageTitle>{t('chats.title')}</PageTitle>
+      <p role="status" className="mx-4 mb-3 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 empty:hidden">{notice}</p>
       <div role="group" aria-label={t('chats.tabsLabel')} className="mb-3 flex gap-2 px-4">
         <button type="button" onClick={() => choose('private')} aria-pressed={tab === 'private'} className={chip(tab === 'private')}>{t('chats.tabPrivate')}</button>
         <button type="button" onClick={() => choose('group')} aria-pressed={tab === 'group'} className={chip(tab === 'group')}>

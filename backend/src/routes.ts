@@ -153,8 +153,12 @@ api.put('/matches/:profileId', handle(async (q, user, req) => {
 }));
 
 /** Ends my match with them, for both of us (see 019_unmatch.sql). Repeating it is harmless. */
-api.post('/unmatch/:profileId', handle(async (q, _user, req) => {
-  await q('select unmatch($1)', [text(req.params.profileId, 200)]);
+api.post('/unmatch/:profileId', handle(async (q, user, req) => {
+  const peer = text(req.params.profileId, 200);
+  await q('select unmatch($1)', [peer]);
+  // When this pair last unmatched, so this device does not apply its own unmatch again.
+  const [row] = await q('select unmatched_at from unmatches where profile_a = least($1::text, $2::text) and profile_b = greatest($1::text, $2::text)', [user.id, peer]);
+  return { at: row?.unmatched_at ?? null };
 }));
 
 /** A message in my chat with `peerId`. `fromPeer` is only allowed by RLS for demo profiles (canned replies). */

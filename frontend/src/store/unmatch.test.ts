@@ -1,6 +1,10 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SEED_PROFILES } from '../data/seedProfiles';
+import { api } from '../lib/api';
+import { setCloudUser } from './cloud';
+
+vi.mock('../lib/api', () => ({ api: vi.fn() }));
 
 const mem: Record<string, string> = {};
 globalThis.localStorage = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => void (mem[k] = v), removeItem: (k: string) => void delete mem[k] } as unknown as Storage;
@@ -90,5 +94,39 @@ describe('unmatch', () => {
     useApp.getState().unmatch(other);
     useApp.getState().sendMessage(other, 'late reply', other);
     expect(useApp.getState().messages[other]).toBeUndefined();
+  });
+
+  it('drops the whole thread, also a message written after the other side had already unmatched', async () => {
+    const useApp = await matched({ messages: { [other]: [{ id: 'm2', from: 'me', text: 'never delivered', ts: Date.parse(at) + 5000 }] } });
+    useApp.getState().applySocial(social);
+    expect(useApp.getState().messages[other]).toBeUndefined();
+  });
+
+  it('ignores messages that arrive for a match that has ended', async () => {
+    const useApp = await matched({ matches: [], messages: {} });
+    useApp.getState().receiveMessages(other, [{ id: 'm3', from: other, text: 'old', ts: 1 }]);
+    expect(useApp.getState().messages).toEqual({});
+  });
+
+  it('keeps an unmatch until the database confirms it, and then records its time', async () => {
+    setCloudUser('me-id');
+    try {
+      vi.mocked(api).mockRejectedValueOnce(new Error('offline'));
+      const useApp = await matched();
+      useApp.getState().unmatch(other);
+      await vi.waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+      await new Promise((r) => setTimeout(r, 0));
+      expect(useApp.getState().unmatched).toEqual([other]);
+      // Meanwhile they cannot be liked again: the unmatch would remove that like.
+      expect(useApp.getState().swipe(other, 'like')).toBe(false);
+      expect(useApp.getState().swipes[other]).toBeUndefined();
+
+      vi.mocked(api).mockResolvedValueOnce({ at });
+      useApp.getState().applySocial({ ...social, unmatches: [] });
+      await vi.waitFor(() => expect(useApp.getState().unmatched).toEqual([]));
+      expect(useApp.getState().unmatchedAt[other]).toBe(at);
+    } finally {
+      setCloudUser(null);
+    }
   });
 });

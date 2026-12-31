@@ -281,6 +281,7 @@ export const en: Messages = {
     stopAnimationsHint: 'Turn off motion and transitions',
   },
   detail: {
+    matchEnded: 'This match has ended.',
     insights: 'Overlap and gaps',
     habitsShare: 'Living habits',
     personalityShare: 'Personality and interests (40%)',
@@ -551,6 +552,7 @@ export const en: Messages = {
     noSearchBody: 'Try a different name.',
   },
   chat: {
+    matchEnded: 'The match has ended and the chat is no longer available.',
     back: 'Back',
     profileLink: '{n}% match · profile',
     options: 'Chat options',
@@ -774,7 +776,7 @@ export const en: Messages = {
     otherNone: 'The app’s code has no ads and no analytics or tracking tools. The hosting and database providers may keep technical logs of their own.',
     controlTitle: 'Changing and deleting',
     controlEdit: 'You can edit your profile and remove your photo under “My profile”. Logging out erases your profile, matches and messages from the browser, but not what is stored in the cloud.',
-    controlUnmatch: 'Unmatching applies to both people: the match is removed and the chat is hidden from both of you. Messages are not deleted: they stay in the database, where the team can see them. Both “a fit” marks are deleted, so you may show up for each other in Discover again, and a new match happens only if both of you mark it again. The one who unmatched leaves the groups you are both in, and pending invitations between you are cancelled. Without a connection the unmatch is sent later; logging out before then discards it.',
+    controlUnmatch: 'Unmatching applies to both people: the match is removed and the chat is hidden from both of you. Private messages are not deleted (the chat of a group with no real member left is deleted with the group): they stay in the database, where the team can see them. Both “a fit” marks are deleted, so you may show up for each other in Discover again, and a new match happens only if both of you mark it again. The one who unmatched leaves the groups you are both in, and pending invitations between you are cancelled. Without a connection the unmatch is sent later; logging out before then discards it.',
     controlDelete: 'The app has no button for deleting an account. To ask for deletion, or with any privacy question, email us.',
     contact: 'Email:',
   },

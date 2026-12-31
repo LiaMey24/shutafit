@@ -15,8 +15,11 @@ export async function refreshSocial() {
   if (!uid || inFlight) return;
   inFlight = true;
   try {
+    const { unmatched, unmatchedAt } = useApp.getState();
     const social = await loadSocial(uid);
     if (cloudUser() !== uid) return; // logged out, or another account, while loading
+    // An unmatch made meanwhile: this answer may still hold that match. The next refresh is up to date.
+    if (useApp.getState().unmatched !== unmatched || useApp.getState().unmatchedAt !== unmatchedAt) return;
     useApp.getState().applySocial(social);
     // Pick up messages from matched real users (open chats poll faster on their own).
     await Promise.all(useApp.getState().matches.map((m) => refreshChat(m.profileId)));

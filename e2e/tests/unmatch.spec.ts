@@ -109,7 +109,10 @@ test('unmatching ends the chat for both, and the database role cannot get around
     await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: 'u-um-b' })]);
     await db.query("select unmatch('u-um-a')");
     const racing = a.send('um-b', 'racing');
-    await new Promise((r) => setTimeout(r, 500));
+    // Until the message is really waiting for the unmatch to finish.
+    await expect
+      .poll(async () => stored('pg_locks', "locktype = 'advisory' and not granted"))
+      .toBeGreaterThan(0);
     await db.query('commit');
     expect((await racing).status()).toBe(403);
     expect(await stored('messages', `${chat} and hidden_at is null`)).toBe(0);
@@ -170,14 +173,23 @@ test('two people in two browsers: the match and chat disappear for both, also af
   await gil.reload();
   await expect(gil.getByRole('log').getByText('היי גיל')).toBeVisible();
 
-  await adi.getByRole('button', { name: 'אפשרויות נוספות' }).click();
+  // The dialog stays usable on a narrow phone with 200% text.
+  await adi.setViewportSize({ width: 320, height: 640 });
+  await adi.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  await adi.getByRole('button', { name: 'אפשרויות השיחה' }).click();
   await adi.getByRole('menuitem', { name: 'ביטול התאמה' }).click();
+  for (const name of ['חזרה', 'ביטול התאמה']) {
+    const button = adi.getByRole('dialog').getByRole('button', { name });
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
   await adi.getByRole('dialog').getByRole('button', { name: 'ביטול התאמה' }).click();
   await expect(adi).toHaveURL(/matches/);
 
   // Gil's open chat closes by itself at the next refresh.
   await expect(gil).toHaveURL(/chats/, { timeout: 40_000 });
   await expect(gil.getByText('היי גיל')).toHaveCount(0);
+  await expect(gil.getByRole('status').filter({ hasText: 'ההתאמה הסתיימה' })).toBeVisible();
 
   // A device that starts from nothing (logged out and in again) does not get it back.
   for (const page of [gil, adi]) {

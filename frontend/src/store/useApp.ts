@@ -106,14 +106,24 @@ const freshUnmatches = (unmatches: Unmatch[], applied: Record<string, string>) =
 const without = <T>(record: Record<string, T>, ids: string[]): Record<string, T> =>
   Object.fromEntries(Object.entries(record).filter(([id]) => !ids.includes(id)));
 
+const sending = new Set<string>();
+
 /** Sends the unmatches that are still waiting; each is forgotten once the database has done it. */
 function sendUnmatches(set: (fn: (s: AppState) => Partial<AppState>) => void, ids: string[]) {
   for (const id of ids) {
-    void pushUnmatch(id).then((done) => {
-      if (done) set((s) => ({ unmatched: s.unmatched.filter((x) => x !== id) }));
+    // A second copy could arrive after a new like of the same person and remove it.
+    if (sending.has(id)) continue;
+    sending.add(id);
+    void pushUnmatch(id).then((at) => {
+      sending.delete(id);
+      if (at === undefined) return;
+      set((s) => ({ unmatched: s.unmatched.filter((x) => x !== id), ...(at ? { unmatchedAt: { ...s.unmatchedAt, [id]: at } } : {}) }));
     });
   }
 }
+
+/** People whose unmatch has not reached the database yet: a like now would be removed together with it. */
+const waitingUnmatch = (unmatched: string[]) => (cloudUser() ? unmatched : []);
 
 /** The browser storage is full and there is no login, so nothing was saved. */
 export class StorageFullError extends Error {}
@@ -212,12 +222,8 @@ export const useApp = create<AppState>()(
         // Drop what this device still holds from before each unmatch. A new match since then comes back from the server.
         const swipes = without(state.swipes, ended);
         for (const id of ended) if (s.swipes?.[id]) swipes[id] = s.swipes[id];
-        const messages = { ...state.messages };
-        for (const u of fresh) {
-          const later = (messages[u.profileId] ?? []).filter((m) => m.ts > Date.parse(u.at));
-          if (later.length) messages[u.profileId] = later;
-          else delete messages[u.profileId];
-        }
+        // The whole thread goes, also a message that the server refused after the other side unmatched.
+        const messages = without(state.messages, ended);
         const before = state.matches.map((m) => m.profileId);
         const merged = mergeMatches(state.matches.filter((m) => !ended.includes(m.profileId)), s.matches.filter((m) => !unmatched.includes(m.profileId)));
         // A like I sent that was liked back, but no match row yet: create it (not for people I unmatched).
@@ -247,6 +253,8 @@ export const useApp = create<AppState>()(
       },
 
       receiveMessages: (profileId, msgs) => {
+        // An answer that was still on its way when the match ended is dropped.
+        if (!get().matches.some((m) => m.profileId === profileId)) return;
         const cur = get().messages[profileId] ?? [];
         const merged = mergeMessages(cur, msgs);
         if (merged.length === cur.length) return;
@@ -283,7 +291,7 @@ export const useApp = create<AppState>()(
 
       swipe: (profileId, dir) => {
         const { me, swipes, matches, swipeDay } = get();
-        if (!me || swipes[profileId]) return false;
+        if (!me || swipes[profileId] || waitingUnmatch(get().unmatched).includes(profileId)) return false;
         const day = swipeDay.date === swipeDate() ? swipeDay : { date: swipeDate(), count: 0 };
         const demo = SEED_PROFILES.find((x) => x.id === profileId);
         const real = !demo && get().others.some((x) => x.id === profileId);
@@ -351,7 +359,8 @@ export type { Candidate };
 
 /** The swipe deck: demo + real users, hard-filtered, not yet swiped, best score first. */
 export function buildDeck(me: Profile, swipes: Record<string, SwipeDir>, others: Profile[] = []): Candidate[] {
-  return buildDeckFrom(mergePool(SEED_PROFILES, others, cloudUser()), me, swipes);
+  const waiting = waitingUnmatch(useApp.getState().unmatched);
+  return buildDeckFrom(mergePool(SEED_PROFILES, others, cloudUser()).filter((p) => !waiting.includes(p.id)), me, swipes);
 }
 
 /** Profile by id: demo profiles first, then real users loaded from the database. */

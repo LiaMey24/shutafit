@@ -1,5 +1,5 @@
 import { roommateCountText } from '../data/housing';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import MatchModal from '../components/MatchModal';
 import HabitScale, { HabitScaleLegend } from '../components/HabitScale';
@@ -51,6 +51,17 @@ export default function CandidateDetail() {
   const [showMatch, setShowMatch] = useState(false);
   const unmatch = useApp((s) => s.unmatch);
   const [confirming, setConfirming] = useState(false);
+  // The other side unmatched while this profile was open: say so, and move focus off the buttons that just changed.
+  const [ended, setEnded] = useState(false);
+  const wasMatch = useRef(isMatch);
+  const endedRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (wasMatch.current && !isMatch) setEnded(true);
+    wasMatch.current = isMatch;
+  }, [isMatch]);
+  useEffect(() => {
+    if (ended) endedRef.current?.focus();
+  }, [ended]);
   const other = getProfile(id);
   if (!other) return <Navigate to="/discover" replace />;
 
@@ -149,6 +160,9 @@ export default function CandidateDetail() {
           </Section>
         )}
 
+        <p ref={endedRef} tabIndex={-1} role="status" className="rounded-2xl bg-white p-4 text-center text-sm font-semibold text-slate-800 shadow-sm empty:hidden">
+          {ended && !isMatch ? t('detail.matchEnded') : ''}
+        </p>
         {isMatch && (
           <button type="button" onClick={() => setConfirming(true)} className="min-h-[44px] w-full rounded-xl bg-slate-100 py-2 text-sm font-semibold text-coral-700">
             {t('matches.unmatch')}

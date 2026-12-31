@@ -186,16 +186,18 @@ export function pushMatch(profileId: string) {
   });
 }
 
-/** Ends a match for both sides; resolves true once the database did it, false when it has to be sent again. */
-export function pushUnmatch(profileId: string): Promise<boolean> {
+/**
+ * Ends a match for both sides. Resolves with the time of the pair's unmatch (null if there is no record) once the
+ * database did it, and with undefined when it has to be sent again.
+ */
+export function pushUnmatch(profileId: string): Promise<string | null | undefined> {
   const from = cloudUser();
-  if (!from) return Promise.resolve(false);
-  let done = false;
+  if (!from) return Promise.resolve(undefined);
+  let at: string | null | undefined;
   return enqueue(async () => {
     if (cloudUser() !== from) return; // never as another account
-    await api('POST', `/unmatch/${encodeURIComponent(profileId)}`);
-    done = true;
-  }).then(() => done);
+    ({ at } = await api<{ at: string | null }>('POST', `/unmatch/${encodeURIComponent(profileId)}`));
+  }).then(() => at);
 }
 
 export async function loadCloudState(userId: string): Promise<CloudState> {
