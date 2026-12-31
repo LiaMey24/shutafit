@@ -10,9 +10,8 @@ Each item below was **left out of the UI on purpose** instead of being faked. "O
 
 | Needed by the design | Today | What to add |
 |---|---|---|
-| Roommate count ("how many roommates are you looking for?", filter + onboarding step 2). The number means *additional* roommates, not counting the user. | No field. | `Profile.roommateCount` (1, 2, 3, or "any") + DB column + a filter in `matching/searchFilters.ts`. |
+| Roommate count and housing type. The count means *additional* roommates, not counting the user. | Built: `Profile.roommateCount` / `housingType`, optional, asked in onboarding step 2 and shown on profiles (`017_housing_preferences.sql`). | A filter in `matching/searchFilters.ts`, if wanted. |
 | Room count (onboarding step 2). | No field. | `Profile.roomCount` + DB column (+ filter if wanted). |
-| Housing type (shared apartment / room in an apartment / shared studio, onboarding step 2). | No field. | `Profile.housingType` + DB column. |
 | Budget range (the design has min and max). | Only `filters.maxBudget`. | `filters.minBudget` if a minimum matters. |
 | Spoken languages (multi-select in onboarding and My Profile). | **Built on this branch** (see "Spoken languages" below). Needs migration `008` applied before the new backend is deployed. | Apply `backend/db/migrations/008_profile_languages.sql` on the team's database (NOT applied by this branch). |
 | `gender`, `moveIn` | Local-only (no DB column), already documented in CLAUDE.md. Real users without them are hidden by gender / move-in filters. | DB columns + cloud mapping. |

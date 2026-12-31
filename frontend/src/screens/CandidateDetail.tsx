@@ -17,7 +17,7 @@ import { buildInsights } from '../matching/insights';
 import { SHOW_PERSONALITY_SCORE, personalityCompat } from '../matching/score';
 import { getProfile, useApp } from '../store/useApp';
 import type { SwipeDir } from '../types';
-import { ArrowIcon, CalendarIcon, CloseIcon, LikeIcon, MapPinIcon, MessageIcon, WalletIcon } from '../components/icons';
+import { ArrowIcon, CalendarIcon, CloseIcon, HouseIcon, LikeIcon, MapPinIcon, MessageIcon, PersonIcon, WalletIcon } from '../components/icons';
 import { formatShekel } from '../data/format';
 import GenderBadge from '../components/GenderBadge';
 
@@ -136,6 +136,8 @@ export default function CandidateDetail() {
             <div className="flex items-center gap-2"><WalletIcon size={18} className="shrink-0 text-brand-600" />{t('detail.upTo', { amount: formatShekel(other.filters.maxBudget, locale) })}</div>
             <div className="flex items-center gap-2"><MapPinIcon size={18} className="shrink-0 text-brand-600" />{other.filters.areas.map((a) => areaLabel(a, lang)).join(', ')}</div>
             {other.moveIn && <div className="flex items-center gap-2"><CalendarIcon size={18} className="shrink-0 text-brand-600" />{monthLabel(other.moveIn, locale)}</div>}
+            {other.roommateCount && <div className="flex items-center gap-2"><PersonIcon width={18} height={18} className="shrink-0 text-brand-600" />{t('homePrefs.count')}: {other.roommateCount === 'any' ? t('homePrefs.any') : other.roommateCount}</div>}
+            {other.housingType && <div className="flex items-center gap-2"><HouseIcon size={18} className="shrink-0 text-brand-600" />{t('homePrefs.type')}: {t(`homePrefs.${other.housingType}`)}</div>}
           </div>
         </Section>
 
