@@ -24,6 +24,8 @@ export function useDialog(ref: RefObject<HTMLElement>, onClose: () => void) {
     (items()[0] ?? node).focus();
 
     function onKey(e: KeyboardEvent) {
+      // Hidden while the next screen downloads (React keeps the old one, with its dialog): let the keys be.
+      if (!node!.getClientRects().length) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         closeRef.current();
@@ -50,6 +52,9 @@ export function useDialog(ref: RefObject<HTMLElement>, onClose: () => void) {
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
+      // Focus already placed elsewhere (the next screen's heading) is left there.
+      const now = document.activeElement;
+      if (now && now !== document.body && now.id !== 'main' && !node.contains(now)) return;
       if (opener && opener.isConnected && opener !== document.body) opener.focus();
       else focusMain();
     };

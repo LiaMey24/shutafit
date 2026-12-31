@@ -83,6 +83,7 @@ Railway project `shutafit` in Lia's Railway account (built with the Railway CLI;
 
 - `App.tsx` loads every screen with `lazy()` except `Landing` and `NotFound`; a new screen should be lazy too. Two `Suspense` boundaries show `components/ScreenLoading.tsx`: one around the routes, one inside `WithNav` so the bottom bar stays.
 - While it shows, the brand splash does not complete (`usePendingScreens`, still capped at 8 s) and route focus waits on `<main>`, then moves to the h1 unless the person moved it (`focusHeading` in `RouteA11y.tsx`; it looks for `data-screen-loading`, because React keeps the previous screen hidden in the page meanwhile). Titles do not depend on the screen's code.
+- The loading text is announced by `LoadingAnnouncer`, a live region that is always mounted. A dialog on the hidden previous screen is still mounted, so `useDialog` ignores keys while it is not displayed and does not take focus back once something else has it.
 - A screen whose code cannot be downloaded (offline, or an old tab after a new deploy) shows the crash screen; its reload button fixes it. Covered by `e2e/tests/code-splitting.spec.ts`.
 
 ## Accessibility

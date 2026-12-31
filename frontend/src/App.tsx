@@ -17,7 +17,7 @@ import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
 import LanguageToggle from './components/LanguageToggle';
 import BrandSplash from './components/brand/BrandSplash';
-import ScreenLoading from './components/ScreenLoading';
+import ScreenLoading, { LoadingAnnouncer } from './components/ScreenLoading';
 import { ChatIcon, CompassIcon, HeartIcon, PersonIcon } from './components/icons';
 import { useT } from './i18n';
 import type { ReactElement } from 'react';
@@ -141,6 +141,7 @@ export default function App() {
         <BrandSplash />
         <SkipLink />
         <A11yToolbar />
+        <LoadingAnnouncer />
         <main id="main" tabIndex={-1} className="min-h-full">
           <Suspense fallback={<ScreenLoading />}>
             <Routes>
