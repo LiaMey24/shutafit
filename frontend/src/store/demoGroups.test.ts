@@ -3,7 +3,7 @@ import { demoProfile } from '../data/demoProfile';
 import { SEED_PROFILES } from '../data/seedProfiles';
 import { strongestTrio } from '../matching/groupMatches';
 import { matchPercent } from '../matching/preferences';
-import { DEMO_ME, demoGroupState } from './demoGroups';
+import { DEMO_ME, demoGroupState, leaveDemoGroupsWith, loadDemoData, saveDemoData } from './demoGroups';
 
 const me = demoProfile();
 const matched = SEED_PROFILES.filter((p) => ['d21', 'd22', 'd9'].includes(p.id));
@@ -21,5 +21,15 @@ describe('offline demo groups', () => {
     expect(open.chatOpen).toBe(true);
     expect(open.members.map((m) => m.profileId)).toEqual([DEMO_ME, 'd21', 'd22']);
     expect(demoGroupState(me, matched.filter((p) => p.id !== 'd22'), data).groups[0].chatOpen).toBe(false);
+  });
+
+  it('leaves only the groups of the unmatched person, with their messages', () => {
+    const mem: Record<string, string> = {};
+    Object.assign(globalThis, { localStorage: { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => void (mem[k] = v) } });
+    const message = { id: 'm', senderId: DEMO_ME, text: 'hi', ts: 1 };
+    saveDemoData({ groups: [{ id: 'g', memberIds: ['d21', 'd22'], createdAt: 1 }, { id: 'h', memberIds: ['d9'], createdAt: 2 }], messages: { g: [message], h: [message] } });
+    leaveDemoGroupsWith('d22');
+    expect(loadDemoData().groups.map((g) => g.id)).toEqual(['h']);
+    expect(Object.keys(loadDemoData().messages)).toEqual(['h']);
   });
 });

@@ -16,6 +16,7 @@ describe('unmatch', () => {
       matches: [{ profileId: other, createdAt: 1 }],
       messages: { [other]: [{ id: 'm1', from: 'me', text: 'hi', ts: 1 }] },
       unmatched: [],
+      unmatchedAt: {},
       pendingMatchId: null,
     });
     useApp.getState().unmatch(other);
@@ -25,5 +26,69 @@ describe('unmatch', () => {
     useApp.getState().applySocial({ others: [], likedMe: [other], matches: [{ profileId: other, createdAt: 2 }] });
     expect(useApp.getState().matches).toEqual([]);
     expect(useApp.getState().pendingMatchId).toBeNull();
+  });
+
+  const other = 'real-user-2';
+  const at = '2026-12-31T10:00:00.000Z';
+  const social = { others: [], likedMe: [], matches: [], swipes: {}, unmatches: [{ profileId: other, at }] };
+  async function matched(extra: object = {}) {
+    const { useApp } = await import('./useApp');
+    useApp.setState({
+      me: { ...SEED_PROFILES[0], id: 'me' },
+      swipes: { [other]: 'like' },
+      matches: [{ profileId: other, createdAt: 1 }],
+      seenMatches: [other],
+      messages: { [other]: [{ id: 'm1', from: other, text: 'hi', ts: 1 }] },
+      likedMe: [other],
+      unmatched: [],
+      unmatchedAt: {},
+      pendingMatchId: other,
+      ...extra,
+    });
+    return useApp;
+  }
+
+  it('applies an unmatch made by the other side', async () => {
+    const useApp = await matched();
+    useApp.getState().applySocial(social);
+    expect(useApp.getState()).toMatchObject({ matches: [], messages: {}, swipes: {}, seenMatches: [], pendingMatchId: null });
+    expect(useApp.getState().unmatchedAt[other]).toBe(at);
+  });
+
+  it('applies each unmatch once, so a new match afterwards stays', async () => {
+    const useApp = await matched({ unmatchedAt: { [other]: at } });
+    useApp.getState().applySocial({ ...social, matches: [{ profileId: other, createdAt: 1 }] });
+    expect(useApp.getState().matches).toHaveLength(1);
+    expect(useApp.getState().messages[other]).toHaveLength(1);
+  });
+
+  it('keeps a new match that already exists when the earlier unmatch is first seen', async () => {
+    const useApp = await matched({ pendingMatchId: null, messages: {} });
+    useApp.getState().applySocial({ ...social, swipes: { [other]: 'like' }, matches: [{ profileId: other, createdAt: 2 }] });
+    expect(useApp.getState().matches).toHaveLength(1);
+    expect(useApp.getState().swipes[other]).toBe('like');
+    expect(useApp.getState().pendingMatchId).toBeNull();
+  });
+
+  const login = { me: null, swipes: {}, messages: {}, others: [], likedMe: [] };
+
+  it('keeps an unmatch from an earlier version waiting until it reaches the database', async () => {
+    const useApp = await matched({ unmatched: [other] });
+    useApp.getState().hydrate({ ...login, matches: [{ profileId: other, createdAt: 1 }], swipes: { [other]: 'like' }, unmatches: [] });
+    expect(useApp.getState()).toMatchObject({ matches: [], swipes: {}, unmatched: [other] });
+  });
+
+  it('drops a waiting unmatch when the pair already unmatched elsewhere, so it cannot end a newer match', async () => {
+    const useApp = await matched({ unmatched: [other] });
+    useApp.getState().hydrate({ ...login, matches: [{ profileId: other, createdAt: 2 }], unmatches: [{ profileId: other, at }] });
+    expect(useApp.getState().unmatched).toEqual([]);
+    expect(useApp.getState().matches).toHaveLength(1);
+  });
+
+  it('ignores a demo reply that arrives after the unmatch', async () => {
+    const useApp = await matched();
+    useApp.getState().unmatch(other);
+    useApp.getState().sendMessage(other, 'late reply', other);
+    expect(useApp.getState().messages[other]).toBeUndefined();
   });
 });
