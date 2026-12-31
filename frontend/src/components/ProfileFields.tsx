@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { HABIT_QUESTIONS, PET_TYPES, scaleValue, withScale } from '../data/questions';
 import { monthKey, monthLabel } from '../data/moveIn';
+import { HOUSING_TYPES, ROOMMATE_COUNTS, roommateCountText, toHousingType, toRoommateCount } from '../data/housing';
 import { useT, type MessageKey } from '../i18n';
 import { localized } from '../i18n/labels';
 import { lifestyleOf, toggleLifestyleOf, withPractice } from '../matching/conditions';
@@ -46,6 +47,28 @@ export function HousingFields({ value, update, card = false }: { value: Profile;
             ))}
           </select>
         </label>
+      </Group>
+      <Group card={card} title={t('homePrefs.section')}>
+        <div className="space-y-3">
+          <label className="block space-y-1">
+            <span className="text-sm font-medium">{t('homePrefs.countQuestion')}</span>
+            <select className={input} value={value.roommateCount ?? ''} onChange={(e) => update((cur) => ({ ...cur, roommateCount: toRoommateCount(e.target.value) }))}>
+              <option value="">{t('homePrefs.noAnswer')}</option>
+              {ROOMMATE_COUNTS.map((id) => (
+                <option key={id} value={id}>{roommateCountText(id, t('homePrefs.any'))}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium">{t('homePrefs.typeQuestion')}</span>
+            <select className={input} value={value.housingType ?? ''} onChange={(e) => update((cur) => ({ ...cur, housingType: toHousingType(e.target.value) }))}>
+              <option value="">{t('homePrefs.noAnswer')}</option>
+              {HOUSING_TYPES.map((id) => (
+                <option key={id} value={id}>{t(`homePrefs.${id}`)}</option>
+              ))}
+            </select>
+          </label>
+        </div>
       </Group>
       <Group card={card} title={t('onboarding.step2.budgetAndAreas')}>
         <label className="block">

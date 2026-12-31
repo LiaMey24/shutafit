@@ -47,12 +47,12 @@ const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 
 /**
  * Onboarding and "edit profile" (Stitch "Final UI", four steps):
  *  1 details (photo, name, age, gender, occupation, bio, spoken languages)
- *  2 what I'm looking for (move-in month, budget, areas)
+ *  2 what I'm looking for (move-in month, roommate count and housing type, budget, areas)
  *  3 what matters to me (four-level preference scales); step 1 also asks own practices
  *  4 life at home (the existing habit scenarios and personality questions)
  * Every question of the original questionnaire is kept. The answers live in one state object, so they
  * survive Back / Continue. The last step saves; the app only moves on after the save succeeded.
- * Not in the profile data, so not asked: housing type, roommate count, room count (docs/integration-gaps.md).
+ * Not in the profile data, so not asked: room count (docs/integration-gaps.md).
  */
 export default function Onboarding() {
   const { headerRef, footerRef, pinned } = usePinned();

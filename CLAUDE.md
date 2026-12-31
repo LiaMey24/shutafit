@@ -191,6 +191,11 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 - The emailed link returns to `/?reset-password=1&token=…` (or `&error=INVALID_TOKEN`), a query and not a `#/` route. `captureResetLink()` in `main.tsx` reads it before the router, keeps the token in memory only and replaces the address with `#/reset-password`. A reload loses it; opening the email link again works.
 - Neon Auth sends the email (shared sender, link valid one hour); each site origin must be a trusted domain. No setting was changed for this. "Revoke sessions on password reset" is off, so devices already signed in stay signed in. The e2e stub accepts only the token `good-token`; real delivery and the link can only be checked with a real email.
 
+## Housing answers
+
+- `Profile.roommateCount` (additional roommates: `1`, `2`, `3`, `4+`, `any`; shown through `roommateCountText`, which keeps "4+" in order in Hebrew) and `housingType` (`sharedApartment`, `room`, `sharedStudio`), ids in `src/data/housing.ts`. Both optional: asked in onboarding step 2 and edited in My Profile (`HousingFields`), shown on another person's profile only when answered. They are not in the score, the hard filters or the filter sheet, and not in My Profile's list of missing parts (the housing section shows "not set").
+- Columns `roommate_count` / `housing_type` (text with checks, `017_housing_preferences.sql`); the API validates them in `routes.ts`. `toRow` sends null for no answer, so an answer can be removed.
+
 ## Share preview and home screen
 
 - `frontend/index.html` has the description and Open Graph tags, and `frontend/public/manifest.webmanifest` lets the app be added to the home screen (icon: `icon.svg`, no service worker). Link readers do not run the app, so these texts are fixed Hebrew, outside `src/i18n`; keep the description the same in both files. The PNGs in `public/` (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `og-image.png`) were drawn from `icon.svg`; redraw them if it changes. `og:image` needs a full address, so `frontend/shareImage.ts` (a Vite plugin) adds it at build time from `RAILWAY_PUBLIC_DOMAIN` (each environment gets its own domain) or `SITE_URL`; with neither there is no tag.

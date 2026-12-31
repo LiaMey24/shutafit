@@ -1,6 +1,7 @@
 import { toHobbies, toMusic, toShows, toWeekends } from '../data/questions';
 import { api } from '../lib/api';
 import { normalizeLanguages } from '../data/languages';
+import { toHousingType, toRoommateCount } from '../data/housing';
 import type { Match, Message, Profile, SwipeDir } from '../types';
 
 /**
@@ -64,6 +65,9 @@ export function toRow(p: Profile): Row {
     // Columns added by backend/db/migrations/012_roommate_preferences.sql.
     roommate_prefs: p.roommatePrefs ?? {},
     lifestyle: p.lifestyle ?? null,
+    // Columns added by backend/db/migrations/017_housing_preferences.sql.
+    roommate_count: p.roommateCount ?? null,
+    housing_type: p.housingType ?? null,
   };
 }
 
@@ -79,6 +83,8 @@ export function fromRow(r: Row, id = 'me'): Profile {
     languages: r.languages === undefined ? undefined : normalizeLanguages(r.languages),
     roommatePrefs: r.roommate_prefs && Object.keys(r.roommate_prefs).length ? (r.roommate_prefs as Profile['roommatePrefs']) : undefined,
     lifestyle: (r.lifestyle as string[] | null) ?? undefined,
+    roommateCount: toRoommateCount(r.roommate_count),
+    housingType: toHousingType(r.housing_type),
     filters: {
       maxBudget: r.max_budget as number,
       areas: r.areas as string[],

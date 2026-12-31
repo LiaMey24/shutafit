@@ -1,3 +1,4 @@
+import type { HousingType, RoommateCount } from './data/housing';
 export type PetAttitude = 'yes' | 'preferNot' | 'no';
 
 /** Layer 1 — hard filters / deal-breakers (spec §5, §10 HardFilters). */
@@ -65,6 +66,9 @@ export interface Profile {
   gender?: Gender;
   /** Desired move-in month, "YYYY-MM". Optional for older saved profiles. */
   moveIn?: string;
+  /** Roommates wanted besides me, and the type of home. Optional; shown on profiles only (data/housing.ts). */
+  roommateCount?: RoommateCount;
+  housingType?: HousingType;
   occupation: string;
   bio: string;
   /** Spoken languages (ISO 639 ids such as "he", "en", "ru"; see src/data/languages.ts). Optional for older saved profiles. */

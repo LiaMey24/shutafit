@@ -10,9 +10,8 @@ Each item below was **left out of the UI on purpose** instead of being faked. "O
 
 | Needed by the design | Today | What to add |
 |---|---|---|
-| Roommate count ("how many roommates are you looking for?", filter + onboarding step 2). The number means *additional* roommates, not counting the user. | No field. | `Profile.roommateCount` (1, 2, 3, or "any") + DB column + a filter in `matching/searchFilters.ts`. |
+| Roommate count and housing type. The count means *additional* roommates, not counting the user. | Built: `Profile.roommateCount` / `housingType`, optional, asked in onboarding step 2 and shown on profiles (`017_housing_preferences.sql`). | A filter in `matching/searchFilters.ts`, if wanted. |
 | Room count (onboarding step 2). | No field. | `Profile.roomCount` + DB column (+ filter if wanted). |
-| Housing type (shared apartment / room in an apartment / shared studio, onboarding step 2). | No field. | `Profile.housingType` + DB column. |
 | Budget range (the design has min and max). | Only `filters.maxBudget`. | `filters.minBudget` if a minimum matters. |
 | Spoken languages (multi-select in onboarding and My Profile). | **Built on this branch** (see "Spoken languages" below). Needs migration `008` applied before the new backend is deployed. | Apply `backend/db/migrations/008_profile_languages.sql` on the team's database (NOT applied by this branch). |
 | `gender`, `moveIn` | Local-only (no DB column), already documented in CLAUDE.md. Real users without them are hidden by gender / move-in filters. | DB columns + cloud mapping. |
@@ -48,7 +47,7 @@ Each item below was **left out of the UI on purpose** instead of being faked. "O
 
 - Steps follow the Stitch flow (details / what I'm looking for / what matters to me / life at home); **every question of the original questionnaire is kept**: the five habit scenarios and the personality questions moved into step 4, the own-habit yes/no questions (smoke, pet, kosher, Shabbat) are in step 3.
 - Step 3 chips are backed by the existing deal-breaker fields, which only allow one direction per condition: **required** = kosher (`keepsKosher` + `kosherIsDealBreaker`) and Shabbat; **not for me** = smokers (`okWithSmoker = false`) and pets (`okWithPet = false`). The Stitch design shows all five conditions on both sides; allowing e.g. "smoking required" or "pets required" needs a model change in `HardFilters` and `passesHardFilters`.
-- Not asked, because the profile has no field: housing type, roommate count, room count, hosting a partner overnight. The Stitch lifestyle chips of step 4 are derived from the habit answers (`cardTraits`), so step 4 asks the habit scenarios instead of asking for chips.
+- Not asked, because the profile has no field: room count, hosting a partner overnight. The Stitch lifestyle chips of step 4 are derived from the habit answers (`cardTraits`), so step 4 asks the habit scenarios instead of asking for chips.
 - New profiles start with "smokers not OK" selected, because `emptyProfile()` has always defaulted `okWithSmoker` to false.
 - The save: `saveProfileChecked` writes locally first, then waits for the database. The final button shows a loading state, and on failure an error with "Try again" (the answers stay saved on the device); the app only goes to Discover after a successful save. Without the database configured the save is instant. The error state was not exercised in the browser (no database in local review); the code path is the rejected promise from `pushProfileChecked`.
 - My Profile: the notifications settings row from the design is not built (no notification feature). The card preview (`/me/card`) shows the Discover card without the match ring and without the match-details tab, because the score is per viewer.

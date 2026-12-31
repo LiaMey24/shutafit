@@ -21,6 +21,9 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await page.getByRole('radiogroup', { name: 'אני טבעוני/ת' }).getByRole('radio', { name: 'כן' }).click();
   await page.getByRole('button', { name: /גיימינג/ }).click(); // hobbies are on step 1
   await next.click();
+  // The optional housing questions of step 2.
+  await page.getByLabel('כמה שותפים נוספים? (לא חובה)').selectOption('any');
+  await page.getByLabel('סוג המגורים (לא חובה)').selectOption('room');
   const area = page.getByRole('combobox', { name: 'חיפוש עיר או שכונה' });
   for (const typed of ['פלור', 'זכרון יעקב', 'חיפה']) {
     await area.fill(typed);
@@ -45,6 +48,8 @@ test('questionnaire answers survive a login on another device', async ({ page })
   await expect(page.getByText('יש חיית מחמד: חתול · רגוע מאוד')).toBeVisible();
   await expect(page.getByText('פלורנטין, תל אביב, זכרון יעקב')).toBeVisible();
   await expect(page.getByText('מעדיף/ה בלי חיות מחמד')).toBeVisible();
+  await expect(page.locator('dl div').filter({ hasText: 'שותפים נוספים' })).toContainText('לא משנה');
+  await expect(page.locator('dl div').filter({ hasText: 'סוג מגורים' })).toContainText('חדר בדירה');
   // The step 3 scales come back from the database.
   await expect(page.locator('dl div').filter({ hasText: 'טבעונות' })).toContainText('לא מתאים לי');
   await expect(page.getByRole('listitem').filter({ hasText: 'טבעוני/ת' })).toBeVisible();
