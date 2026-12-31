@@ -10,15 +10,16 @@ export function requireUser(authUrl: string, keys?: JWTVerifyGetKey): RequestHan
 
   return async (req, res, next) => {
     const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
-    if (!token) return void res.status(401).json({ error: 'unauthorized' });
+    const reject = () => next(Object.assign(new Error('unauthorized'), { status: 401 }));
+    if (!token) return reject();
     try {
       const { payload } = await jwtVerify(token, jwks, { issuer, algorithms: ['EdDSA'] });
       // Anonymous tokens have no email and must not get in.
       if (!payload.sub || typeof payload.email !== 'string') throw new Error('not a user token');
       res.locals.user = { id: payload.sub, email: payload.email } satisfies User;
-      next();
     } catch {
-      res.status(401).json({ error: 'unauthorized' });
+      return reject();
     }
+    next();
   };
 }
