@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import pg from '../../backend/node_modules/pg/lib/index.js';
+import { REPORT_REASONS } from '../../frontend/src/data/reports';
 import { join } from '../join';
 
 const DB = 'postgresql://postgres:local-test-only@127.0.0.1:54329/e2e';
@@ -24,7 +25,7 @@ test('a user can report another profile, once, and nobody can read the report', 
     await reporter.reload();
     await social;
     await reporter.goto(`/#/profile/${id}`);
-    await reporter.getByRole('button', { name: 'דיווח על משתמש' }).click();
+    await reporter.getByRole('button', { name: 'דיווח על משתמש/ת' }).click();
   };
   const dialog = reporter.getByRole('dialog');
   const send = async (reason: string, note: string) => {
@@ -47,6 +48,18 @@ test('a user can report another profile, once, and nobody can read the report', 
     await dialog.getByRole('button', { name: 'חזרה' }).click();
     await dialog.getByRole('button', { name: 'ביטול' }).click();
     expect(await rows()).toEqual([]);
+
+    // The backdrop covers the whole screen, and Shift+Tab stays inside: from the step heading and from a chosen radio.
+    await open('u-baddie');
+    expect((await dialog.boundingBox())!.y).toBe(0);
+    const inside = () => reporter.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'));
+    await expect(dialog.getByRole('heading')).toBeFocused();
+    await reporter.keyboard.press('Shift+Tab');
+    expect(await inside()).toBe(true);
+    await dialog.getByLabel('אחר').check();
+    await reporter.keyboard.press('Shift+Tab');
+    expect(await inside()).toBe(true);
+    await reporter.keyboard.press('Escape');
 
     const first = { reporter_id: 'u-reporter', reported_id: 'u-baddie', reason: 'harassment', note: 'כתב לי דברים פוגעים' };
     await open('u-baddie');
@@ -99,6 +112,11 @@ test('a user can report another profile, once, and nobody can read the report', 
     expect(await as('u-bystander', "insert into reports (reporter_id, reported_id, reason, created_at) values ('u-bystander', 'u-baddie', 'spam', now())")).toBe('42501');
     expect(await as('u-bystander', `${insert('u-bystander', 'u-baddie')} returning *`)).toBe('42501');
 
+    // Every reason the app offers is accepted by the database.
+    for (const reason of REPORT_REASONS) {
+      expect(await as('u-bystander', `insert into reports (reporter_id, reported_id, reason) values ('u-bystander', 'u-baddie', '${reason}')`)).toBe('ok');
+    }
+
     // Deleting the reported profile does not erase the report.
     await db.query("delete from profiles where id = 'u-baddie'");
     expect(await rows()).toEqual(both);
@@ -108,7 +126,8 @@ test('a user can report another profile, once, and nobody can read the report', 
 
   // The reported person's own screens carry no trace of it, and their profile has no report button.
   await reported.goto('/#/me/card');
-  await expect(reported.getByRole('button', { name: 'דיווח על משתמש' })).toHaveCount(0);
+  await expect(reported.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(reported.getByRole('button', { name: 'דיווח על משתמש/ת' })).toHaveCount(0);
 
   // English, on a narrow phone at 200% text: the dialog fits and scrolls.
   await reporter.setViewportSize({ width: 320, height: 640 });

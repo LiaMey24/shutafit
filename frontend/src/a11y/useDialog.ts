@@ -20,7 +20,12 @@ export function useDialog(ref: RefObject<HTMLElement>, onClose: () => void) {
     const opener = document.activeElement as HTMLElement | null;
     const node = ref.current;
     if (!node) return;
-    const items = () => Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE));
+    // A radio group with a choice is one tab stop, the chosen radio: the others are not reachable with Tab.
+    const items = () => {
+      const all = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE));
+      const chosen = new Set(all.filter((el) => el instanceof HTMLInputElement && el.type === 'radio' && el.checked).map((el) => (el as HTMLInputElement).name));
+      return all.filter((el) => !(el instanceof HTMLInputElement && el.type === 'radio' && !el.checked && chosen.has(el.name)));
+    };
     (items()[0] ?? node).focus();
 
     function onKey(e: KeyboardEvent) {
@@ -40,7 +45,8 @@ export function useDialog(ref: RefObject<HTMLElement>, onClose: () => void) {
       const first = list[0];
       const last = list[list.length - 1];
       const active = document.activeElement;
-      if (e.shiftKey && (active === first || !node!.contains(active))) {
+      // Backwards from anything that is not a tab stop (a focused heading) would leave the dialog too.
+      if (e.shiftKey && (active === first || !list.includes(active as HTMLElement))) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && (active === last || !node!.contains(active))) {

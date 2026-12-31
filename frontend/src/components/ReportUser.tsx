@@ -15,13 +15,14 @@ export default function ReportUser({ id, name }: { id: string; name: string }) {
   const myId = useAuth((s) => s.user?.id);
   const [open, setOpen] = useState(false);
   if (!cloudConfigured || !myId || myId === id) return null;
+  // One element around both: a parent's spacing classes must not push the full-screen dialog down.
   return (
-    <>
+    <div>
       <button type="button" onClick={() => setOpen(true)} className="min-h-[44px] w-full py-2 text-sm font-medium text-slate-600 underline">
         {t('report.button')}
       </button>
       {open && <ReportDialog id={id} name={name} onClose={() => setOpen(false)} />}
-    </>
+    </div>
   );
 }
 
@@ -52,14 +53,17 @@ function ReportDialog({ id, name, onClose }: { id: string; name: string; onClose
     }
   }
 
-  const title = step === 'form' ? t('report.title', { name }) : step === 'confirm' ? t('report.confirmTitle') : t('report.sentTitle');
+  // Isolation marks keep a Latin name from reordering inside a Hebrew sentence, and the reverse.
+  const who = `\u2068${name}\u2069`;
+  const title = step === 'form' ? t('report.title', { name: who }) : step === 'confirm' ? t('report.confirmTitle') : t('report.sentTitle');
   const secondary = 'min-h-[44px] flex-1 rounded-xl bg-slate-100 px-3 py-2 font-semibold';
   const primary = 'min-h-[44px] flex-1 rounded-xl bg-brand-500 px-3 py-2 font-semibold text-white';
 
   return (
     <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="report-title" className="fixed inset-0 z-[65] flex items-center justify-center bg-black/40 p-4">
       <div className="max-h-full w-full max-w-sm space-y-3 overflow-y-auto break-words rounded-3xl bg-white p-5 text-sm shadow-xl">
-        <h2 id="report-title" ref={heading} tabIndex={-1} className="text-base font-bold"><bdi>{title}</bdi></h2>
+        <h2 id="report-title" ref={heading} tabIndex={-1} aria-describedby={step === 'form' ? undefined : 'report-body'} className="text-base font-bold">{title}</h2>
+        <p role="status" className="sr-only">{busy ? t('report.sending') : ''}</p>
 
         {step === 'form' && (
           <>
@@ -67,7 +71,7 @@ function ReportDialog({ id, name, onClose }: { id: string; name: string; onClose
               <legend className="font-medium">{t('report.reason')}</legend>
               {REPORT_REASONS.map((r) => (
                 <label key={r} className="flex min-h-[44px] items-center gap-2">
-                  <input type="radio" name="report-reason" className="h-4 w-4 shrink-0 accent-brand-500" checked={reason === r} onChange={() => setReason(r)} />
+                  <input type="radio" name="report-reason" className="h-4 w-4 shrink-0 accent-brand-500 dark:accent-brand-400" checked={reason === r} onChange={() => setReason(r)} />
                   <span className="min-w-0">{t(`report.reason_${r}`)}</span>
                 </label>
               ))}
@@ -89,12 +93,12 @@ function ReportDialog({ id, name, onClose }: { id: string; name: string; onClose
 
         {step === 'confirm' && reason && (
           <>
-            <p>{t('report.confirmBody', { name })}</p>
+            <p id="report-body">{t('report.confirmBody', { name: who })}</p>
             <p className="font-medium">{t(`report.reason_${reason}`)}</p>
             {note.trim() && <p className="whitespace-pre-wrap text-slate-700" dir="auto">{note.trim()}</p>}
             {failed && <p role="alert" className="font-medium text-coral-700">{t('report.error')}</p>}
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setStep('form')} className={secondary}>{t('report.back')}</button>
+              <button type="button" aria-disabled={busy} onClick={() => { if (busy) return; setFailed(false); setStep('form'); }} className={`${secondary} aria-disabled:opacity-50`}>{t('report.back')}</button>
               <button type="button" aria-disabled={busy} onClick={send} className={`${primary} aria-disabled:opacity-50`}>
                 {busy ? t('report.sending') : t('report.send')}
               </button>
@@ -104,7 +108,7 @@ function ReportDialog({ id, name, onClose }: { id: string; name: string; onClose
 
         {step === 'sent' && (
           <>
-            <p>{t('report.sentBody')}</p>
+            <p id="report-body">{t('report.sentBody')}</p>
             <div className="flex">
               <button type="button" onClick={onClose} className={primary}>{t('report.close')}</button>
             </div>
