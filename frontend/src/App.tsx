@@ -8,32 +8,36 @@ import { SOCIAL_POLL_MS, useSocialSync } from './store/sync';
 import A11yToolbar from './a11y/A11yToolbar';
 import { SkipLink, useRouteA11y } from './a11y/RouteA11y';
 import { useA11y, useApplyA11y } from './a11y/useA11y';
-import Onboarding from './screens/Onboarding';
-import Discover from './screens/Discover';
-import CandidateDetail from './screens/CandidateDetail';
-import Matches from './screens/Matches';
-import Chat from './screens/Chat';
-import MyProfile from './screens/MyProfile';
-import Groups from './screens/Groups';
-import GroupDetail from './screens/GroupDetail';
-import GroupChat from './screens/GroupChat';
 import { cloudConfigured } from './lib/neon';
 import { cloudUser } from './store/cloud';
 import { useGroups, useGroupsSync } from './store/useGroups';
-import Chats from './screens/Chats';
-import ProfileCardPreview from './screens/ProfileCardPreview';
 import Landing from './screens/Landing';
-import Login from './screens/Login';
 import NotFound from './screens/NotFound';
-import Privacy from './screens/Privacy';
-import AccessibilityStatement from './screens/AccessibilityStatement';
 import HomeButton from './components/HomeButton';
 import ThemeToggle from './components/ThemeToggle';
 import LanguageToggle from './components/LanguageToggle';
 import BrandSplash from './components/brand/BrandSplash';
+import ScreenLoading from './components/ScreenLoading';
 import { ChatIcon, CompassIcon, HeartIcon, PersonIcon } from './components/icons';
 import { useT } from './i18n';
 import type { ReactElement } from 'react';
+
+// Each screen is downloaded when first opened. Only the landing page (a visitor's first screen) and the tiny
+// "not found" page are part of the first download.
+const Onboarding = lazy(() => import('./screens/Onboarding'));
+const Discover = lazy(() => import('./screens/Discover'));
+const CandidateDetail = lazy(() => import('./screens/CandidateDetail'));
+const Matches = lazy(() => import('./screens/Matches'));
+const Chat = lazy(() => import('./screens/Chat'));
+const MyProfile = lazy(() => import('./screens/MyProfile'));
+const Groups = lazy(() => import('./screens/Groups'));
+const GroupDetail = lazy(() => import('./screens/GroupDetail'));
+const GroupChat = lazy(() => import('./screens/GroupChat'));
+const Chats = lazy(() => import('./screens/Chats'));
+const ProfileCardPreview = lazy(() => import('./screens/ProfileCardPreview'));
+const Login = lazy(() => import('./screens/Login'));
+const Privacy = lazy(() => import('./screens/Privacy'));
+const AccessibilityStatement = lazy(() => import('./screens/AccessibilityStatement'));
 
 /** Development-only brand preview (/dev/brand); not part of the production bundle. */
 const ShortQuestionnairePreview = import.meta.env.DEV ? lazy(() => import('./screens/dev/ShortQuestionnairePreview')) : null;
@@ -101,7 +105,10 @@ function WithNav({ children }: { children: ReactNode }) {
   return (
     <RequireProfile>
       <div className="flex min-h-dvh flex-col">
-        <div className="flex-1">{children}</div>
+        {/* Its own boundary, so the bottom bar stays while a tab's screen downloads. */}
+        <div className="flex-1">
+          <Suspense fallback={<ScreenLoading />}>{children}</Suspense>
+        </div>
         <BottomNav />
       </div>
     </RequireProfile>
@@ -135,27 +142,29 @@ export default function App() {
         <SkipLink />
         <A11yToolbar />
         <main id="main" tabIndex={-1} className="min-h-full">
-          <Routes>
-            <Route path="/" element={<Start />} />
-            <Route path="/welcome" element={<Landing />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
-            <Route path="/accessibility" element={<AccessibilityStatement />} />
-            <Route path="/privacy" element={<Privacy />} />
-            {ShortQuestionnairePreview && <Route path="/dev/short-questionnaire" element={<Suspense fallback={null}><ShortQuestionnairePreview /></Suspense>} />}
-            {BrandPreview && <Route path="/dev/brand" element={<Suspense fallback={null}><BrandPreview /></Suspense>} />}
-            <Route path="/discover" element={<RequireAuth><WithNav><Discover /></WithNav></RequireAuth>} />
-            <Route path="/profile/:id" element={<RequireAuth><RequireProfile><CandidateDetail /></RequireProfile></RequireAuth>} />
-            <Route path="/matches" element={<RequireAuth><WithNav><Matches /></WithNav></RequireAuth>} />
-            <Route path="/chats" element={<RequireAuth><WithNav><Chats /></WithNav></RequireAuth>} />
-            <Route path="/chat/:id" element={<RequireAuth><RequireProfile><Chat /></RequireProfile></RequireAuth>} />
-            <Route path="/groups" element={<RequireAuth><WithNav><Groups /></WithNav></RequireAuth>} />
-            <Route path="/groups/:id" element={<RequireAuth><WithNav><GroupDetail /></WithNav></RequireAuth>} />
-            <Route path="/groups/:id/chat" element={<RequireAuth><RequireProfile><GroupChat /></RequireProfile></RequireAuth>} />
-            <Route path="/me/card" element={<RequireAuth><WithNav><ProfileCardPreview /></WithNav></RequireAuth>} />
-            <Route path="/me" element={<RequireAuth><WithNav><MyProfile /></WithNav></RequireAuth>} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <Suspense fallback={<ScreenLoading />}>
+            <Routes>
+              <Route path="/" element={<Start />} />
+              <Route path="/welcome" element={<Landing />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
+              <Route path="/accessibility" element={<AccessibilityStatement />} />
+              <Route path="/privacy" element={<Privacy />} />
+              {ShortQuestionnairePreview && <Route path="/dev/short-questionnaire" element={<Suspense fallback={null}><ShortQuestionnairePreview /></Suspense>} />}
+              {BrandPreview && <Route path="/dev/brand" element={<Suspense fallback={null}><BrandPreview /></Suspense>} />}
+              <Route path="/discover" element={<RequireAuth><WithNav><Discover /></WithNav></RequireAuth>} />
+              <Route path="/profile/:id" element={<RequireAuth><RequireProfile><CandidateDetail /></RequireProfile></RequireAuth>} />
+              <Route path="/matches" element={<RequireAuth><WithNav><Matches /></WithNav></RequireAuth>} />
+              <Route path="/chats" element={<RequireAuth><WithNav><Chats /></WithNav></RequireAuth>} />
+              <Route path="/chat/:id" element={<RequireAuth><RequireProfile><Chat /></RequireProfile></RequireAuth>} />
+              <Route path="/groups" element={<RequireAuth><WithNav><Groups /></WithNav></RequireAuth>} />
+              <Route path="/groups/:id" element={<RequireAuth><WithNav><GroupDetail /></WithNav></RequireAuth>} />
+              <Route path="/groups/:id/chat" element={<RequireAuth><RequireProfile><GroupChat /></RequireProfile></RequireAuth>} />
+              <Route path="/me/card" element={<RequireAuth><WithNav><ProfileCardPreview /></WithNav></RequireAuth>} />
+              <Route path="/me" element={<RequireAuth><WithNav><MyProfile /></WithNav></RequireAuth>} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
         </main>
         <HomeButton />
         <ThemeToggle />

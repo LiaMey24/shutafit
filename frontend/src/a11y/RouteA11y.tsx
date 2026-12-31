@@ -43,6 +43,33 @@ function titleFor(path: string, hasProfile: boolean, lang: Lang): string | null 
   }
 }
 
+/**
+ * Focuses the screen's h1. While a screen's code is still downloading, focus waits on <main> and moves to the
+ * heading when it appears, unless the person has moved it elsewhere meanwhile. Returns the cleanup of that wait.
+ */
+function focusHeading(): (() => void) | undefined {
+  const main = document.getElementById('main');
+  if (!main) return;
+  // React keeps the previous screen hidden in the page while the next one loads: its heading is not the one.
+  const loading = () => !!main.querySelector('[data-screen-loading]');
+  const focus = () => {
+    const h1 = main.querySelector<HTMLElement>('h1');
+    if (!h1) return void focusMain();
+    if (!h1.hasAttribute('tabindex')) h1.setAttribute('tabindex', '-1');
+    h1.focus();
+  };
+  if (!loading()) return focus();
+  focusMain();
+  const observer = new MutationObserver(() => {
+    const untouched = document.activeElement === main || document.activeElement === document.body;
+    if (untouched && loading()) return;
+    observer.disconnect();
+    if (untouched) focus();
+  });
+  observer.observe(main, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}
+
 /** Moves focus to the main heading and sets document.title on every route change. */
 export function useRouteA11y() {
   const { pathname } = useLocation();
@@ -60,11 +87,7 @@ export function useRouteA11y() {
       first.current = false;
       return;
     }
-    const h1 = document.querySelector<HTMLElement>('#main h1');
-    if (h1) {
-      if (!h1.hasAttribute('tabindex')) h1.setAttribute('tabindex', '-1');
-      h1.focus();
-    } else focusMain();
+    return focusHeading();
   }, [pathname]);
 }
 
