@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { authErrorKey, useAuth } from '../auth/useAuth';
 import { useT } from '../i18n';
 import PrivacyLink from '../components/PrivacyLink';
-import { EyeIcon, EyeOffIcon } from '../components/icons';
-
-const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 placeholder:text-slate-500 focus:border-brand-400';
+import PasswordField, { fieldClass as input } from '../components/PasswordField';
+import { MIN_PASSWORD } from '../auth/passwordRules';
 
 export default function Login() {
   const { t } = useT();
@@ -17,7 +16,6 @@ export default function Login() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -28,7 +26,7 @@ export default function Login() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
-    if (signup && password.length < 8) {
+    if (signup && password.length < MIN_PASSWORD) {
       setError(t('login.errPasswordShort'));
       return;
     }
@@ -61,35 +59,12 @@ export default function Login() {
           <label htmlFor="email" className="mb-1 block font-medium">{t('login.email')}</label>
           <input id="email" type="email" dir="ltr" className={`${input} text-start`} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
-        <div>
-          <label htmlFor="password" className="mb-1 block font-medium">{t('login.password')}</label>
-          {/* LTR like the field, so the button sits after the text in both languages. */}
-          <div dir="ltr" className="relative">
-            <input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              className={`${input} pe-12 text-start`}
-              autoCapitalize="none"
-              spellCheck={false}
-              autoComplete={signup ? 'new-password' : 'current-password'}
-              minLength={signup ? 8 : undefined}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-describedby={signup ? 'pw-hint' : undefined}
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
-              aria-controls="password"
-              className="absolute inset-y-0 end-0 flex w-12 items-center justify-center rounded-xl text-slate-600"
-            >
-              {showPassword ? <EyeOffIcon size={20} /> : <EyeIcon size={20} />}
-            </button>
-          </div>
-          {signup && <p id="pw-hint" className="mt-1 text-sm text-slate-700">{t('login.passwordHint')}</p>}
-        </div>
+        <PasswordField key={mode} label={t('login.password')} value={password} onChange={setPassword} isNew={signup} />
+        {!signup && (
+          <p>
+            <Link to="/forgot-password" state={{ email: email.trim() }} className="inline-block py-1 text-sm font-medium text-brand-700 underline">{t('login.forgot')}</Link>
+          </p>
+        )}
 
         <div aria-live="assertive" role="alert" className="min-h-[1.5rem] text-sm font-medium text-coral-700">
           {error}

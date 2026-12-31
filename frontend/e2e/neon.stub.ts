@@ -17,6 +17,18 @@ export const auth = {
   signUp: { email: async (v: { email: string; name: string }) => enter(v.email, v.name) },
   signIn: { email: async (v: { email: string }) => enter(v.email, v.email.split('@')[0]) },
   signOut: async () => localStorage.removeItem(KEY),
+  // Password reset: no email is sent. The request is recorded, and only the token "good-token" is accepted.
+  requestPasswordReset: async (v: { email: string; redirectTo: string }) => {
+    localStorage.setItem('e2e-reset-request', JSON.stringify(v));
+    if (v.email.startsWith('offline@')) throw new TypeError('Failed to fetch');
+    if (v.email.startsWith('ratelimit@')) throw { status: 429 };
+    return { data: { status: true }, error: null };
+  },
+  resetPassword: async (v: { token: string; newPassword: string }) => {
+    if (v.token !== 'good-token') throw { status: 400, error: { code: 'INVALID_TOKEN' } };
+    localStorage.setItem('e2e-new-password', v.newPassword);
+    return { data: { status: true }, error: null };
+  },
 };
 
 export async function getToken(): Promise<string | null> {

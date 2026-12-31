@@ -42,7 +42,7 @@ Areas (`src/data/areas.ts`) are stored as a city id, a `city:neighborhood` id, o
 A mutual match opens `src/components/MatchModal.tsx`: a full-screen lavender "It's a FIT!" / "יש פיט!" overlay with both avatars, the score, what the two share, and buttons to open the chat or keep browsing. It is shown from `Discover.tsx` and `CandidateDetail.tsx` when `swipe()` returns true. To test it without onboarding, seed a `me` profile into `localStorage` under `shutafit-v1`.
 
 
-`src/components/HomeButton.tsx` is a global Home button rendered once in `App.tsx`. It is pinned (`fixed`, `z-[60]`, above `MatchModal`) to the top start corner of the 430px app column on every route except the landing page, `/onboarding` and `/login`, and navigates to `/discover`. Tab screens use `PageTitle` (`ui.tsx`), whose sticky bar reserves room for it; keep that in mind when adding screens or headers. `Discover.tsx` clears the match overlay when the location key changes, so tapping Home while on `/discover` dismisses it.
+`src/components/HomeButton.tsx` is a global Home button rendered once in `App.tsx`. It is pinned (`fixed`, `z-[60]`, above `MatchModal`) to the top start corner of the 430px app column on every route except the landing page, `/onboarding`, `/login` and the two password reset screens, and navigates to `/discover`. Tab screens use `PageTitle` (`ui.tsx`), whose sticky bar reserves room for it; keep that in mind when adding screens or headers. `Discover.tsx` clears the match overlay when the location key changes, so tapping Home while on `/discover` dismisses it.
 Routing uses `HashRouter` (`src/App.tsx`). `/` (`Start` in `App.tsx`) sends a user with a profile to `/discover`, a signed-in user without one to `/onboarding`, and shows everyone else the landing page `src/screens/Landing.tsx`, which is also always at `/welcome`. Its "Get started" button opens the sign-up form (`/login` with state `signup`) for someone without an account, and "I already have an account" opens sign-in. Its illustration (`src/components/LivingRoom.tsx`) and match badge are decorative, not real data, and it uses literal colour values with their own `dark:` variants. Routes other than `/onboarding` and `/accessibility` are wrapped in `RequireProfile`, which redirects to onboarding when there is no `me`. Onboarding also serves as "edit profile" (it starts from the existing `me`).
 
 When a questionnaire option is removed, the `to*` filters in `questions.ts` drop it from saved profiles (used in `cloud.ts` and the `useApp` persist `migrate`), and a migration must update the database rows. In the TV question, `none` and `any` are exclusive (`pickShows`), and `any` scores as neutral and is not shown on other people's profiles. Onboarding steps keep their hint: it is the only explanation of a disabled button.
@@ -183,6 +183,13 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 ## Login
 
 - `src/screens/Login.tsx` is both sign-in and sign-up. The password field has a show/hide button (`login.showPassword` / `hidePassword`, the label says what pressing does); its wrapper is `dir="ltr"` like the field, so the button sits after the text in both languages.
+
+## Password reset
+
+- `/forgot-password` and `/reset-password` are public screens (`screens/ForgotPassword.tsx`, `ResetPassword.tsx`), linked from the sign-in form. Calls and error mapping are in `src/auth/passwordReset.ts`. A new password needs `MIN_PASSWORD` (8, `auth/passwordRules.ts`), as at sign-up; `components/PasswordField.tsx` is shared with the login form.
+- The request answers the same whether or not the address has an account: only no connection, 429 and 403 are reported, everything else shows the "sent" text. Keep it that way.
+- The emailed link returns to `/?reset-password=1&token=…` (or `&error=INVALID_TOKEN`), a query and not a `#/` route. `captureResetLink()` in `main.tsx` reads it before the router, keeps the token in memory only and replaces the address with `#/reset-password`. A reload loses it; opening the email link again works.
+- Neon Auth sends the email (shared sender, link valid one hour); each site origin must be a trusted domain. No setting was changed for this. "Revoke sessions on password reset" is off, so devices already signed in stay signed in. The e2e stub accepts only the token `good-token`; real delivery and the link can only be checked with a real email.
 
 ## Share preview and home screen
 
