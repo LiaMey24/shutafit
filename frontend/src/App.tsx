@@ -36,6 +36,8 @@ const GroupChat = lazy(() => import('./screens/GroupChat'));
 const Chats = lazy(() => import('./screens/Chats'));
 const ProfileCardPreview = lazy(() => import('./screens/ProfileCardPreview'));
 const Login = lazy(() => import('./screens/Login'));
+const ForgotPassword = lazy(() => import('./screens/ForgotPassword'));
+const ResetPassword = lazy(() => import('./screens/ResetPassword'));
 const Privacy = lazy(() => import('./screens/Privacy'));
 const AccessibilityStatement = lazy(() => import('./screens/AccessibilityStatement'));
 
@@ -43,7 +45,7 @@ const AccessibilityStatement = lazy(() => import('./screens/AccessibilityStateme
 const ShortQuestionnairePreview = import.meta.env.DEV ? lazy(() => import('./screens/dev/ShortQuestionnairePreview')) : null;
 const BrandPreview = import.meta.env.DEV ? lazy(() => import('./components/brand/BrandPreview')) : null;
 
-/** Everything except /login, /accessibility and /privacy needs a logged-in user (no check when the database is not configured). */
+/** Everything except /login, the password reset screens, /accessibility and /privacy needs a logged-in user (no check when the database is not configured). */
 function RequireAuth({ children }: { children: ReactNode }) {
   const status = useAuth((s) => s.status);
   const { t } = useT();
@@ -148,6 +150,8 @@ export default function App() {
               <Route path="/" element={<Start />} />
               <Route path="/welcome" element={<Landing />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
               <Route path="/accessibility" element={<AccessibilityStatement />} />
               <Route path="/privacy" element={<Privacy />} />

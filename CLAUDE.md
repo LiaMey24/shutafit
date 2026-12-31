@@ -184,6 +184,13 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 
 - `src/screens/Login.tsx` is both sign-in and sign-up. The password field has a show/hide button (`login.showPassword` / `hidePassword`, the label says what pressing does); its wrapper is `dir="ltr"` like the field, so the button sits after the text in both languages.
 
+## Password reset
+
+- `/forgot-password` and `/reset-password` are public screens (`screens/ForgotPassword.tsx`, `ResetPassword.tsx`), linked from the sign-in form. Calls and error mapping are in `src/auth/passwordReset.ts`. A new password needs `MIN_PASSWORD` (8, `auth/passwordRules.ts`), as at sign-up; `components/PasswordField.tsx` is shared with the login form.
+- The request answers the same whether or not the address has an account: only no connection, 429 and 403 are reported, everything else shows the "sent" text. Keep it that way.
+- The emailed link returns to `/?reset-password=1&token=…` (or `&error=INVALID_TOKEN`), a query and not a `#/` route. `captureResetLink()` in `main.tsx` reads it before the router, keeps the token in memory only and replaces the address with `#/reset-password`. A reload loses it; opening the email link again works.
+- Neon Auth sends the email (shared sender, link valid one hour); each site origin must be a trusted domain. No setting was changed for this. "Revoke sessions on password reset" is off, so devices already signed in stay signed in. The e2e stub accepts only the token `good-token`; real delivery and the link can only be checked with a real email.
+
 ## Share preview and home screen
 
 - `frontend/index.html` has the description and Open Graph tags, and `frontend/public/manifest.webmanifest` lets the app be added to the home screen (icon: `icon.svg`, no service worker). Link readers do not run the app, so these texts are fixed Hebrew, outside `src/i18n`; keep the description the same in both files. The PNGs in `public/` (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `og-image.png`) were drawn from `icon.svg`; redraw them if it changes. `og:image` needs a full address, so `frontend/shareImage.ts` (a Vite plugin) adds it at build time from `RAILWAY_PUBLIC_DOMAIN` (each environment gets its own domain) or `SITE_URL`; with neither there is no tag.
