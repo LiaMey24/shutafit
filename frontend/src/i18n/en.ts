@@ -160,10 +160,11 @@ export const en: Messages = {
     save: 'Save password',
     done: 'Your password was changed. Log in with the new password from now on.',
     toApp: 'Continue to the app',
-    badLinkTitle: 'This link does not work',
-    badLinkBody: 'The reset link is missing, wrong or expired. Open the link in the email again, or ask for a new one.',
+    badLinkBody: 'This link does not work. The reset link is missing, wrong or expired. Open the link in the email again, or ask for a new one.',
     askAgain: 'Ask for a new link',
     errRate: 'Too many requests. Wait a few minutes and try again.',
+    errEmail: 'Enter a full email address, such as name@example.com.',
+    errPasswordLong: 'The password is too long. Use at most 128 characters.',
   },
   demo: {
     reply1: 'Hi! So nice that we matched 😊',

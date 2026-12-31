@@ -50,7 +50,7 @@ describe('setting the new password', () => {
 
   it.each([
     [{ status: 400, error: { code: 'PASSWORD_TOO_SHORT' } }, 'login.errPasswordShort'],
-    [{ status: 400, error: { code: 'PASSWORD_TOO_LONG' } }, 'login.errGeneric'],
+    [{ status: 400, error: { code: 'PASSWORD_TOO_LONG' } }, 'reset.errPasswordLong'],
     [{ status: 429 }, 'reset.errRate'],
     [new TypeError('Failed to fetch'), 'login.errNetwork'],
   ])('keeps the form and says what went wrong (%o)', async (failure, error) => {

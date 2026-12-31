@@ -20,7 +20,7 @@ export default function ResetPassword() {
   const message = useRef<HTMLParagraphElement>(null);
   const submitted = useRef(false);
 
-  // The form is gone: keep the focus, and read the answer out. Not on arrival, where the heading has it.
+  // The form is gone: keep the focus, and read the answer out. Not on arrival.
   useEffect(() => {
     if (submitted.current && view !== 'form') message.current?.focus();
   }, [view]);
@@ -29,6 +29,7 @@ export default function ResetPassword() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setError(null);
     if (password.length < MIN_PASSWORD) {
       setError('login.errPasswordShort');
@@ -48,12 +49,12 @@ export default function ResetPassword() {
 
   return (
     <div className="flex min-h-full flex-col justify-center px-6 pb-10 pt-16">
-      <h1 className="text-center text-3xl font-extrabold text-brand-700">{view === 'badLink' ? t('reset.badLinkTitle') : t('reset.newTitle')}</h1>
+      <h1 className="break-words text-center text-3xl font-extrabold text-brand-700">{t('reset.newTitle')}</h1>
       {view === 'form' ? (
         <form onSubmit={submit} className="mt-6 space-y-4">
           <PasswordField label={t('reset.newPassword')} value={password} onChange={setPassword} isNew />
           <div aria-live="assertive" role="alert" className="min-h-[1.5rem] text-sm font-medium text-coral-700">{error && t(error)}</div>
-          <button type="submit" disabled={busy} className="min-h-[48px] w-full rounded-2xl bg-brand-700 py-3 font-bold text-white disabled:opacity-60">
+          <button type="submit" aria-disabled={busy} className="min-h-[48px] w-full rounded-2xl bg-brand-700 py-3 font-bold text-white aria-disabled:opacity-60">
             {busy ? t('login.busy') : t('reset.save')}
           </button>
         </form>
@@ -68,7 +69,7 @@ export default function ResetPassword() {
             <>
               <Link to="/forgot-password" className={action}>{t('reset.askAgain')}</Link>
               <p className="mt-4 text-center">
-                <Link to="/login" className="inline-block py-2 font-bold text-brand-700 underline">{t('reset.backToLogin')}</Link>
+                <Link to={signedIn ? '/' : '/login'} className="inline-block py-2 font-bold text-brand-700 underline">{signedIn ? t('reset.toApp') : t('reset.backToLogin')}</Link>
               </p>
             </>
           )}

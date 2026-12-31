@@ -45,7 +45,7 @@ export async function setNewPassword(token: string, newPassword: string): Promis
   } catch (e) {
     const code = serverCode(e);
     if (code.includes('TOKEN')) return { ok: false, badLink: true };
-    const error: MessageKey = code === 'PASSWORD_TOO_SHORT' ? 'login.errPasswordShort' : !status(e) ? 'login.errNetwork' : status(e) === 429 ? 'reset.errRate' : 'login.errGeneric';
+    const error: MessageKey = code === 'PASSWORD_TOO_SHORT' ? 'login.errPasswordShort' : code === 'PASSWORD_TOO_LONG' ? 'reset.errPasswordLong' : !status(e) ? 'login.errNetwork' : status(e) === 429 ? 'reset.errRate' : 'login.errGeneric';
     return { ok: false, badLink: false, error };
   }
 }
