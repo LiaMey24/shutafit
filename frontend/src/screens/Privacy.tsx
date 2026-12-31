@@ -15,7 +15,7 @@ const SECTIONS: { title: MessageKey; items: MessageKey[] }[] = [
   { title: 'privacy.whyTitle', items: ['privacy.whyMatch', 'privacy.whyShow', 'privacy.whyChat'] },
   { title: 'privacy.collectTitle', items: ['privacy.collectAccount', 'privacy.collectProfile', 'privacy.collectLife', 'privacy.collectOlder', 'privacy.collectActivity'] },
   { title: 'privacy.whereTitle', items: ['privacy.whereCloud', 'privacy.wherePhoto', 'privacy.whereReset', 'privacy.whereBrowser', 'privacy.whereLocal'] },
-  { title: 'privacy.whoTitle', items: ['privacy.whoProfile', 'privacy.whoEmail', 'privacy.whoSwipes', 'privacy.whoChat', 'privacy.whoGroups', 'privacy.whoTeam'] },
+  { title: 'privacy.whoTitle', items: ['privacy.whoProfile', 'privacy.whoEmail', 'privacy.whoSwipes', 'privacy.whoChat', 'privacy.whoGroups', 'privacy.whoReports', 'privacy.whoTeam'] },
   { title: 'privacy.otherTitle', items: ['privacy.otherFonts', 'privacy.otherNone'] },
   { title: 'privacy.controlTitle', items: ['privacy.controlEdit', 'privacy.controlUnmatch', 'privacy.controlDelete'] },
 ];

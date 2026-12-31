@@ -196,6 +196,12 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 - `Profile.roommateCount` (additional roommates: `1`, `2`, `3`, `4+`, `any`; shown through `roommateCountText`, which keeps "4+" in order in Hebrew) and `housingType` (`sharedApartment`, `room`, `sharedStudio`), ids in `src/data/housing.ts`. Both optional: asked in onboarding step 2 and edited in My Profile (`HousingFields`), shown on another person's profile only when answered. They are not in the score, the hard filters or the filter sheet, and not in My Profile's list of missing parts (the housing section shows "not set").
 - Columns `roommate_count` / `housing_type` (text with checks, `017_housing_preferences.sql`); the API validates them in `routes.ts`. `toRow` sends null for no answer, so an answer can be removed.
 
+## Reporting a user
+
+- "Report user" at the bottom of another person's profile (`components/ReportUser.tsx`): a reason (`src/data/reports.ts`), an optional note up to 500 characters, then a confirmation step. Shown only to a signed-in account (not in the offline demo) and never for myself. Demo profiles are reported like real ones (they are rows in `profiles`; filter by `is_demo` when reading).
+- `POST /api/reports` (`backend/src/reports.ts`) validates and inserts; a repeat for the same person answers 200 and keeps the first report. The insert uses `on conflict do nothing` with no target and no `returning`, because both would need SELECT.
+- Table `reports` (`018_reports.sql`): users may only insert as themselves (no select, update, delete or `created_at`), so the reported person cannot know. No foreign keys, so deleting a reported profile keeps the reports; an account deletion request must decide about them by hand. The team reads it in the database, there is no admin screen. Covered by `e2e/tests/report.spec.ts`.
+
 ## Share preview and home screen
 
 - `frontend/index.html` has the description and Open Graph tags, and `frontend/public/manifest.webmanifest` lets the app be added to the home screen (icon: `icon.svg`, no service worker). Link readers do not run the app, so these texts are fixed Hebrew, outside `src/i18n`; keep the description the same in both files. The PNGs in `public/` (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `og-image.png`) were drawn from `icon.svg`; redraw them if it changes. `og:image` needs a full address, so `frontend/shareImage.ts` (a Vite plugin) adds it at build time from `RAILWAY_PUBLIC_DOMAIN` (each environment gets its own domain) or `SITE_URL`; with neither there is no tag.

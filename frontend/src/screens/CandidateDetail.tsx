@@ -7,6 +7,7 @@ import { HobbyTags } from '../components/Personality';
 import { ConditionSubsections, hasConditions, PracticeTags } from '../components/ConditionUI';
 import { Hero, InsightsView, ScoreRing, Section } from '../components/ui';
 import ConfirmUnmatch from '../components/ConfirmUnmatch';
+import ReportUser from '../components/ReportUser';
 import { areaLabel } from '../data/areas';
 import { HABIT_QUESTIONS, scaleValue } from '../data/questions';
 import { useT, type MessageKey } from '../i18n';
@@ -153,6 +154,7 @@ export default function CandidateDetail() {
             {t('matches.unmatch')}
           </button>
         )}
+        <ReportUser id={id} name={other.name} />
       </div>
 
       <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[430px] gap-3 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent dark:from-[#12141f] dark:via-[#12141f] px-4 pt-6 pb-4">
