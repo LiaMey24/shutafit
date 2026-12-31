@@ -21,8 +21,8 @@ export default function PasswordField({ label, value, onChange, isNew, confirm }
   const id = confirm ? 'password-confirm' : 'password';
   const hint = isNew && !confirm;
   return (
-    // Leaving means leaving the input and its button both.
-    <div onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) confirm?.onLeave(); }}>
+    // Leaving means leaving the input and its button both. When the whole window loses focus, the field keeps it.
+    <div onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget) && !e.currentTarget.contains(document.activeElement)) confirm?.onLeave(); }}>
       <label htmlFor={id} className="mb-1 block font-medium">{label}</label>
       {/* LTR like the field, so the button sits after the text in both languages. */}
       <div dir="ltr" className="relative">
@@ -42,6 +42,8 @@ export default function PasswordField({ label, value, onChange, isNew, confirm }
         />
         <button
           type="button"
+          // Keeps the focus in the input: Safari would otherwise blur it, as if the person had left the field.
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => setShow(!show)}
           aria-label={t(show ? (confirm ? 'login.hideConfirm' : 'login.hidePassword') : confirm ? 'login.showConfirm' : 'login.showPassword')}
           aria-controls={id}

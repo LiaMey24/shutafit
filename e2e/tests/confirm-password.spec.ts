@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const text = {
-  he: { password: 'סיסמה', newPassword: 'סיסמה חדשה', confirm: 'אימות סיסמה', show: 'הצגת אימות הסיסמה', mismatch: 'הסיסמאות אינן זהות.', signUp: 'הרשמה', save: 'שמירת הסיסמה' },
-  en: { password: 'Password', newPassword: 'New password', confirm: 'Confirm password', show: 'Show password confirmation', mismatch: "The passwords don't match.", signUp: 'Sign up', save: 'Save password' },
+  he: { password: 'סיסמה', newPassword: 'סיסמה חדשה', confirm: 'אימות סיסמה', show: 'הצגת אימות הסיסמה', mismatch: 'הסיסמאות אינן זהות.', signUp: 'הרשמה', signIn: 'התחברות', save: 'שמירת הסיסמה' },
+  en: { password: 'Password', newPassword: 'New password', confirm: 'Confirm password', show: 'Show password confirmation', mismatch: "The passwords don't match.", signUp: 'Sign up', signIn: 'Log in', save: 'Save password' },
 };
 
 const open = async (page: Page, lang: 'he' | 'en', url: string) => {
@@ -28,6 +28,11 @@ for (const lang of ['he', 'en'] as const) {
     // Nothing while typing, nor when going to the field's own show button.
     await again.pressSequentially('long-en');
     await expect(message).toHaveCount(0);
+    await page.getByRole('button', { name: t.show }).click();
+    await expect(again).toBeFocused();
+    await expect(message).toHaveCount(0);
+    await page.locator('button[aria-controls="password-confirm"]').click();
+    await expect(again).toHaveAttribute('type', 'password');
     await again.press('Tab');
     await expect(page.getByRole('button', { name: t.show })).toBeFocused();
     await expect(message).toHaveCount(0);
@@ -35,6 +40,12 @@ for (const lang of ['he', 'en'] as const) {
     await expect(message).toBeVisible();
     await expect(again).toHaveAttribute('aria-invalid', 'true');
     await expect(again).toHaveAccessibleDescription(t.mismatch);
+
+    // Going to sign-in and back empties the second field.
+    await page.getByRole('button', { name: t.signIn, exact: true }).last().click();
+    await page.getByRole('button', { name: t.signUp, exact: true }).click();
+    await expect(again).toHaveValue('');
+    await expect(message).toHaveCount(0);
 
     // Typing again clears it; sending shows it again, focuses the field and signs nobody up.
     await again.fill('long-enough-2');
