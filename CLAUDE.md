@@ -186,14 +186,21 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 
 ## Password rules
 
-- A password being chosen (sign-up and reset) needs at least 8 characters, only printable ASCII without spaces, and an uppercase and a lowercase English letter; digits and symbols are optional. The rules live only in `src/auth/passwordRules.ts`; `components/PasswordRules.tsx` lists them under the first field, marked met or not by icon and screen-reader text.
+- A password being chosen (sign-up, reset and change password) needs at least 8 characters, only printable ASCII without spaces, and an uppercase and a lowercase English letter; digits and symbols are optional. The rules live only in `src/auth/passwordRules.ts`; `components/PasswordRules.tsx` lists them under the first field, marked met or not by icon and screen-reader text.
 - **Sign-in checks nothing**, so accounts with older passwords still work. Keep it that way.
 - **The check is in the app only.** Neon Auth has no password policy setting and its webhooks never receive the password, so a direct call to the auth service skips these rules; the service itself only limits the length.
 - Covered by `auth/passwordRules.test.ts` and `e2e/tests/password-rules.spec.ts`. Test sign-up passwords need both cases.
 
 ## Confirm password
 
-- A new password is typed twice, on sign-up and on the reset screen; sign-in has one field. The second field is `PasswordField` with `confirm` (id `password-confirm`, its own show/hide labels). `components/useConfirmPassword.ts` shows the mismatch message only after the person leaves the field (its button included) or sends the form, and clears it when either field changes. A mismatch is never sent to the login service. Covered by `e2e/tests/confirm-password.spec.ts`.
+- A new password is typed twice, on sign-up, on the reset screen and in "Change password"; sign-in has one field. The second field is `PasswordField` with `confirm` (id `password-confirm`, its own show/hide labels). `components/useConfirmPassword.ts` shows the mismatch message only after the person leaves the field (its button included) or sends the form, and clears it when either field changes. A mismatch is never sent to the login service. Covered by `e2e/tests/confirm-password.spec.ts`.
+
+## Change password
+
+- "Change password" in the account section of My Profile (`components/ChangePassword.tsx`, calls in `auth/changePassword.ts`): current password, new password and its copy, with the sign-up rules and components. Real accounts only; the offline demo does not show it. The current password is not checked against the rules.
+- It always passes `revokeOtherSessions: true` (the team chose to always sign out other devices). A signed-out device keeps working until its short-lived token expires, and the app does not send it to the login screen by itself.
+- Never log, store or put a password anywhere but the call to Neon Auth. The fields exist only while the form is open.
+- Covered by `auth/changePassword.test.ts` and `e2e/tests/change-password.spec.ts` (stub: `Wrong-pass1` is wrong, `Offline-pass1` has no connection). Only a real account can verify that the password really changes and that other devices are signed out.
 
 ## Password reset
 

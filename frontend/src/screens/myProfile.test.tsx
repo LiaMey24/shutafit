@@ -41,6 +41,12 @@ describe('My Profile structure', () => {
     expect(demoBranch).toContain("t('profile.resetDemo')");
     expect(source.slice(cloud, demo)).not.toContain("t('profile.resetDemo')");
   });
+  it('offers to change the password to real accounts only', () => {
+    const at = source.indexOf('<ChangePassword');
+    expect(at).toBeGreaterThan(source.indexOf('cloudConfigured ? ('));
+    expect(at).toBeLessThan(source.indexOf("t('profile.demoSection')"));
+    expect(source.match(/<ChangePassword/g)).toHaveLength(1);
+  });
   it('asks for confirmation before the destructive reset', () => {
     expect(source).toMatch(/setConfirming\('reset'\)/);
     expect(source).toMatch(/confirming === 'reset' && \(\s*<ConfirmDialog\s+danger/);

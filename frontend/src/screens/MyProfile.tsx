@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PrivacyLink from '../components/PrivacyLink';
+import ChangePassword from '../components/ChangePassword';
 import PhotoPicker from '../photo/PhotoPicker';
 import { HobbyFields, HobbyTags } from '../components/Personality';
 import { PageTitle } from '../components/ui';
@@ -326,6 +327,7 @@ export default function MyProfile() {
         {cloudConfigured ? (
           <ProfileSection title={t('profile.account')}>
             <p className="mb-2 text-sm text-slate-700">{t('profile.signedInAs')}<bdi dir="ltr">{email}</bdi></p>
+            <ChangePassword email={email} />
             <button
               type="button"
               onClick={() => {

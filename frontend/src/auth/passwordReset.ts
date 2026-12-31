@@ -8,12 +8,12 @@ interface AuthFailure {
   error?: { status?: number; code?: string };
 }
 
-const status = (e: unknown) => (e as AuthFailure)?.status ?? (e as AuthFailure)?.error?.status;
+export const status = (e: unknown) => (e as AuthFailure)?.status ?? (e as AuthFailure)?.error?.status;
 /** The server's own code: the client library renames some codes, but keeps the original under `error`. */
-const serverCode = (e: unknown) => String((e as AuthFailure)?.error?.code ?? (e as AuthFailure)?.code ?? '').toUpperCase();
+export const serverCode = (e: unknown) => String((e as AuthFailure)?.error?.code ?? (e as AuthFailure)?.code ?? '').toUpperCase();
 
 /** The client reports some failures by throwing and some in the answer. */
-function check(res: unknown) {
+export function check(res: unknown) {
   const error = (res as { error?: unknown } | null)?.error;
   if (error) throw error;
 }
