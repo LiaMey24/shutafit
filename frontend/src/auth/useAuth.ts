@@ -29,6 +29,7 @@ export function authErrorKey(e: unknown): MessageKey {
   const has = (s: string) => code.includes(s) || msg.includes(s);
   if (has('invalid') && (has('credential') || has('password') || has('email'))) return 'login.errBadCredentials';
   if (has('exist') || has('already')) return 'login.errCannotSignUp';
+  if (has('password_too_long') || has('password too long')) return 'reset.errPasswordLong';
   if (has('short') || has('password_too')) return 'login.errPasswordShort';
   if (has('network') || has('fetch') || has('failed')) return 'login.errNetwork';
   return 'login.errGeneric';

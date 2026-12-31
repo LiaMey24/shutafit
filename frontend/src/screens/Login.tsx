@@ -4,7 +4,7 @@ import { authErrorKey, useAuth } from '../auth/useAuth';
 import { useT } from '../i18n';
 import PrivacyLink from '../components/PrivacyLink';
 import PasswordField, { fieldClass as input } from '../components/PasswordField';
-import { MIN_PASSWORD } from '../auth/passwordRules';
+import { isValidPassword } from '../auth/passwordRules';
 import { useConfirmPassword } from '../components/useConfirmPassword';
 
 export default function Login() {
@@ -28,8 +28,9 @@ export default function Login() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
-    if (signup && password.length < MIN_PASSWORD) {
-      setError(t('login.errPasswordShort'));
+    if (signup && !isValidPassword(password)) {
+      setError(t('login.errPasswordRules'));
+      document.getElementById('password')?.focus();
       return;
     }
     if (signup && !again.check()) return;

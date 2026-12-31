@@ -12,8 +12,8 @@ test('a saved profile picture can be adjusted again, and stays a single picture'
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
   await page.getByLabel('שם').fill('Adina');
   await page.getByLabel('אימייל').fill('adina@example.test');
-  await page.getByLabel('סיסמה', { exact: true }).fill('local-e2e-only');
-  await page.getByLabel('אימות סיסמה').fill('local-e2e-only');
+  await page.getByLabel('סיסמה', { exact: true }).fill('Local-e2e-only');
+  await page.getByLabel('אימות סיסמה').fill('Local-e2e-only');
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
   await expect(page).toHaveURL(/onboarding/);
   await page.getByLabel('שם פרטי', { exact: true }).fill('Adina');

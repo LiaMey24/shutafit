@@ -22,11 +22,11 @@ for (const lang of ['he', 'en'] as const) {
 
     await page.locator('#name').fill('Pat');
     await page.locator('#email').fill(`confirm-${lang}@example.test`);
-    await page.getByLabel(t.password, { exact: true }).fill('long-enough-1');
+    await page.getByLabel(t.password, { exact: true }).fill('Long-enough-1');
     const again = page.getByLabel(t.confirm, { exact: true });
     const message = page.getByText(t.mismatch);
     // Nothing while typing, nor when going to the field's own show button.
-    await again.pressSequentially('long-en');
+    await again.pressSequentially('Long-en');
     await expect(message).toHaveCount(0);
     await page.getByRole('button', { name: t.show }).click();
     await expect(again).toBeFocused();
@@ -48,14 +48,14 @@ for (const lang of ['he', 'en'] as const) {
     await expect(message).toHaveCount(0);
 
     // Typing again clears it; sending shows it again, focuses the field and signs nobody up.
-    await again.fill('long-enough-2');
+    await again.fill('Long-enough-2');
     await expect(message).toHaveCount(0);
     await again.press('Enter');
     await expect(message).toBeVisible();
     await expect(again).toBeFocused();
     expect(await page.evaluate(() => localStorage.getItem('e2e-user'))).toBeNull();
 
-    await again.fill('long-enough-1');
+    await again.fill('Long-enough-1');
     await again.press('Enter');
     await expect.poll(() => page.evaluate(() => localStorage.getItem('e2e-user'))).not.toBeNull();
   });
@@ -64,16 +64,16 @@ for (const lang of ['he', 'en'] as const) {
     await open(page, lang, '/?reset-password=1&token=good-token');
     const first = page.getByLabel(t.newPassword, { exact: true });
     const again = page.getByLabel(t.confirm, { exact: true });
-    await first.fill('long-enough-1');
-    await again.fill('long-enough-2');
+    await first.fill('Long-enough-1');
+    await again.fill('Long-enough-2');
     await page.getByRole('button', { name: t.save }).click();
     await expect(page.getByText(t.mismatch)).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('e2e-new-password'))).toBeNull();
 
     // Fixing the first field works too.
-    await first.fill('long-enough-2');
+    await first.fill('Long-enough-2');
     await expect(page.getByText(t.mismatch)).toHaveCount(0);
     await page.getByRole('button', { name: t.save }).click();
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('e2e-new-password'))).toBe('long-enough-2');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('e2e-new-password'))).toBe('Long-enough-2');
   });
 }

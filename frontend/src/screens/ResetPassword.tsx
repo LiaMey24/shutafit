@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { MIN_PASSWORD } from '../auth/passwordRules';
+import { isValidPassword } from '../auth/passwordRules';
 import { setNewPassword } from '../auth/passwordReset';
 import { clearResetToken, resetToken } from '../auth/resetLink';
 import { useAuth } from '../auth/useAuth';
@@ -33,8 +33,9 @@ export default function ResetPassword() {
     e.preventDefault();
     if (busy) return;
     setError(null);
-    if (password.length < MIN_PASSWORD) {
-      setError('login.errPasswordShort');
+    if (!isValidPassword(password)) {
+      setError('login.errPasswordRules');
+      document.getElementById('password')?.focus();
       return;
     }
     if (!again.check()) return;

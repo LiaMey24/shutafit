@@ -9,8 +9,8 @@ export async function join(browser: Browser, name: string): Promise<Page> {
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
   await page.getByLabel('שם').fill(name);
   await page.getByLabel('אימייל').fill(`${name}@example.test`);
-  await page.getByLabel('סיסמה', { exact: true }).fill('local-e2e-only');
-  await page.getByLabel('אימות סיסמה').fill('local-e2e-only');
+  await page.getByLabel('סיסמה', { exact: true }).fill('Local-e2e-only');
+  await page.getByLabel('אימות סיסמה').fill('Local-e2e-only');
   await page.getByRole('button', { name: 'הרשמה', exact: true }).click();
 
   await expect(page).toHaveURL(/onboarding/); // a new account goes straight to the questionnaire, not back to the landing page
