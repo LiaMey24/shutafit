@@ -26,11 +26,20 @@ export default function Login() {
   const [pending, setPending] = useState<{ email: string; isNew: boolean; sendFailed: MessageKey | null } | null>(null);
   /** What to say on the form after the code was accepted but did not sign the person in. */
   const [notice, setNotice] = useState<'signInAgain' | 'otherPassword' | null>(null);
-  const noticeBox = useRef<HTMLDivElement>(null);
+  const noticeText = useRef<HTMLParagraphElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const leftCodeStep = useRef(false);
 
   useEffect(() => {
-    if (notice) noticeBox.current?.focus();
+    if (notice) noticeText.current?.focus();
   }, [notice]);
+
+  // The button that was pressed on the code step is gone: keep the focus, and say that the form is back.
+  useEffect(() => {
+    if (pending || !leftCodeStep.current) return;
+    leftCodeStep.current = false;
+    heading.current?.focus();
+  }, [pending]);
 
   if (status === 'in') return <Navigate to="/" replace />;
 
@@ -48,8 +57,12 @@ export default function Login() {
       <VerifyEmail
         {...pending}
         password={password}
-        onBack={() => setPending(null)}
+        onBack={() => {
+          leftCodeStep.current = true;
+          setPending(null);
+        }}
         onSignIn={() => {
+          leftCodeStep.current = true;
           setPending(null);
           changeMode('in');
         }}
@@ -94,14 +107,14 @@ export default function Login() {
 
   return (
     <div className="flex min-h-full flex-col justify-center px-6 pb-10 pt-16">
-      <h1 className="text-center text-3xl font-extrabold text-brand-700">{signup ? t('login.signUpTitle') : t('login.signInTitle')}</h1>
+      <h1 ref={heading} tabIndex={-1} className="text-center text-3xl font-extrabold text-brand-700">{signup ? t('login.signUpTitle') : t('login.signInTitle')}</h1>
       <p className="mb-6 mt-1 text-center text-slate-700">
         {signup ? t('login.signUpSub') : t('login.signInSub')}
       </p>
 
       {notice && (
-        <div ref={noticeBox} tabIndex={-1} className="mb-4 rounded-2xl bg-white p-4 text-center text-slate-800 shadow-sm">
-          <p>{t(notice === 'otherPassword' ? 'verify.otherPassword' : 'verify.done')}</p>
+        <div className="mb-4 rounded-2xl bg-white p-4 text-center text-slate-800 shadow-sm">
+          <p ref={noticeText} tabIndex={-1}>{t(notice === 'otherPassword' ? 'verify.otherPassword' : 'verify.done')}</p>
           {notice === 'otherPassword' && (
             <Link to="/forgot-password" state={{ email: email.trim() }} className="inline-block py-2 font-bold text-brand-700 underline">{t('verify.reset')}</Link>
           )}

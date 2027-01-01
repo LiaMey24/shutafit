@@ -116,6 +116,11 @@ export const useAuth = create<AuthState>()((set) => ({
   },
 
   signUp: async (name, email, password) => {
+    // A code accepted earlier may have left a session nobody checked: it must not count as this sign-up's.
+    if (codeUnchecked()) {
+      check(await auth.signOut());
+      passwordChecked();
+    }
     const res = await auth.signUp.email({ name, email, password });
     const u = await currentUser();
     if (!u) {

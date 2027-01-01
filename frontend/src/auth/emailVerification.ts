@@ -67,6 +67,8 @@ export async function sendCode(email: string): Promise<MessageKey | null> {
 
 /** Checks the code from the email. Returns null when the address is now verified, otherwise the message to show. */
 export async function confirmCode(email: string, otp: string): Promise<MessageKey | null> {
+  // A marker left by an earlier try stays, whatever this one answers.
+  const earlier = codeUnchecked();
   markUnchecked();
   try {
     check(await codes().verifyEmail({ email, otp }));
@@ -76,7 +78,7 @@ export async function confirmCode(email: string, otp: string): Promise<MessageKe
     const refused: MessageKey | null =
       code === 'INVALID_OTP' ? 'verify.errCode' : code === 'OTP_EXPIRED' ? 'verify.errExpired' : code === 'TOO_MANY_ATTEMPTS' ? 'verify.errAttempts' : null;
     // A refused code made no session. After any other failure it may have.
-    if (refused) passwordChecked();
+    if (refused && !earlier) passwordChecked();
     return refused ?? failure(e);
   }
 }

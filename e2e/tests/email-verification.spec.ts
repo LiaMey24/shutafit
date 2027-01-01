@@ -70,7 +70,7 @@ for (const lang of ['he', 'en'] as const) {
     expect(await stored(page, 'e2e-user')).toBeNull();
 
     const submit = page.getByRole('button', { name: t.submit, exact: true });
-    const alert = page.getByRole('alert');
+    const alert = page.locator('#verify-error[role="alert"]');
     await submit.click();
     await expect(alert).toHaveText(t.empty);
     await code.fill('999999');
@@ -116,6 +116,37 @@ test('signing in to an unverified account sends a code and then enters', async (
   await expect(page).toHaveURL(/onboarding/);
 });
 
+test('a code that could not be sent at sign-in can be asked for again at once', async ({ page }) => {
+  const t = text.he;
+  await open(page, 'he');
+  const email = `verify-offline-${Date.now()}@example.test`;
+  await signUp(page, 'he', email);
+  await page.getByRole('button', { name: t.back }).click();
+  // The form is back, and has the focus.
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  await page.getByRole('button', { name: t.signInTab, exact: true }).last().click();
+  await signIn(page, 'he', email);
+
+  const failed = page.getByRole('alert').filter({ hasText: 'אין חיבור לשרת' });
+  await expect(failed).toBeVisible();
+  await expect(page.getByText('לפני הכניסה צריך לאמת את הכתובת:')).toBeVisible();
+  await expect(page.getByLabel(t.code, { exact: true })).toHaveAccessibleDescription(/אין חיבור לשרת/);
+  await page.getByRole('button', { name: t.resend, exact: true }).click();
+  await expect(failed).toHaveCount(0);
+  await expect(page.getByText('יש להזין את הקוד שנשלח אל:')).toBeVisible();
+});
+
+test('when signing in fails after the code, the form says the address is verified', async ({ page }) => {
+  const t = text.he;
+  await open(page, 'he');
+  await signUp(page, 'he', `verify-again-${Date.now()}@example.test`);
+  await page.getByLabel(t.code, { exact: true }).fill('123456');
+  await page.getByRole('button', { name: t.submit, exact: true }).click();
+  await expect(page.getByText('האימייל אומת. אפשר להתחבר.')).toBeFocused();
+  expect(await stored(page, 'e2e-user')).toBeNull();
+  expect(await stored(page, 'shutafit-unchecked-code')).toBeNull();
+});
+
 for (const lang of ['he', 'en'] as const) {
   const t = text[lang];
 
@@ -146,5 +177,9 @@ for (const lang of ['he', 'en'] as const) {
     await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
     await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '60px');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    // Six digits are not cut off inside the field.
+    const code = page.getByLabel(t.code, { exact: true });
+    await code.fill('123456');
+    expect(await code.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 }

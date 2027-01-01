@@ -145,6 +145,25 @@ describe('while verification is required', () => {
     expect(marked()).toBe(false);
   });
 
+  it('a sign-up signs such a session out first, and does not enter it', async () => {
+    service['/email-otp/verify-email'] = { status: 500, body: {} };
+    await confirmCode(user.email, '123456');
+    service['/sign-up/email'] = { body: { token: null, user } };
+    service['/get-session'] = { body: null };
+    calls = [];
+    expect(await useAuth.getState().signUp('Pat', user.email, 'Long-enough-1')).toBe('verify');
+    expect(calls.map((c) => c.path)).toEqual(['/sign-out', '/sign-up/email', '/get-session']);
+    expect(marked()).toBe(false);
+  });
+
+  it('a refused code keeps the marker an earlier try left', async () => {
+    service['/email-otp/verify-email'] = { status: 500, body: {} };
+    await confirmCode(user.email, '123456');
+    service['/email-otp/verify-email'] = refusal(400, 'INVALID_OTP');
+    await confirmCode(user.email, '999999');
+    expect(marked()).toBe(true);
+  });
+
   it('a load without that marker keeps the session', async () => {
     service['/get-session'] = { body: session };
     await useAuth.getState().init();

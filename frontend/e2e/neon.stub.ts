@@ -14,7 +14,8 @@ const enter = (email: string, name: string) =>
 
 // Email verification "required", only for addresses that start with "verify-" or "taken-"; every other address
 // behaves as with verification off. The code is "123456", "000000" has expired, anything else is wrong.
-// A "taken-" address already has an account with another password.
+// A "taken-" address already has an account with another password. "verify-offline-": sending a code at
+// sign-in fails once. "verify-again-": after the code, signing in fails.
 const needsCode = (email: string) => /^(verify|taken)-/.test(email);
 const account = (email: string): { password: string; name: string; verified: boolean } | null =>
   JSON.parse(localStorage.getItem(`e2e-account:${email}`) ?? 'null');
@@ -41,11 +42,16 @@ export const auth = {
       const found = account(v.email);
       if (!found || found.password !== v.password) throw refuse(401, 'INVALID_EMAIL_OR_PASSWORD');
       if (!found.verified) throw refuse(403, 'EMAIL_NOT_VERIFIED');
+      if (v.email.startsWith('verify-again-')) throw refuse(500, 'INTERNAL_ERROR');
       enter(v.email, found.name);
     },
   },
   emailOtp: {
-    sendVerificationOtp: async () => {
+    sendVerificationOtp: async (v: { email: string }) => {
+      if (v.email.startsWith('verify-offline-') && !localStorage.getItem('e2e-send-failed')) {
+        localStorage.setItem('e2e-send-failed', '1');
+        throw new TypeError('Failed to fetch');
+      }
       countCode();
       return { data: { success: true }, error: null };
     },

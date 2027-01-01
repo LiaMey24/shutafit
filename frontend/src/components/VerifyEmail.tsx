@@ -25,14 +25,18 @@ const link = 'inline-block py-2 font-bold text-brand-700 underline';
 
 /** The step of the login screen that asks for the code from the verification email. */
 export default function VerifyEmail({ email, isNew, sendFailed, password, onBack, onSignIn, onDone }: Props) {
-  const { t } = useT();
+  const { t, tp } = useT();
   const finishVerification = useAuth((s) => s.finishVerification);
   const [code, setCode] = useState('');
-  const [error, setError] = useState<MessageKey | null>(sendFailed);
+  const [error, setError] = useState<MessageKey | null>(null);
+  /** Why the last try to send a code failed; shown by the resend button. */
+  const [sendError, setSendError] = useState<MessageKey | null>(sendFailed);
+  /** A code was sent at least once, so the text may say so. */
+  const [sent, setSent] = useState(!sendFailed);
   const [resent, setResent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const [resendAt, setResendAt] = useState(() => (sendFailed ? 0 : Date.now() + RESEND_SECONDS * 1000));
+  const [resendAt, setResendAt] = useState(() => (!sendFailed || sendFailed === 'reset.errRate' ? Date.now() + RESEND_SECONDS * 1000 : 0));
   const input = useRef<HTMLInputElement>(null);
   const wait = Math.max(0, Math.ceil((resendAt - now) / 1000));
 
@@ -72,11 +76,15 @@ export default function VerifyEmail({ email, isNew, sendFailed, password, onBack
     if (busy || wait) return;
     setResent(false);
     setError(null);
+    setSendError(null);
     setBusy(true);
     const failed = await sendCode(email);
     setBusy(false);
-    setError(failed);
-    setResent(!failed);
+    setSendError(failed);
+    if (!failed) {
+      setSent(true);
+      setResent(true);
+    }
     // A refusal for too many requests waits as well; a lost connection can be tried again at once.
     if (!failed || failed === 'reset.errRate') {
       setNow(Date.now());
@@ -84,13 +92,18 @@ export default function VerifyEmail({ email, isNew, sendFailed, password, onBack
     }
   }
 
+  // Leaving during a check would not stop it, and it could still sign the person in afterwards.
+  const unlessBusy = (go: () => void) => () => {
+    if (!busy) go();
+  };
+
   const codeError = error === 'verify.errEmpty' || error === 'verify.errCode' || error === 'verify.errExpired' || error === 'verify.errAttempts';
 
   return (
     <div className="flex min-h-full flex-col justify-center px-6 pb-10 pt-16">
       <h1 className="break-words text-center text-3xl font-extrabold text-brand-700">{t('verify.title')}</h1>
       <p id="verify-sent" className="mb-6 mt-1 text-center text-slate-700">
-        {t(sendFailed ? 'verify.introNotSent' : isNew ? 'verify.introUp' : 'verify.introIn')}
+        {t(!sent ? 'verify.introNotSent' : isNew ? 'verify.introUp' : 'verify.introIn')}
         <bdi dir="ltr" className="block break-all font-bold">{email}</bdi>
       </p>
 
@@ -103,11 +116,11 @@ export default function VerifyEmail({ email, isNew, sendFailed, password, onBack
             dir="ltr"
             inputMode="numeric"
             autoComplete="one-time-code"
-            className={`${fieldClass} text-center text-xl tracking-widest`}
+            className={`${fieldClass} text-center text-xl tracking-wide`}
             value={code}
             // Digits only, so that a code pasted with spaces still works.
             onChange={(e) => { setError(null); setCode(e.target.value.replace(/\D/g, '')); }}
-            aria-describedby={codeError ? 'verify-sent verify-error' : 'verify-sent'}
+            aria-describedby={['verify-sent', error && 'verify-error', sendError && 'verify-send-error'].filter(Boolean).join(' ')}
             aria-invalid={codeError || undefined}
             required
           />
@@ -118,27 +131,37 @@ export default function VerifyEmail({ email, isNew, sendFailed, password, onBack
         <button type="submit" aria-disabled={busy} className="min-h-[48px] w-full rounded-2xl bg-brand-700 py-3 font-bold text-white aria-disabled:opacity-60">
           {busy ? t('login.busy') : t('verify.submit')}
         </button>
+        <p role="status" className="sr-only">{busy && t('login.busy')}</p>
       </form>
 
       <p className="mt-6 text-center text-sm text-slate-700">{t('verify.help')}</p>
       <p className="text-center">
         <button type="button" onClick={resend} aria-disabled={busy || wait > 0} className={`${link} aria-disabled:text-slate-600 aria-disabled:no-underline`}>
-          {wait ? t('verify.resendWait', { seconds: wait }) : t('verify.resend')}
+          {wait ? (
+            <>
+              {/* The seconds tick on screen only: a name that changes every second is read again and again. */}
+              <span aria-hidden="true">{tp('verify.resendWait', wait)}</span>
+              <span className="sr-only">{t('verify.resendLater')}</span>
+            </>
+          ) : (
+            t('verify.resend')
+          )}
         </button>
       </p>
+      <p id="verify-send-error" role="alert" className="text-center text-sm font-medium text-coral-700">{sendError && t(sendError)}</p>
       <p role="status" className="min-h-[1.25rem] text-center text-sm font-medium text-slate-800">{resent && t('verify.resent')}</p>
 
       {isNew && (
         <div className="mt-2 text-center text-sm text-slate-700">
           <p>{t('verify.haveAccount')}</p>
           <p className="flex flex-wrap justify-center gap-x-6">
-            <button type="button" onClick={onSignIn} className={link}>{t('login.toSignIn')}</button>
-            <Link to="/forgot-password" state={{ email }} className={link}>{t('verify.reset')}</Link>
+            <button type="button" onClick={unlessBusy(onSignIn)} aria-disabled={busy} className={link}>{t('login.toSignIn')}</button>
+            <Link to="/forgot-password" state={{ email }} onClick={(e) => busy && e.preventDefault()} className={link}>{t('verify.reset')}</Link>
           </p>
         </div>
       )}
       <p className="mt-2 text-center">
-        <button type="button" onClick={onBack} className={link}>{t('verify.back')}</button>
+        <button type="button" onClick={unlessBusy(onBack)} aria-disabled={busy} className={link}>{t('verify.back')}</button>
       </p>
     </div>
   );
