@@ -97,3 +97,26 @@ test("a new account in the same browser gets nothing of the previous person's da
   const second = await user(request, 'second');
   expect((await (await second('GET', '/state')).json()).profile).toBeNull();
 });
+
+test('a profile cannot hold what would crash or slow other people, through the API or direct SQL', async ({ request }) => {
+  const call = await user(request, 'big');
+  const ok = { ...PROFILE, name: 'n'.repeat(100), bio: 'b'.repeat(200), areas: ['tlv', 'rehovot:רחובות ההולנדית', 'a'.repeat(30)], photo: PHOTO };
+  expect((await call('PUT', '/profile', ok)).status()).toBe(200);
+  const bad = { name: 'n'.repeat(101), occupation: 'o'.repeat(101), bio: 'b'.repeat(201), areas: [null], music: ['m'.repeat(31)], shows: Array(21).fill('x'), pet_types: [null], photo: PHOTO + 'A'.repeat(400_000) };
+  for (const [field, value] of Object.entries(bad)) expect((await call('PUT', '/profile', { ...ok, [field]: value })).status(), field).toBe(400);
+  expect((await call('PUT', '/profile', { ...ok, areas: [['tlv']] })).status()).toBe(400);
+
+  const db = new pg.Client({ connectionString: 'postgresql://postgres:local-test-only@127.0.0.1:54329/e2e' });
+  await db.connect();
+  try {
+    for (const [column, value] of [...Object.entries(bad), ['areas', [['tlv']]], ['areas', ['a'.repeat(31)]]] as const) {
+      await db.query('begin');
+      await db.query('set local role authenticated');
+      await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: 'u-big' })]);
+      await expect(db.query(`update profiles set ${column} = $1 where id = 'u-big'`, [value]), column).rejects.toMatchObject({ code: '23514' });
+      await db.query('rollback');
+    }
+  } finally {
+    await db.end();
+  }
+});

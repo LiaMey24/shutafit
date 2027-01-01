@@ -191,7 +191,7 @@ export default function Onboarding() {
             />
             <label className="block space-y-1">
               <span className="text-sm font-medium">{t('onboarding.fields.firstName')}</span>
-              <input className={input} required aria-required="true" autoComplete="given-name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
+              <input className={input} required aria-required="true" autoComplete="given-name" maxLength={100} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
             </label>
             <div className="space-y-1">
               <label className="block space-y-1">
@@ -214,7 +214,7 @@ export default function Onboarding() {
             </div>
             <label className="block space-y-1">
               <span className="text-sm font-medium">{t('onboarding.fields.occupation')}</span>
-              <input className={input} placeholder={t('onboarding.fields.occupationPlaceholder')} value={d.occupation} onChange={(e) => setD({ ...d, occupation: e.target.value })} />
+              <input className={input} placeholder={t('onboarding.fields.occupationPlaceholder')} maxLength={100} value={d.occupation} onChange={(e) => setD({ ...d, occupation: e.target.value })} />
             </label>
             <Section title={t('languages.title')}>
               <LanguageMultiSelect label={t('languages.title')} value={d.languages} onChange={(languages) => setD((cur) => ({ ...cur, languages }))} />

@@ -248,7 +248,7 @@ export default function MyProfile() {
             {...common('occupation')}
             saveDisabled={!draft.occupation.trim()}
             onSave={() => save({ occupation: draft.occupation.trim() })}
-            editor={<input className={field} aria-label={t('onboarding.fields.occupation')} placeholder={t('onboarding.fields.occupationPlaceholder')} value={draft.occupation} onChange={(e) => setDraft((cur) => ({ ...cur, occupation: e.target.value }))} />}
+            editor={<input className={field} aria-label={t('onboarding.fields.occupation')} placeholder={t('onboarding.fields.occupationPlaceholder')} maxLength={100} value={draft.occupation} onChange={(e) => setDraft((cur) => ({ ...cur, occupation: e.target.value }))} />}
           >
             <AddButton label={t('profile.addOccupation')} onClick={() => edit('occupation')} />
           </ProfileSection>
