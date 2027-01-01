@@ -5,7 +5,7 @@ import { useT, type MessageKey } from '../i18n';
 /** The same address as in the accessibility statement. */
 const EMAIL = 'michelle.mor@mail.huji.ac.il';
 /** Change together with the text. */
-const UPDATED = '2026-12-31';
+const UPDATED = '2027-01-01';
 
 /**
  * Privacy policy. Public: opens without login. Every sentence describes what the code does today,
@@ -14,7 +14,7 @@ const UPDATED = '2026-12-31';
 const SECTIONS: { title: MessageKey; items: MessageKey[] }[] = [
   { title: 'privacy.whyTitle', items: ['privacy.whyMatch', 'privacy.whyShow', 'privacy.whyChat'] },
   { title: 'privacy.collectTitle', items: ['privacy.collectAccount', 'privacy.collectProfile', 'privacy.collectLife', 'privacy.collectOlder', 'privacy.collectActivity'] },
-  { title: 'privacy.whereTitle', items: ['privacy.whereCloud', 'privacy.wherePhoto', 'privacy.whereReset', 'privacy.whereBrowser', 'privacy.whereLocal'] },
+  { title: 'privacy.whereTitle', items: ['privacy.whereCloud', 'privacy.wherePhoto', 'privacy.whereReset', 'privacy.whereVerify', 'privacy.whereBrowser', 'privacy.whereLocal'] },
   { title: 'privacy.whoTitle', items: ['privacy.whoProfile', 'privacy.whoEmail', 'privacy.whoSwipes', 'privacy.whoChat', 'privacy.whoGroups', 'privacy.whoReports', 'privacy.whoTeam'] },
   { title: 'privacy.otherTitle', items: ['privacy.otherFonts', 'privacy.otherNone'] },
   { title: 'privacy.controlTitle', items: ['privacy.controlEdit', 'privacy.controlUnmatch', 'privacy.controlDelete'] },

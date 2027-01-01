@@ -1,11 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { authErrorKey, useAuth } from '../auth/useAuth';
-import { useT } from '../i18n';
+import { useT, type MessageKey } from '../i18n';
 import PrivacyLink from '../components/PrivacyLink';
 import PasswordField, { fieldClass as input } from '../components/PasswordField';
 import { isValidPassword } from '../auth/passwordRules';
 import { useConfirmPassword } from '../components/useConfirmPassword';
+import VerifyEmail from '../components/VerifyEmail';
+import { sendCode } from '../auth/emailVerification';
 
 export default function Login() {
   const { t } = useT();
@@ -20,14 +22,66 @@ export default function Login() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const again = useConfirmPassword(setPassword, password);
+  /** Set while the email address waits for its code. */
+  const [pending, setPending] = useState<{ email: string; isNew: boolean; sendFailed: MessageKey | null } | null>(null);
+  /** What to say on the form after the code was accepted but did not sign the person in. */
+  const [notice, setNotice] = useState<'signInAgain' | 'otherPassword' | null>(null);
+  const noticeText = useRef<HTMLParagraphElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const leftCodeStep = useRef(false);
+
+  useEffect(() => {
+    if (notice) noticeText.current?.focus();
+  }, [notice]);
+
+  // The button that was pressed on the code step is gone: keep the focus, and say that the form is back.
+  useEffect(() => {
+    if (pending || !leftCodeStep.current) return;
+    leftCodeStep.current = false;
+    heading.current?.focus();
+  }, [pending]);
 
   if (status === 'in') return <Navigate to="/" replace />;
 
   const signup = mode === 'up';
 
+  function changeMode(next: 'in' | 'up') {
+    setMode(next);
+    setError('');
+    setNotice(null);
+    again.reset();
+  }
+
+  if (pending) {
+    return (
+      <VerifyEmail
+        {...pending}
+        password={password}
+        onBack={() => {
+          leftCodeStep.current = true;
+          setPending(null);
+        }}
+        onSignIn={() => {
+          leftCodeStep.current = true;
+          setPending(null);
+          changeMode('in');
+        }}
+        onDone={(result) => {
+          // "in" leaves this screen by itself.
+          if (result === 'in') return;
+          setPending(null);
+          changeMode('in');
+          setPassword('');
+          setNotice(result);
+        }}
+      />
+    );
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
+    setNotice(null);
     if (signup && !isValidPassword(password)) {
       setError(t('login.errPasswordRules'));
       document.getElementById('password')?.focus();
@@ -36,8 +90,14 @@ export default function Login() {
     if (signup && !again.check()) return;
     setBusy(true);
     try {
-      if (signup) await signUp(name.trim() || email.split('@')[0], email.trim(), password);
-      else await signIn(email.trim(), password);
+      const address = email.trim();
+      if (signup) {
+        const entry = await signUp(name.trim() || email.split('@')[0], address, password);
+        if (entry === 'verify') setPending({ email: address, isNew: true, sendFailed: null });
+      } else if ((await signIn(address, password)) === 'verify') {
+        // The service sends a code by itself at sign-up only.
+        setPending({ email: address, isNew: false, sendFailed: await sendCode(address) });
+      }
     } catch (err) {
       setError(t(authErrorKey(err)));
     } finally {
@@ -47,10 +107,19 @@ export default function Login() {
 
   return (
     <div className="flex min-h-full flex-col justify-center px-6 pb-10 pt-16">
-      <h1 className="text-center text-3xl font-extrabold text-brand-700">{signup ? t('login.signUpTitle') : t('login.signInTitle')}</h1>
+      <h1 ref={heading} tabIndex={-1} className="text-center text-3xl font-extrabold text-brand-700">{signup ? t('login.signUpTitle') : t('login.signInTitle')}</h1>
       <p className="mb-6 mt-1 text-center text-slate-700">
         {signup ? t('login.signUpSub') : t('login.signInSub')}
       </p>
+
+      {notice && (
+        <div className="mb-4 rounded-2xl bg-white p-4 text-center text-slate-800 shadow-sm">
+          <p ref={noticeText} tabIndex={-1}>{t(notice === 'otherPassword' ? 'verify.otherPassword' : 'verify.done')}</p>
+          {notice === 'otherPassword' && (
+            <Link to="/forgot-password" state={{ email: email.trim() }} className="inline-block py-2 font-bold text-brand-700 underline">{t('verify.reset')}</Link>
+          )}
+        </div>
+      )}
 
       <form onSubmit={submit} className="space-y-4" noValidate={false}>
         {signup && (
@@ -88,11 +157,7 @@ export default function Login() {
         {signup ? t('login.haveAccount') : t('login.noAccount')}{' '}
         <button
           type="button"
-          onClick={() => {
-            setMode(signup ? 'in' : 'up');
-            setError('');
-            again.reset();
-          }}
+          onClick={() => changeMode(signup ? 'in' : 'up')}
           className="font-bold text-brand-700 underline"
         >
           {signup ? t('login.toSignIn') : t('login.toSignUp')}
