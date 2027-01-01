@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { join } from '../join';
+import { account, join } from '../join';
 
 // Text at 200% on a narrow phone (WCAG resize text, and the largest size in the accessibility menu): every sign-up
 // step stays within the screen and usable, in both languages.
@@ -47,18 +47,34 @@ for (const [lang, words] of Object.entries(WORDS)) test(`sign-up fits a narrow s
   await fits();
 });
 
-// The screens with a page title, at the same size.
-for (const lang of ['he', 'en']) test(`screens with a title fit a narrow screen at 200% text (${lang})`, async ({ browser }) => {
-  const page = await join(browser, `titles-${lang}`);
+// The screens with a page title, at the same size, with a match, messages, a group chat and an invitation in them.
+for (const lang of ['he', 'en']) test(`screens with a title fit a narrow screen at 200% text (${lang})`, async ({ browser, request }) => {
+  const names = [`titles-${lang}`, `titles-${lang}-b`, `titles-${lang}-c`];
+  const page = await join(browser, names[0]);
+  const [me, b, c] = [await account(request, names[0]), await account(request, names[1]), await account(request, names[2])];
+  for (const [x, y, nx, ny] of [[me, b, names[0], names[1]], [me, c, names[0], names[2]], [b, c, names[1], names[2]]] as const) {
+    await x.like(ny);
+    await y.like(nx);
+  }
+  expect((await b.send(names[0], 'Supercalifragilisticexpialidocious')).status()).toBe(200);
+  const group = (await me.json('POST', '/groups', { memberIds: [`u-${names[1]}`, `u-${names[2]}`] })).id as string;
+  for (const who of [b, c]) await who.call('PUT', `/groups/${group}/accept`);
+  expect((await me.call('POST', `/groups/${group}/messages`, { id: crypto.randomUUID(), body: 'hi all' })).status()).toBe(200);
+  await b.json('POST', '/groups', { memberIds: [`u-${names[0]}`] });
   await page.evaluate((l) => localStorage.setItem('shutafit-lang', l), lang);
   await page.setViewportSize({ width: 320, height: 700 });
   for (const path of ['me', 'matches', 'chats', 'groups']) {
     await page.goto(`/#/${path}`);
     await page.reload();
     await expect(page.locator('h1')).toBeVisible();
+    // The lists have arrived from the server.
+    if (path === 'matches') await expect(page.locator('main li').first()).toBeVisible();
+    if (path === 'chats') await expect(page.locator(`a[href$="/chat/u-${names[1]}"]`)).toBeVisible();
+    if (path === 'groups') await expect(page.getByRole('button', { name: /הצטרפות|Join/ }).first()).toBeVisible();
     // See change-password.spec.ts: the text must have grown before the width is read.
     await page.addStyleTag({ content: '* { transition: none !important }' });
     await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+    await expect(page.locator('h1')).toHaveCSS('font-size', '48px'); // the text did grow
     expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(320);
     // The title's words stay clear of the floating buttons in the top corners.
     const words = await page.locator('h1').evaluate((h) => {
@@ -66,7 +82,12 @@ for (const lang of ['he', 'en']) test(`screens with a title fit a narrow screen 
       range.selectNodeContents(h);
       return [...range.getClientRects()].map((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height }));
     });
-    for (const button of await page.locator('.fixed button').all()) {
+    expect(words.length).toBeGreaterThan(0);
+    // The words keep the same margin as the content under them.
+    for (const w of words) expect.soft(Math.min(w.x, 320 - w.x - w.width), `${path}: title at the edge`).toBeGreaterThanOrEqual(15);
+    const buttons = await page.locator('.fixed button').all();
+    expect(buttons.length).toBeGreaterThanOrEqual(4);
+    for (const button of buttons) {
       const b = await button.boundingBox();
       if (!b) continue;
       for (const w of words)

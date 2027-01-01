@@ -179,7 +179,7 @@ export default function Matches() {
                   }}
                   className="cursor-pointer rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <Link to={`/profile/${p.id}`} aria-label={`${t('matches.fullProfile')}: ${p.name}`} className="relative shrink-0">
                       <Avatar photo={p.photo} id={p.id} className="h-16 w-16" />
                       {/* Same ring and colour tiers as Discover (ScoreRing / scoreColor). */}
@@ -187,7 +187,7 @@ export default function Matches() {
                         <ScoreRing score={score} size={36} />
                       </span>
                     </Link>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-[4.5rem] flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <h2 className="font-bold">
                           <Link to={`/profile/${p.id}`} className="break-words"><bdi>{p.name}</bdi>, {p.age}<GenderBadge gender={p.gender} /></Link>

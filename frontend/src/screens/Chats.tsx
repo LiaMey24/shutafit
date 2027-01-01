@@ -72,7 +72,7 @@ export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: stri
                         <Link to={`/groups/${group.id}/chat`} aria-label={t('chats.openGroup', { name: group.name })} className="flex min-h-[72px] items-center gap-3 py-3 ps-4 pe-4">
                           <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-600"><GroupIcon size={26} /></span>
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-baseline justify-between gap-2">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                               <span className="truncate font-bold"><bdi>{group.name}</bdi></span>
                               <time dateTime={new Date(activity).toISOString()} className="shrink-0 text-xs text-slate-600">{when(activity)}</time>
                             </div>
@@ -198,7 +198,7 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
                 <Link to={`/chat/${profileId}`} aria-label={t('chats.open', { name: p.name })} className="flex min-h-[72px] items-center gap-3 py-3 ps-4 pe-4">
                   <Avatar photo={p.photo} id={p.id} className="h-14 w-14 text-xl" />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                       <span className="truncate font-bold"><bdi>{p.name}</bdi></span>
                       <time dateTime={new Date(last.ts).toISOString()} className="shrink-0 text-xs text-slate-600">{when(last.ts)}</time>
                     </div>

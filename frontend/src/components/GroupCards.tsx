@@ -45,13 +45,13 @@ export function GroupMatchList({ items, action }: { items: GroupMatch[]; action:
         const sender = !last ? '' : last.senderId === groupUser() ? t('matches.you') : `${getProfile(last.senderId)?.name ?? t('groups.someone')}: `;
         return (
           <li key={item.members.map((p) => p.id).join()} className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <span aria-hidden="true" className="flex shrink-0 -space-x-3 rtl:space-x-reverse">
                 {item.members.map((p) => (
                   <Avatar key={p.id} photo={p.photo} id={p.id} className="h-11 w-11" />
                 ))}
               </span>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-[4.5rem] flex-1">
                 <h3 className="break-words font-bold"><bdi>{names}</bdi></h3>
                 <p className="text-xs text-slate-600">{t('groups.withYou', { n: item.members.length + 1 })}</p>
                 {last ? (

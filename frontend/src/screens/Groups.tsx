@@ -44,7 +44,7 @@ export default function Groups() {
                   <p className="text-sm">
                     <bdi className="font-bold">{g.name}</bdi> · <bdi>{t('groups.invitedBy', { name: getProfile(inviter)?.name ?? t('groups.someone') })}</bdi>
                   </p>
-                  <div className="mt-2 flex gap-2">
+                  <div className="mt-2 flex flex-wrap gap-2">
                     <button type="button" disabled={busy} onClick={() => void run(() => acceptInvite(g.id))} className="rounded-xl min-h-[44px] bg-brand-600 px-4 py-1.5 text-sm font-semibold text-white" aria-label={t('groups.joinLabel', { name: g.name })}>
                       {t('groups.join')}
                     </button>
