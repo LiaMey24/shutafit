@@ -347,12 +347,16 @@ export function PrimaryButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
 /**
  * Page title for the main tabs (My Profile, Matches, Chats): same type, same logical-start alignment, and a solid sticky bar so
  * scrolling content never slides under the floating Home button (start corner) or accessibility button (end corner).
- * The 64 px start padding clears the Home button in both directions.
+ * The floats clear the floating buttons in both directions.
  */
 export function PageTitle({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky top-0 z-30 flex h-16 items-center bg-slate-50 ps-16 pe-40">
-      <h1 className="text-2xl font-extrabold">{children}</h1>
+    // The floats keep clear the corners under the floating buttons. They are in px like the buttons, so large text
+    // does not widen them, and a title that does not fit between them moves below.
+    <div className="sticky top-0 z-30 flow-root min-h-[64px] bg-slate-50 px-[16px] pb-[8px] pt-[16px]">
+      <span aria-hidden="true" className="float-start h-[40px] w-[48px]" />
+      <span aria-hidden="true" className="float-end h-[40px] w-[144px]" />
+      <h1 className="break-words text-2xl font-extrabold">{children}</h1>
     </div>
   );
 }

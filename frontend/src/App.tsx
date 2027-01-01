@@ -88,7 +88,7 @@ function BottomNav() {
           </span>
         )}
       </span>
-      {label}
+      <span className="max-w-full break-words">{label}</span>
     </NavLink>
   );
   return (

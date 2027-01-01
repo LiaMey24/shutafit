@@ -7,7 +7,7 @@ import { MoonIcon, SunIcon } from './icons';
  * It shows the CURRENT appearance (sun = light, moon = dark), one tap toggles it, and it uses the same saved `useTheme`
  * setting as the Appearance control in My Profile > Settings, so the two always agree and survive a reload.
  * Pinned at the end side (top-left in Hebrew, top-right in English); Home is at the start side.
- * Screen headers reserve `pe-40` so no title runs under the three buttons. */
+ * Screen headers keep 160px at the end clear so no title runs under the three buttons. */
 export default function ThemeToggle() {
   const theme = useTheme((s) => s.theme);
   const toggle = useTheme((s) => s.toggle);

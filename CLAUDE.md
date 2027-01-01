@@ -99,6 +99,8 @@ Link/button highlighting draws a solid black frame and bold text, and turns text
 
 Text can be 200% (the largest size in the menu) on a 320px screen: let rows wrap (`flex-wrap`, `min-w-0`), and never pin bars that could fill the screen. Onboarding pins its header and buttons only while they take at most 60% of the height, and keeps a spacer so the floating buttons never cover the name. `e2e/tests/large-text.spec.ts` checks every sign-up step in both languages.
 
+`PageTitle` keeps the floating buttons' corners clear with floats sized in px (the buttons are px), so at large text a title that does not fit between them moves below. Reduced motion turns a font-size change into a 0.01ms transition, so a test that enlarges text must add `* { transition: none !important }` before reading widths, or it may measure the old size (`e2e/tests/large-text.spec.ts` covers sign-up and the titled screens).
+
 The legally required accessibility statement is `src/screens/AccessibilityStatement.tsx` at `/accessibility`. The only link to it is inside the accessibility menu (`A11yToolbar`), whose button is on every screen. Its only contact detail is an email address (the team chose not to list a coordinator or phone number), and its update date must change when the statement changes. When adding UI, keep to these rules:
 - real buttons and links, with translated `aria-label`s on icon-only controls
 - alt text on images

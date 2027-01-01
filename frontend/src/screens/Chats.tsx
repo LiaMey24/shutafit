@@ -56,7 +56,7 @@ export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: stri
               {allGroups.length === 0 && (
                 <div className="mx-4 mb-3 rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
                   <MessageIcon size={44} className="mx-auto text-brand-500" />
-                  <h2 className="mt-3 font-bold">{t('chats.emptyTitle')}</h2>
+                  <h2 className="mt-3 break-words font-bold">{t('chats.emptyTitle')}</h2>
                   <p className="mt-1 text-sm text-slate-600">{t('chats.emptyBody')}</p>
                   <Link to="/matches" state={{ showGroups: true }} className="mt-4 inline-block min-h-[44px] font-bold text-brand-600">
                     {t('chats.toMatches')} <ArrowIcon width={16} height={16} className="inline-block align-[-3px] rtl:rotate-180" />
@@ -72,9 +72,9 @@ export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: stri
                         <Link to={`/groups/${group.id}/chat`} aria-label={t('chats.openGroup', { name: group.name })} className="flex min-h-[72px] items-center gap-3 py-3 ps-4 pe-4">
                           <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-600"><GroupIcon size={26} /></span>
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-baseline justify-between gap-2">
-                              <span className="truncate font-bold"><bdi>{group.name}</bdi></span>
-                              <time dateTime={new Date(activity).toISOString()} className="shrink-0 text-xs text-slate-600">{when(activity)}</time>
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                              <span className="min-w-[96px] flex-1 truncate font-bold"><bdi>{group.name}</bdi></span>
+                              <time dateTime={new Date(activity).toISOString()} className="ms-auto shrink-0 text-xs text-slate-600">{when(activity)}</time>
                             </div>
                             <div className="truncate text-sm text-slate-700">
                               {sender}<bdi>{group.last?.text}</bdi>
@@ -151,7 +151,7 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
       <div role="status">
         {notice && <p className="mx-4 mb-3 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700">{notice}</p>}
       </div>
-      <div role="group" aria-label={t('chats.tabsLabel')} className="mb-3 flex gap-2 px-4">
+      <div role="group" aria-label={t('chats.tabsLabel')} className="mb-3 flex flex-wrap gap-2 px-4">
         <button type="button" onClick={() => choose('private')} aria-pressed={tab === 'private'} className={chip(tab === 'private')}>{t('chats.tabPrivate')}</button>
         <button type="button" onClick={() => choose('group')} aria-pressed={tab === 'group'} className={chip(tab === 'group')}>
           {t('chats.tabGroup')}
@@ -182,7 +182,7 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
       ) : rows.length === 0 ? (
         <div className="mx-4 rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
           <MessageIcon size={44} className="mx-auto text-brand-500" />
-          <h2 className="mt-3 font-bold">{t('chats.emptyTitle')}</h2>
+          <h2 className="mt-3 break-words font-bold">{t('chats.emptyTitle')}</h2>
           <p className="mt-1 text-sm text-slate-600">{t('chats.emptyBody')}</p>
           <Link to="/matches" state={{ personalOnly: true }} className="mt-4 inline-block min-h-[44px] font-bold text-brand-600">
             {t('chats.toMatches')} <ArrowIcon width={16} height={16} className="inline-block align-[-3px] rtl:rotate-180" />
@@ -198,9 +198,9 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
                 <Link to={`/chat/${profileId}`} aria-label={t('chats.open', { name: p.name })} className="flex min-h-[72px] items-center gap-3 py-3 ps-4 pe-4">
                   <Avatar photo={p.photo} id={p.id} className="h-14 w-14 text-xl" />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="truncate font-bold"><bdi>{p.name}</bdi></span>
-                      <time dateTime={new Date(last.ts).toISOString()} className="shrink-0 text-xs text-slate-600">{when(last.ts)}</time>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <span className="min-w-[96px] flex-1 truncate font-bold"><bdi>{p.name}</bdi></span>
+                      <time dateTime={new Date(last.ts).toISOString()} className="ms-auto shrink-0 text-xs text-slate-600">{when(last.ts)}</time>
                     </div>
                     <div className="truncate text-sm text-slate-700">{last.from === 'me' ? t('chats.youPrefix') : ''}<bdi>{last.text}</bdi></div>
                   </div>

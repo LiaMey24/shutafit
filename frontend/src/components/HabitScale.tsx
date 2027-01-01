@@ -35,9 +35,9 @@ export default function HabitScale({ habit, mine, theirs, compare = false }: { h
     : `${title}: ${label(mine)}`;
   return (
     <div>
-      <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
         <span className="font-medium">{title}</span>
-        {!compare && <span className={`text-end font-semibold ${answered(mine) ? 'text-brand-700' : 'text-slate-500'}`}>{label(mine)}</span>}
+        {!compare && <span className={`ms-auto text-end font-semibold ${answered(mine) ? 'text-brand-700' : 'text-slate-500'}`}>{label(mine)}</span>}
       </div>
       <div role="img" aria-label={aria} className="relative">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-[10%] top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-slate-200" />

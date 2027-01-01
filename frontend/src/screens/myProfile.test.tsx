@@ -62,8 +62,8 @@ describe('My Profile structure', () => {
     expect(source.match(/<bdi>/g)?.length).toBeGreaterThanOrEqual(3); // name, occupation, bio
     expect(source).not.toContain('dir="auto"');
   });
-  it('header buttons are equal height and do not wrap', () => {
-    expect(source.match(/min-h-\[48px\] flex-1 items-center justify-center gap-2 whitespace-nowrap/g)?.length).toBe(2);
+  it('header buttons are equal height, and take a line each (their text may wrap) at large text', () => {
+    expect(source.match(/min-h-\[48px\] grow basis-\[8\.5rem\] items-center justify-center gap-2 rounded-xl/g)?.length).toBe(2);
   });
 });
 

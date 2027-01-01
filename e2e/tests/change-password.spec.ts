@@ -73,6 +73,9 @@ test('a signed-in user changes the password from My Profile, and nothing keeps o
   await page.getByRole('button', { name: 'Save password' }).click();
   await expect(page.getByRole('form', { name: 'Change password' }).getByRole('alert')).toHaveText('The current password is wrong.');
   // No sideways scrolling on a narrow screen with the largest text.
+  // Without this the text grows a few frames late (the reduced-motion CSS makes it a transition), and the width
+  // could be read before it did.
+  await page.addStyleTag({ content: '* { transition: none !important }' });
   await page.setViewportSize({ width: 320, height: 700 });
   await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

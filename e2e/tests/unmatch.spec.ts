@@ -1,21 +1,8 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import pg from '../../backend/node_modules/pg/lib/index.js';
-import { join } from '../join';
+import { account, join } from '../join';
 
-const PROFILE = { age: 25, max_budget: 3000, areas: ['tlv'], cleanliness: 3, sleep: 3, presence: 3, guests: 3, noise: 3, social_battery: 3, weekend: ['couch'] };
 const DB = 'postgresql://postgres:local-test-only@127.0.0.1:54329/e2e';
-
-async function account(request: APIRequestContext, name: string) {
-  const res = await request.post('http://127.0.0.1:3199/token', { data: { id: `u-${name}`, email: `${name}@example.test` } });
-  const headers = { Authorization: `Bearer ${(await res.json()).token}` };
-  const call = (method: string, path: string, data?: unknown) => request.fetch(`http://127.0.0.1:3198/api${path}`, { method, headers, data });
-  await call('PUT', '/me', { name });
-  expect((await call('PUT', '/profile', { ...PROFILE, name })).status()).toBe(200);
-  const json = async (method: string, path: string, data?: unknown) => (await (await call(method, path, data)).json()) as Record<string, any>;
-  const like = (to: string) => json('PUT', `/swipes/u-${to}`, { direction: 'like', checkMutual: true });
-  const send = (to: string, body: string) => call('POST', '/messages', { id: crypto.randomUUID(), peerId: `u-${to}`, body, sentAt: new Date().toISOString() });
-  return { call, json, like, send };
-}
 
 /** Runs one statement the way Neon's Data API would for that user; returns the rows, or the error code. */
 function asRole(db: InstanceType<typeof pg.Client>) {
