@@ -2,3 +2,10 @@ node_modules
 dist
 *.log
 *.tsbuildinfo
+.env
+.env.local
+.env*.local
+.neon
+test-results/
+playwright-report/
+.vite
