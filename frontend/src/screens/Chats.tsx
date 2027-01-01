@@ -73,8 +73,8 @@ export function GroupChats({ groups, myId, when }: { groups: Group[]; myId: stri
                           <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-600"><GroupIcon size={26} /></span>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                              <span className="truncate font-bold"><bdi>{group.name}</bdi></span>
-                              <time dateTime={new Date(activity).toISOString()} className="shrink-0 text-xs text-slate-600">{when(activity)}</time>
+                              <span className="min-w-[96px] flex-1 truncate font-bold"><bdi>{group.name}</bdi></span>
+                              <time dateTime={new Date(activity).toISOString()} className="ms-auto shrink-0 text-xs text-slate-600">{when(activity)}</time>
                             </div>
                             <div className="truncate text-sm text-slate-700">
                               {sender}<bdi>{group.last?.text}</bdi>
@@ -199,8 +199,8 @@ export default function Chats({ initialTab = 'private' }: { initialTab?: Tab } =
                   <Avatar photo={p.photo} id={p.id} className="h-14 w-14 text-xl" />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                      <span className="truncate font-bold"><bdi>{p.name}</bdi></span>
-                      <time dateTime={new Date(last.ts).toISOString()} className="shrink-0 text-xs text-slate-600">{when(last.ts)}</time>
+                      <span className="min-w-[96px] flex-1 truncate font-bold"><bdi>{p.name}</bdi></span>
+                      <time dateTime={new Date(last.ts).toISOString()} className="ms-auto shrink-0 text-xs text-slate-600">{when(last.ts)}</time>
                     </div>
                     <div className="truncate text-sm text-slate-700">{last.from === 'me' ? t('chats.youPrefix') : ''}<bdi>{last.text}</bdi></div>
                   </div>

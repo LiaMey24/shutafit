@@ -68,7 +68,10 @@ for (const lang of ['he', 'en']) test(`screens with a title fit a narrow screen 
     await page.reload();
     await expect(page.locator('h1')).toBeVisible();
     // The lists have arrived from the server.
-    if (path === 'matches') await expect(page.locator('main li').first()).toBeVisible();
+    if (path === 'matches') {
+      await expect(page.locator(`a[href$="/chat/u-${names[1]}"]`)).toBeVisible();
+      await expect(page.locator(`main a[href$="/groups/${group}"], main a[href$="/groups/${group}/chat"]`).first()).toBeVisible();
+    }
     if (path === 'chats') await expect(page.locator(`a[href$="/chat/u-${names[1]}"]`)).toBeVisible();
     if (path === 'groups') await expect(page.getByRole('button', { name: /הצטרפות|Join/ }).first()).toBeVisible();
     // See change-password.spec.ts: the text must have grown before the width is read.
@@ -94,5 +97,14 @@ for (const lang of ['he', 'en']) test(`screens with a title fit a narrow screen 
         expect.soft(w.x >= b.x + b.width || w.x + w.width <= b.x || w.y >= b.y + b.height || w.y + w.height <= b.y, `${path}: title under a button`).toBe(true);
     }
   }
+  // The Group tab of Chats has its own rows.
+  await page.goto('/#/chats');
+  await page.reload();
+  await page.getByRole('button', { name: /שיחות קבוצתיות|Group chats/ }).click();
+  await expect(page.locator(`a[href$="/groups/${group}/chat"]`)).toBeVisible();
+  await page.addStyleTag({ content: '* { transition: none !important }' });
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  await expect(page.locator('h1')).toHaveCSS('font-size', '48px');
+  expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), 'group chats').toBeLessThanOrEqual(320);
   await page.context().close();
 });
