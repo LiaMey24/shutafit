@@ -180,7 +180,7 @@ export const en: Messages = {
     errExpired: 'The code has expired. You can ask for a new one.',
     errAttempts: 'Too many tries. You can ask for a new code.',
     done: 'Your email is verified. You can log in.',
-    otherPassword: 'Your email is verified, but the account with this address has a different password. Set a new password so that only you can get into it.',
+    otherPassword: 'Your email is verified, but the account with this address has a different password. Set a new password.',
   },
   changePassword: {
     open: 'Change password',

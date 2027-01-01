@@ -31,7 +31,16 @@ afterAll(() => {
   vi.unstubAllGlobals();
 });
 
+const storage = new Map<string, string>();
+vi.stubGlobal('localStorage', {
+  getItem: (k: string) => storage.get(k) ?? null,
+  setItem: (k: string, v: string) => void storage.set(k, v),
+  removeItem: (k: string) => void storage.delete(k),
+});
+const marked = () => storage.has('shutafit-unchecked-code');
+
 beforeEach(async () => {
+  storage.clear();
   service = { '/sign-out': { body: { success: true } } };
   await auth.signOut(); // also empties the client's session cache
   calls = [];
@@ -119,6 +128,41 @@ describe('while verification is required', () => {
     expect(await useAuth.getState().finishVerification(user.email, 'Long-enough-1')).toBe('in');
     expect(useAuth.getState().status).toBe('in');
     expect(asked('/sign-out')).toHaveLength(0);
+  });
+
+  it('a session left by a code whose password was never checked is signed out at the next load', async () => {
+    service['/email-otp/verify-email'] = { body: { status: true, token: 'session-token', user } };
+    service['/get-session'] = { body: session };
+    await confirmCode(user.email, '123456'); // and the tab is closed here
+    service['/sign-out'] = { status: 500, body: {} }; // not even when signing out fails at first
+    await useAuth.getState().init();
+    expect(useAuth.getState().status).toBe('out');
+    expect(marked()).toBe(true);
+    service['/sign-out'] = { body: { success: true } };
+    service['/get-session'] = { body: null };
+    await useAuth.getState().init();
+    expect(asked('/sign-out')).toHaveLength(2);
+    expect(marked()).toBe(false);
+  });
+
+  it('a load without that marker keeps the session', async () => {
+    service['/get-session'] = { body: session };
+    await useAuth.getState().init();
+    expect(useAuth.getState().status).toBe('in');
+    expect(asked('/sign-out')).toHaveLength(0);
+  });
+
+  it('a refused code leaves no marker, a lost answer does', async () => {
+    service['/email-otp/verify-email'] = refusal(400, 'INVALID_OTP');
+    await confirmCode(user.email, '999999');
+    expect(marked()).toBe(false);
+    service['/email-otp/verify-email'] = { status: 500, body: {} };
+    await confirmCode(user.email, '123456');
+    expect(marked()).toBe(true);
+    service['/sign-in/email'] = { body: { redirect: false, token: 'session-token', user } };
+    service['/get-session'] = { body: session };
+    await useAuth.getState().signIn(user.email, 'Long-enough-1');
+    expect(marked()).toBe(false);
   });
 
   it.each([

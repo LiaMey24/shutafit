@@ -3,7 +3,7 @@ import { auth, cloudConfigured } from '../lib/neon';
 import { loadCloudState, pushProfile, registerLogin, setCloudUser } from '../store/cloud';
 import { useApp } from '../store/useApp';
 import { translate, type Lang, type MessageKey } from '../i18n';
-import { awaitsVerification, isUnverified } from './emailVerification';
+import { awaitsVerification, codeUnchecked, isUnverified, passwordChecked } from './emailVerification';
 import { check, serverCode } from './passwordReset';
 
 export interface AuthUser {
@@ -85,6 +85,10 @@ export const useAuth = create<AuthState>()((set) => ({
   init: async () => {
     if (!cloudConfigured) return;
     try {
+      if (codeUnchecked()) {
+        check(await auth.signOut());
+        passwordChecked();
+      }
       const u = await currentUser();
       if (u) await enter(set, u, true);
       else set({ status: 'out', user: null });
@@ -106,6 +110,7 @@ export const useAuth = create<AuthState>()((set) => ({
       if (isUnverified((res as { error?: unknown } | null)?.error)) return 'verify';
       throw new Error('invalid credentials');
     }
+    passwordChecked();
     await enter(set, u);
     return 'in';
   },
@@ -117,6 +122,7 @@ export const useAuth = create<AuthState>()((set) => ({
       if (awaitsVerification(res)) return 'verify';
       throw new Error('sign up failed');
     }
+    passwordChecked();
     await enter(set, u);
     return 'in';
   },
@@ -129,13 +135,19 @@ export const useAuth = create<AuthState>()((set) => ({
       check(await auth.signIn.email({ email, password }));
       const u = await currentUser();
       if (u) {
+        passwordChecked();
         await enter(set, u);
         return 'in';
       }
     } catch (e) {
       if (serverCode(e) === 'INVALID_EMAIL_OR_PASSWORD') result = 'otherPassword';
     }
-    await auth.signOut().catch(() => {});
+    try {
+      check(await auth.signOut());
+      passwordChecked();
+    } catch {
+      // The marker stays, and the next load signs out.
+    }
     return result;
   },
 

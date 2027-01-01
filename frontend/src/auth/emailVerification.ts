@@ -15,6 +15,32 @@ interface CodeCalls {
 }
 const codes = () => (auth as unknown as { emailOtp: CodeCalls }).emailOtp;
 
+// With "auto sign in after verification" on, the code alone makes a session, before the password was checked
+// (see finishVerification). This marker outlives a closed tab, and the next load signs such a session out.
+const UNCHECKED = 'shutafit-unchecked-code';
+export function codeUnchecked(): boolean {
+  try {
+    return localStorage.getItem(UNCHECKED) !== null;
+  } catch {
+    return false;
+  }
+}
+const markUnchecked = () => {
+  try {
+    localStorage.setItem(UNCHECKED, '1');
+  } catch {
+    // No storage: the check right after the code still runs.
+  }
+};
+/** A password was typed and accepted, or the session is gone. */
+export function passwordChecked(): void {
+  try {
+    localStorage.removeItem(UNCHECKED);
+  } catch {
+    // Nothing was stored.
+  }
+}
+
 /** A sign-in refused only because the address was not verified yet. */
 export const isUnverified = (e: unknown) => serverCode(e) === 'EMAIL_NOT_VERIFIED';
 
@@ -41,14 +67,16 @@ export async function sendCode(email: string): Promise<MessageKey | null> {
 
 /** Checks the code from the email. Returns null when the address is now verified, otherwise the message to show. */
 export async function confirmCode(email: string, otp: string): Promise<MessageKey | null> {
+  markUnchecked();
   try {
     check(await codes().verifyEmail({ email, otp }));
     return null;
   } catch (e) {
     const code = serverCode(e);
-    if (code === 'INVALID_OTP') return 'verify.errCode';
-    if (code === 'OTP_EXPIRED') return 'verify.errExpired';
-    if (code === 'TOO_MANY_ATTEMPTS') return 'verify.errAttempts';
-    return failure(e);
+    const refused: MessageKey | null =
+      code === 'INVALID_OTP' ? 'verify.errCode' : code === 'OTP_EXPIRED' ? 'verify.errExpired' : code === 'TOO_MANY_ATTEMPTS' ? 'verify.errAttempts' : null;
+    // A refused code made no session. After any other failure it may have.
+    if (refused) passwordChecked();
+    return refused ?? failure(e);
   }
 }
