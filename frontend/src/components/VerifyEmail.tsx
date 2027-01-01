@@ -56,6 +56,7 @@ export default function VerifyEmail({ email, isNew, sendFailed, password, onBack
     if (busy) return;
     setResent(false);
     setError(null);
+    setSendError(null);
     if (!code) {
       setError('verify.errEmpty');
       input.current?.focus();
@@ -156,7 +157,7 @@ export default function VerifyEmail({ email, isNew, sendFailed, password, onBack
           <p>{t('verify.haveAccount')}</p>
           <p className="flex flex-wrap justify-center gap-x-6">
             <button type="button" onClick={unlessBusy(onSignIn)} aria-disabled={busy} className={link}>{t('login.toSignIn')}</button>
-            <Link to="/forgot-password" state={{ email }} onClick={(e) => busy && e.preventDefault()} className={link}>{t('verify.reset')}</Link>
+            <Link to="/forgot-password" state={{ email }} onClick={(e) => busy && e.preventDefault()} aria-disabled={busy} className={link}>{t('verify.reset')}</Link>
           </p>
         </div>
       )}
