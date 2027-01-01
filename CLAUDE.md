@@ -130,6 +130,10 @@ Hebrew UI text uses slash forms for gender (`מחפש/ת`). Every UI string goes
 
 Ages are whole numbers from 18 to 99. `src/data/age.ts` (`MIN_AGE`, `MAX_AGE`, `isValidAge`) is the single source for the onboarding label, hint and check; use it anywhere else an age is entered. The backend refuses anything else (`validAge` in `backend/src/routes.ts`; the database itself allows 18–120). `RequireProfile` in `App.tsx` sends a saved profile with an invalid age back to onboarding, prefilled, with the error shown under the age field.
 
+## Profile size limits
+
+- A profile can be written through the API and through the Data API, so the limits are in both: `routes.ts` and `020_profile_limits.sql`. Name 100 characters, bio 200, each area 30 (no empty or nested entries: one would crash the deck of everyone who sees it), photo 400,000 (the crop step stays under 200,000). The number of areas and the length of `occupation` are not limited, as in the app. Change the numbers together; `backend/src/profileLimits.test.ts` compares them.
+
 ## Roommate groups
 
 - Groups have no name: every screen calls a group after its other members (`useNamedGroups`). The `groups.name` column is a leftover.

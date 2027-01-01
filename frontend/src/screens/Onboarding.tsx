@@ -191,7 +191,7 @@ export default function Onboarding() {
             />
             <label className="block space-y-1">
               <span className="text-sm font-medium">{t('onboarding.fields.firstName')}</span>
-              <input className={input} required aria-required="true" autoComplete="given-name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
+              <input className={input} required aria-required="true" autoComplete="given-name" maxLength={100} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
             </label>
             <div className="space-y-1">
               <label className="block space-y-1">

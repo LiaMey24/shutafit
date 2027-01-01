@@ -26,10 +26,27 @@ export function validAge(value: unknown): number {
   return value as number;
 }
 
+// The app's own limits; 020_profile_limits.sql holds the same ones for writes through the Data API.
+export const MAX_NAME_LENGTH = 100;
+export const MAX_BIO_LENGTH = 200;
+export const MAX_AREA_LENGTH = 30;
+/** The crop step stays under 200,000 characters. */
+export const MAX_PHOTO_LENGTH = 400_000;
+
+export function profileText(value: unknown, max: number, field: string): string {
+  if (typeof value !== 'string' || value.length > max) throw new BadRequest(`invalid ${field}`);
+  return value;
+}
+
+export function areaList(value: unknown): string[] {
+  if (!Array.isArray(value) || value.some((v) => typeof v !== 'string' || v.length > MAX_AREA_LENGTH)) throw new BadRequest('invalid areas');
+  return value as string[];
+}
+
 /** A photo is stored in the profile itself. A web address would let its owner track everyone who sees the card. */
 const EMBEDDED_PHOTO = /^data:image\/(jpeg|png|webp);base64,/;
 export function validPhoto(value: unknown): string | null {
-  if (value !== null && (typeof value !== 'string' || !EMBEDDED_PHOTO.test(value))) throw new BadRequest('invalid photo');
+  if (value !== null && (typeof value !== 'string' || value.length > MAX_PHOTO_LENGTH || !EMBEDDED_PHOTO.test(value))) throw new BadRequest('invalid photo');
   return value as string | null;
 }
 
@@ -102,6 +119,9 @@ api.get('/messages/:fromId', handle(async (q, user, req) =>
 api.put('/profile', handle(async (q, user, req) => {
   const body = (req.body ?? {}) as Record<string, unknown>;
   if (body.age !== undefined) validAge(body.age);
+  if (body.name !== undefined) profileText(body.name, MAX_NAME_LENGTH, 'name');
+  if (body.bio !== undefined) profileText(body.bio, MAX_BIO_LENGTH, 'bio');
+  if (body.areas !== undefined) areaList(body.areas);
   if (body.photo !== undefined) validPhoto(body.photo);
   if (body.languages !== undefined) body.languages = languageIds(body.languages);
   if (body.hobbies !== undefined) body.hobbies = hobbyIds(body.hobbies);
