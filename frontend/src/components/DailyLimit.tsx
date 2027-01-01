@@ -13,8 +13,8 @@ const DailyLimit = forwardRef<HTMLHeadingElement, { used: number; max: number; o
   const { t } = useT();
   const navigate = useNavigate();
   return (
-    <div className="flex h-full flex-col items-center justify-center overflow-y-auto rounded-3xl bg-white p-6 text-center shadow-xl ring-1 ring-slate-200">
-      <div role="img" aria-label={`${t('limit.ring', { used, max })} ${t('limit.ringCaption')}`} className="flex h-36 w-36 shrink-0 flex-col items-center justify-center rounded-full border-[10px] border-brand-500 bg-brand-50">
+    <div className="flex flex-1 flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl ring-1 ring-slate-200">
+      <div role="img" aria-label={`${t('limit.ring', { used, max })} ${t('limit.ringCaption')}`} className="flex aspect-square w-36 max-w-full shrink-0 flex-col items-center justify-center rounded-full border-[10px] border-brand-500 bg-brand-50">
         <span aria-hidden="true" dir="ltr" className="text-3xl font-extrabold text-brand-600">{t('limit.ring', { used, max })}</span>
         <span aria-hidden="true" className="text-xs text-slate-700">{t('limit.ringCaption')}</span>
       </div>

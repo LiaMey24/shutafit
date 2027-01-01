@@ -82,14 +82,20 @@ export default function Discover() {
   else if (lastDir && !top) announcement = t('discover.announceDone');
 
   return (
-    <div className="flex h-[calc(100dvh-58px)] flex-col px-4 pt-5 pb-3">
-      <header className="mb-3 flex min-h-[2.5rem] flex-wrap items-center justify-between gap-1.5 ps-12 pe-36">
+    // A minimum, not a fixed height: at large text the screen scrolls instead of squeezing the card.
+    <div className="flex min-h-[calc(100dvh-58px)] flex-col px-4 pt-5 pb-3">
+      {/* The floats keep clear the corners under the floating buttons, in px like the buttons (see PageTitle). */}
+      <header className="mb-3 flow-root">
+        <span aria-hidden="true" className="float-start h-[40px] w-[48px]" />
+        <span aria-hidden="true" className="float-end h-[40px] w-[144px]" />
+        <div className="flex min-h-[40px] flex-wrap items-center justify-between gap-1.5">
         <h1 className="shrink-0 text-xl font-extrabold text-brand-600">
           {t('common.appName')}<span className="sr-only"> · {t('discover.title')}</span>
         </h1>
         <span className="min-w-0 rounded-full border border-brand-200 bg-brand-100 px-2 py-1 text-center text-[11px] font-medium leading-tight text-brand-700">
           {premium ? <span className="inline-flex items-center gap-1"><CrownIcon size={14} />{t('discover.premiumUnlimited')}</span> : t('discover.usage', { left, max: FREE_SWIPES_PER_DAY })}
         </span>
+        </div>
       </header>
 
       <p aria-live="polite" className="sr-only">
@@ -100,7 +106,8 @@ export default function Discover() {
         <SearchBar onOpenFilters={() => setSheetOpen(true)} />
       </div>
 
-      <div className="relative flex-1">
+      {/* A minimum of 240px at normal text keeps the buttons in view (a short phone still gets a cramped card); at 200% it is 1072px, enough for the card's parts. */}
+      <div className="relative flex min-h-[calc(52rem-592px)] flex-1 flex-col">
         {left <= 0 ? (
           <DailyLimit ref={stateHeading} used={FREE_SWIPES_PER_DAY} max={FREE_SWIPES_PER_DAY} onTryPremium={() => setPremium(true)} />
         ) : top ? (
@@ -109,7 +116,7 @@ export default function Discover() {
             <SwipeCard key={top.profile.id} ref={cardRef} me={me} profile={top.profile} score={top.score} onSwiped={onSwiped} />
           </>
         ) : searching && fullDeck.length > 0 ? (
-          <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
+          <div className="flex flex-1 flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
             <NoResultsIcon size={44} className="text-brand-500" />
             <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">{t('discover.noResultsTitle')}</h2>
             <p className="mt-1 text-sm text-slate-600">{t('discover.noResultsBody')}</p>
@@ -118,7 +125,7 @@ export default function Discover() {
             </PrimaryButton>
           </div>
         ) : (
-          <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
+          <div className="flex flex-1 flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
             <FinishIcon size={44} className="text-brand-500" />
             <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">{t('discover.emptyTitle')}</h2>
             <p className="mt-1 text-sm text-slate-600">
@@ -143,7 +150,7 @@ export default function Discover() {
             type="button"
             aria-label={t('discover.skipAction', { name: top.profile.name })}
             onClick={() => cardRef.current?.fly('pass')}
-            className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-coral-700 shadow-lg transition hover:scale-105"
+            className="flex h-[64px] w-[64px] items-center justify-center rounded-full bg-white text-coral-700 shadow-lg transition hover:scale-105"
           >
             <CloseIcon size={30} />
           </button>
@@ -151,7 +158,7 @@ export default function Discover() {
             type="button"
             aria-label={t('discover.likeAction', { name: top.profile.name })}
             onClick={() => cardRef.current?.fly('like')}
-            className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-500 text-white shadow-lg shadow-brand-500/30 transition hover:scale-105"
+            className="flex h-[64px] w-[64px] items-center justify-center rounded-full bg-brand-500 text-white shadow-lg shadow-brand-500/30 transition hover:scale-105"
           >
             <LikeIcon size={28} fill="currentColor" />
           </button>
