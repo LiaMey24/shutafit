@@ -18,10 +18,13 @@ export default function ProfileCardPreview() {
   return (
     <div className="flex min-h-[calc(100dvh-58px)] flex-col px-4 pt-14 pb-3">
       <h1 className="sr-only">{t('profile.previewTitle')}</h1>
-      <article aria-labelledby={`card-${me.id}`} className="relative flex min-h-[calc(44rem-384px)] flex-1 flex-col overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-slate-200">
-        <ProfileCardHead profile={me} />
-        <DiscoverCardBody profile={me} />
-      </article>
+      {/* Like the Discover card: the article is absolute, so the photo keeps its share and the panel scrolls inside. */}
+      <div className="relative min-h-[calc(52rem-592px)] flex-1">
+        <article aria-labelledby={`card-${me.id}`} className="absolute inset-0 flex flex-col overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-slate-200">
+          <ProfileCardHead profile={me} />
+          <DiscoverCardBody profile={me} />
+        </article>
+      </div>
       <div>
         <p className="mt-3 text-center text-xs text-slate-600">{t('profile.previewNote')}</p>
         <PrimaryButton className="mt-3 min-h-[48px] w-full" onClick={() => (fromGroup ? navigate(-1) : navigate('/me'))}>

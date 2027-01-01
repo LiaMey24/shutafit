@@ -130,7 +130,9 @@ for (const lang of ['he', 'en']) test(`Discover fits a narrow screen at 200% tex
   // The title and the swipe counter stay clear of the floating buttons.
   const boxes = await page.locator('main header').evaluate((h) => [...h.querySelectorAll('h1, h1 + span')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
   expect(boxes.length).toBe(2);
-  for (const button of await page.locator('.fixed button').all()) {
+  const buttons = await page.locator('.fixed button').all();
+  expect(buttons.length).toBeGreaterThanOrEqual(4);
+  for (const button of buttons) {
     const b = await button.boundingBox();
     if (!b) continue;
     for (const w of boxes) expect(w.x >= b.x + b.width || w.x + w.width <= b.x || w.y >= b.y + b.height || w.y + w.height <= b.y).toBe(true);
@@ -139,10 +141,32 @@ for (const lang of ['he', 'en']) test(`Discover fits a narrow screen at 200% tex
   await page.goto('/#/me/card');
   await page.reload();
   await expect(card).toBeVisible();
+  // At normal text the photo keeps its share of the card.
+  const share = await card.evaluate((el) => el.firstElementChild!.getBoundingClientRect().height / el.getBoundingClientRect().height);
+  expect(share).toBeLessThan(0.4);
   await page.addStyleTag({ content: '* { transition: none !important }' });
   await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect(await card.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
   expect((await page.getByRole('tabpanel').boundingBox())!.height).toBeGreaterThanOrEqual(100);
+
+  // The daily-limit card fills its area at normal text, and fits at 200%.
+  await page.goto('/#/discover');
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('shutafit-v1')!);
+    saved.state.swipeDay = { date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date()), count: 10 };
+    localStorage.setItem('shutafit-v1', JSON.stringify(saved));
+  });
+  await page.reload();
+  const ring = page.getByRole('img', { name: /10 \/ 10/ });
+  await expect(ring).toBeVisible();
+  const fill = await ring.evaluate((el) => el.parentElement!.getBoundingClientRect().height / el.parentElement!.parentElement!.getBoundingClientRect().height);
+  expect(fill).toBeGreaterThanOrEqual(0.99);
+  await page.addStyleTag({ content: '* { transition: none !important }' });
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const [inner, outer] = await ring.evaluate((el) => [el, el.parentElement!].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }));
+  expect(inner[0]).toBeGreaterThanOrEqual(outer[0]);
+  expect(inner[1]).toBeLessThanOrEqual(outer[1]);
   await page.context().close();
 });

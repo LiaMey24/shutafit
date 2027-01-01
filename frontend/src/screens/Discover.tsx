@@ -106,8 +106,8 @@ export default function Discover() {
         <SearchBar onOpenFilters={() => setSheetOpen(true)} />
       </div>
 
-      {/* 320px at normal text, 1024px at 200%: enough for the card's fixed parts. */}
-      <div className="relative min-h-[calc(44rem-384px)] flex-1">
+      {/* 240px at normal text (short phones keep the buttons in view), 1072px at 200%: enough for the card's fixed parts. */}
+      <div className="relative flex min-h-[calc(52rem-592px)] flex-1 flex-col">
         {left <= 0 ? (
           <DailyLimit ref={stateHeading} used={FREE_SWIPES_PER_DAY} max={FREE_SWIPES_PER_DAY} onTryPremium={() => setPremium(true)} />
         ) : top ? (
@@ -116,7 +116,7 @@ export default function Discover() {
             <SwipeCard key={top.profile.id} ref={cardRef} me={me} profile={top.profile} score={top.score} onSwiped={onSwiped} />
           </>
         ) : searching && fullDeck.length > 0 ? (
-          <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
+          <div className="flex flex-1 flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
             <NoResultsIcon size={44} className="text-brand-500" />
             <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">{t('discover.noResultsTitle')}</h2>
             <p className="mt-1 text-sm text-slate-600">{t('discover.noResultsBody')}</p>
@@ -125,7 +125,7 @@ export default function Discover() {
             </PrimaryButton>
           </div>
         ) : (
-          <div className="flex h-full flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
+          <div className="flex flex-1 flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-xl">
             <FinishIcon size={44} className="text-brand-500" />
             <h2 ref={stateHeading} tabIndex={-1} className="mt-3 text-xl font-extrabold">{t('discover.emptyTitle')}</h2>
             <p className="mt-1 text-sm text-slate-600">

@@ -41,7 +41,7 @@ export default function ProfileCardHead({ profile, score, overlay }: { profile: 
       </div>
 
       <dl className="flex shrink-0 flex-wrap border-b border-slate-200 bg-brand-50 py-2 text-center [&>div+div]:border-s [&>div+div]:border-slate-200">
-        <div className="min-w-min flex-[1.35] px-1">
+        <div className="min-w-[min(100%,5rem)] flex-[1.35] px-1">
           <dt className="text-[0.6875rem] text-slate-600">{t('card.area')}</dt>
           <dd title={areasFull} className="break-words text-[0.8125rem] font-semibold leading-tight">{areas}</dd>
         </div>
