@@ -3,6 +3,8 @@ import { auth, cloudConfigured } from '../lib/neon';
 import { loadCloudState, pushProfile, registerLogin, setCloudUser } from '../store/cloud';
 import { useApp } from '../store/useApp';
 import { translate, type Lang, type MessageKey } from '../i18n';
+import { awaitsVerification, isUnverified } from './emailVerification';
+import { check, serverCode } from './passwordReset';
 
 export interface AuthUser {
   id: string;
@@ -13,12 +15,17 @@ export interface AuthUser {
 /** loading: checking for an existing session · syncing: logged in, loading data from the database. */
 type Status = 'loading' | 'out' | 'syncing' | 'in';
 
+/** verify: the login service wants the email address verified before it signs the person in. */
+type Entry = 'in' | 'verify';
+
 interface AuthState {
   status: Status;
   user: AuthUser | null;
   init: () => Promise<void>;
-  signIn: (email: string, password: string) => Promise<void>;
-  signUp: (name: string, email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<Entry>;
+  signUp: (name: string, email: string, password: string) => Promise<Entry>;
+  /** After the code was accepted: signs in with the password typed on the login screen. */
+  finishVerification: (email: string, password: string) => Promise<'in' | 'signInAgain' | 'otherPassword'>;
   signOut: () => Promise<void>;
 }
 
@@ -87,17 +94,49 @@ export const useAuth = create<AuthState>()((set) => ({
   },
 
   signIn: async (email, password) => {
-    await auth.signIn.email({ email, password });
+    let res: unknown;
+    try {
+      res = await auth.signIn.email({ email, password });
+    } catch (e) {
+      if (isUnverified(e)) return 'verify';
+      throw e;
+    }
     const u = await currentUser();
-    if (!u) throw new Error('invalid credentials');
+    if (!u) {
+      if (isUnverified((res as { error?: unknown } | null)?.error)) return 'verify';
+      throw new Error('invalid credentials');
+    }
     await enter(set, u);
+    return 'in';
   },
 
   signUp: async (name, email, password) => {
-    await auth.signUp.email({ name, email, password });
+    const res = await auth.signUp.email({ name, email, password });
     const u = await currentUser();
-    if (!u) throw new Error('sign up failed');
+    if (!u) {
+      if (awaitsVerification(res)) return 'verify';
+      throw new Error('sign up failed');
+    }
     await enter(set, u);
+    return 'in';
+  },
+
+  // The code alone may have signed the person in. The password is still checked: an address that somebody else
+  // signed up first keeps that person's password, and its owner must not go on using such an account.
+  finishVerification: async (email, password) => {
+    let result: 'signInAgain' | 'otherPassword' = 'signInAgain';
+    try {
+      check(await auth.signIn.email({ email, password }));
+      const u = await currentUser();
+      if (u) {
+        await enter(set, u);
+        return 'in';
+      }
+    } catch (e) {
+      if (serverCode(e) === 'INVALID_EMAIL_OR_PASSWORD') result = 'otherPassword';
+    }
+    await auth.signOut().catch(() => {});
+    return result;
   },
 
   signOut: async () => {
