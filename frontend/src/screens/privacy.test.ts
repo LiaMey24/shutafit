@@ -18,7 +18,7 @@ describe('privacy policy claims', () => {
     expect(statement).toContain(`mailto:${email}`);
   });
 
-  it('logging out forgets unmatches, so those matches can reappear', () => {
+  it('logging out discards an unmatch that was not sent yet', () => {
     useApp.getState().unmatch('someone');
     expect(useApp.getState().unmatched).toEqual(['someone']);
     useApp.getState().reset(); // what signOut calls

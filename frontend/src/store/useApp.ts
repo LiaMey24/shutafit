@@ -8,7 +8,8 @@ import { demoProfile } from '../data/demoProfile';
 import { cloudConfigured } from '../lib/neon';
 import { translate, type Lang, type MessageKey } from '../i18n';
 import { matchPercent } from '../matching/preferences';
-import { cloudUser, pushMatch, pushMessage, pushProfileChecked, pushSwipe, type CloudState } from './cloud';
+import { cloudUser, pushMatch, pushMessage, pushProfileChecked, pushSwipe, pushUnmatch, type CloudState, type SocialState, type Unmatch } from './cloud';
+import { leaveDemoGroupsWith } from './demoGroups';
 import { buildDeckFrom, isMutualLike, mergeMatches, mergeMessages, mergePool, missingMatches, type Candidate } from './deck';
 import { lastWriteOk, safeStorage } from './safeStorage';
 import { swipeDate } from './swipeDay';
@@ -38,8 +39,13 @@ interface AppState {
   likedMe: string[];
   /** A real match the user has not seen yet (shown as the MATCH! screen). */
   pendingMatchId: string | null;
-  /** Ids I unmatched. The database has no delete policy for matches, so the refresh must not bring them back. */
+  /**
+   * Ids I unmatched that the database has not confirmed yet: sent again on every sync, and kept out of what it
+   * returns meanwhile. Unmatches that an earlier version kept only on this device are here too, so they reach both sides.
+   */
   unmatched: string[];
+  /** The latest unmatch of each pair that this device has already applied. */
+  unmatchedAt: Record<string, string>;
   /**
    * Spoken-languages sync bookkeeping (see hydrate). `languagesDirty`: my last local change to the
    * selection (including clearing it) has not been confirmed by the database yet, so a login sync must
@@ -56,7 +62,7 @@ interface AppState {
   /** Replaces local state with what the database holds for the logged-in user. */
   hydrate: (c: CloudState) => void;
   /** Applies a periodic refresh: other users, who liked me, matches (also creates missing matches). */
-  applySocial: (s: { others: Profile[]; likedMe: string[]; matches: Match[] }) => void;
+  applySocial: (s: SocialState) => void;
   receiveMessages: (profileId: string, msgs: Message[]) => void;
   clearPendingMatch: () => void;
   /** Returns false, and keeps the previous profile, when it was stored nowhere: the browser storage is full and there is no login. */
@@ -71,7 +77,7 @@ interface AppState {
   /** Records a swipe; returns true when it created a mutual match. */
   swipe: (profileId: string, dir: SwipeDir) => boolean;
   sendMessage: (profileId: string, text: string, from?: string) => void;
-  /** Removes a match and its chat. The swipe stays, so they don't return to the deck. */
+  /** Ends a match and hides its chat, for both sides. Both likes go, so a new match needs both to like again. */
   unmatch: (profileId: string) => void;
   /** Marks every current match as seen (called when the Matches screen is open). Does not touch createdAt or the New label. */
   markMatchesSeen: () => void;
@@ -93,6 +99,31 @@ function migrateAnswers(persisted: unknown): AppState {
   const fix = (p: Profile): Profile => ({ ...p, personality: { ...p.personality, weekend: toWeekends(p.personality.weekend), shows: toShows(p.personality.shows), hobbies: toHobbies(p.personality.hobbies), music: toMusic(p.personality.music) } });
   return { ...state, me: state.me && fix(state.me), others: (state.others ?? []).map(fix) };
 }
+
+/** Unmatches from the database that this device has not applied yet (either side may have made them). */
+const freshUnmatches = (unmatches: Unmatch[], applied: Record<string, string>) => unmatches.filter((u) => applied[u.profileId] !== u.at);
+
+const without = <T>(record: Record<string, T>, ids: string[]): Record<string, T> =>
+  Object.fromEntries(Object.entries(record).filter(([id]) => !ids.includes(id)));
+
+const sending = new Set<string>();
+
+/** Sends the unmatches that are still waiting; each is forgotten once the database has done it. */
+function sendUnmatches(set: (fn: (s: AppState) => Partial<AppState>) => void, ids: string[]) {
+  for (const id of ids) {
+    // A second copy could arrive after a new like of the same person and remove it.
+    if (sending.has(id)) continue;
+    sending.add(id);
+    void pushUnmatch(id).then((at) => {
+      sending.delete(id);
+      if (at === undefined) return;
+      set((s) => ({ unmatched: s.unmatched.filter((x) => x !== id), ...(at ? { unmatchedAt: { ...s.unmatchedAt, [id]: at } } : {}) }));
+    });
+  }
+}
+
+/** People whose unmatch has not reached the database yet: a like now would be removed together with it. */
+const waitingUnmatch = (unmatched: string[]) => (cloudUser() ? unmatched : []);
 
 /** The browser storage is full and there is no login, so nothing was saved. */
 export class StorageFullError extends Error {}
@@ -133,6 +164,7 @@ export const useApp = create<AppState>()(
       likedMe: [],
       pendingMatchId: null,
       unmatched: [],
+      unmatchedAt: {},
       languagesDirty: false,
       languagesAware: false,
 
@@ -167,28 +199,62 @@ export const useApp = create<AppState>()(
         const me = c.me
           ? { ...c.me, gender: c.me.gender ?? local?.gender, moveIn: c.me.moveIn ?? local?.moveIn, conditionPrefs: local?.conditionPrefs, roommatePrefs: c.me.roommatePrefs ?? local?.roommatePrefs, lifestyle: c.me.lifestyle ?? local?.lifestyle, languages }
           : null;
-        set({ me, languagesDirty: dirty, languagesAware: aware, swipes: c.swipes, matches: c.matches.filter((m) => !unmatched.includes(m.profileId)), messages: c.messages, others: c.others, likedMe: c.likedMe, pendingMatchId: null });
+        // An unmatch this device had not seen settles anything it was still waiting to send about that person.
+        const unmatches = c.unmatches ?? [];
+        const fresh = freshUnmatches(unmatches, get().unmatchedAt);
+        const pending = unmatched.filter((id) => !fresh.some((u) => u.profileId === id));
+        const matches = c.matches.filter((m) => !pending.includes(m.profileId));
+        set({
+          me, languagesDirty: dirty, languagesAware: aware, swipes: without(c.swipes, pending), matches, messages: without(c.messages, pending), others: c.others, likedMe: c.likedMe, pendingMatchId: null,
+          unmatched: pending,
+          unmatchedAt: Object.fromEntries(unmatches.map((u) => [u.profileId, u.at])),
+          seenMatches: get().seenMatches.filter((id) => !fresh.some((u) => u.profileId === id) || matches.some((m) => m.profileId === id)),
+        });
+        sendUnmatches(set, pending);
         if (me && dirty) get().saveProfile(me); // retry the upload of the unconfirmed selection
       },
 
       applySocial: (s) => {
-        const { swipes, matches, pendingMatchId, unmatched } = get();
-        const merged = mergeMatches(matches, s.matches.filter((m) => !unmatched.includes(m.profileId)));
+        const state = get();
+        const fresh = freshUnmatches(s.unmatches ?? [], state.unmatchedAt);
+        const ended = fresh.map((u) => u.profileId);
+        const unmatched = state.unmatched.filter((id) => !ended.includes(id));
+        // Drop what this device still holds from before each unmatch. A new match since then comes back from the server.
+        const swipes = without(state.swipes, ended);
+        for (const id of ended) if (s.swipes?.[id]) swipes[id] = s.swipes[id];
+        // The whole thread goes, also a message that the server refused after the other side unmatched.
+        const messages = without(state.messages, ended);
+        const before = state.matches.map((m) => m.profileId);
+        const merged = mergeMatches(state.matches.filter((m) => !ended.includes(m.profileId)), s.matches.filter((m) => !unmatched.includes(m.profileId)));
         // A like I sent that was liked back, but no match row yet: create it (not for people I unmatched).
         const missing = missingMatches(swipes, s.likedMe, merged.matches).filter((id) => !unmatched.includes(id));
         const now = Date.now();
         const withMissing = [...missing.map((profileId) => ({ profileId, createdAt: now })), ...merged.matches];
         for (const id of missing) void pushMatch(id);
-        const added = [...merged.added, ...missing];
+        const added = [...merged.added, ...missing].filter((id) => !before.includes(id));
+        const stillMatched = (id: string) => withMissing.some((m) => m.profileId === id);
+        const pendingMatchId = state.pendingMatchId && stillMatched(state.pendingMatchId) ? state.pendingMatchId : null;
         set({
           others: s.others,
           likedMe: s.likedMe,
           matches: withMissing,
           pendingMatchId: pendingMatchId ?? added[0] ?? null,
+          unmatched,
+          ...(fresh.length
+            ? {
+                swipes,
+                messages,
+                seenMatches: state.seenMatches.filter((id) => !ended.includes(id) || stillMatched(id)),
+                unmatchedAt: { ...state.unmatchedAt, ...Object.fromEntries(fresh.map((u) => [u.profileId, u.at])) },
+              }
+            : {}),
         });
+        sendUnmatches(set, unmatched);
       },
 
       receiveMessages: (profileId, msgs) => {
+        // An answer that was still on its way when the match ended is dropped.
+        if (!get().matches.some((m) => m.profileId === profileId)) return;
         const cur = get().messages[profileId] ?? [];
         const merged = mergeMessages(cur, msgs);
         if (merged.length === cur.length) return;
@@ -225,7 +291,7 @@ export const useApp = create<AppState>()(
 
       swipe: (profileId, dir) => {
         const { me, swipes, matches, swipeDay } = get();
-        if (!me || swipes[profileId]) return false;
+        if (!me || swipes[profileId] || waitingUnmatch(get().unmatched).includes(profileId)) return false;
         const day = swipeDay.date === swipeDate() ? swipeDay : { date: swipeDate(), count: 0 };
         const demo = SEED_PROFILES.find((x) => x.id === profileId);
         const real = !demo && get().others.some((x) => x.id === profileId);
@@ -244,6 +310,8 @@ export const useApp = create<AppState>()(
       },
 
       sendMessage: (profileId, text, from = 'me') => {
+        // A demo reply that was still on its way when the match ended is dropped.
+        if (from !== 'me' && !get().matches.some((m) => m.profileId === profileId)) return;
         const msg: Message = { id: crypto.randomUUID(), from, text, ts: Date.now() };
         set((s) => ({
           messages: { ...s.messages, [profileId]: [...(s.messages[profileId] ?? []), msg] },
@@ -251,16 +319,19 @@ export const useApp = create<AppState>()(
         void pushMessage(profileId, msg);
       },
 
-      unmatch: (profileId) =>
-        set((s) => {
-          const { [profileId]: _removed, ...messages } = s.messages;
-          return {
-            matches: s.matches.filter((m) => m.profileId !== profileId),
-            messages,
-            unmatched: s.unmatched.includes(profileId) ? s.unmatched : [...s.unmatched, profileId],
-            pendingMatchId: s.pendingMatchId === profileId ? null : s.pendingMatchId,
-          };
-        }),
+      unmatch: (profileId) => {
+        if (!cloudConfigured) leaveDemoGroupsWith(profileId);
+        set((s) => ({
+          matches: s.matches.filter((m) => m.profileId !== profileId),
+          seenMatches: s.seenMatches.filter((id) => id !== profileId),
+          messages: without(s.messages, [profileId]),
+          swipes: without(s.swipes, [profileId]),
+          likedMe: s.likedMe.filter((id) => id !== profileId),
+          unmatched: s.unmatched.includes(profileId) ? s.unmatched : [...s.unmatched, profileId],
+          pendingMatchId: s.pendingMatchId === profileId ? null : s.pendingMatchId,
+        }));
+        sendUnmatches(set, [profileId]);
+      },
 
       markMatchesSeen: () =>
         set((s) => {
@@ -278,7 +349,7 @@ export const useApp = create<AppState>()(
       setPremium: (v) => set({ premium: v }),
 
       reset: () =>
-        set({ owner: null, me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: swipeDate(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], languagesDirty: false, languagesAware: false }),
+        set({ owner: null, me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: swipeDate(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], unmatchedAt: {}, languagesDirty: false, languagesAware: false }),
     }),
     { name: 'shutafit-v1', storage: createJSONStorage(() => safeStorage(localStorage)), version: 1, migrate: migrateAnswers },
   ),
@@ -288,7 +359,8 @@ export type { Candidate };
 
 /** The swipe deck: demo + real users, hard-filtered, not yet swiped, best score first. */
 export function buildDeck(me: Profile, swipes: Record<string, SwipeDir>, others: Profile[] = []): Candidate[] {
-  return buildDeckFrom(mergePool(SEED_PROFILES, others, cloudUser()), me, swipes);
+  const waiting = waitingUnmatch(useApp.getState().unmatched);
+  return buildDeckFrom(mergePool(SEED_PROFILES, others, cloudUser()).filter((p) => !waiting.includes(p.id)), me, swipes);
 }
 
 /** Profile by id: demo profiles first, then real users loaded from the database. */

@@ -128,6 +128,18 @@ const toMatches = (rows: Row[], userId: string): Match[] =>
     createdAt: new Date(r.created_at as string).getTime(),
   }));
 
+/** A pair of mine that unmatched. `at` changes each time they do, so a device applies each unmatch once. */
+export interface Unmatch {
+  profileId: string;
+  at: string;
+}
+
+const toUnmatches = (rows: Row[] | undefined, userId: string): Unmatch[] =>
+  (rows ?? []).map((r) => ({ profileId: (r.profile_a === userId ? r.profile_b : r.profile_a) as string, at: r.unmatched_at as string }));
+
+const toSwipes = (rows: Row[] | undefined): Record<string, SwipeDir> =>
+  Object.fromEntries((rows ?? []).map((r) => [r.to_profile_id as string, r.direction as SwipeDir]));
+
 export interface CloudState {
   me: Profile | null;
   swipes: Record<string, SwipeDir>;
@@ -137,15 +149,26 @@ export interface CloudState {
   others: Profile[];
   /** Ids of users who liked me. */
   likedMe: string[];
+  unmatches?: Unmatch[];
 }
 
-/** Other real users, who liked me, and my matches. */
-export async function loadSocial(userId: string): Promise<{ others: Profile[]; likedMe: string[]; matches: Match[] }> {
-  const data = await api<{ others: Row[]; likedMe: Row[]; matches: Row[] }>('GET', '/social');
+export interface SocialState {
+  others: Profile[];
+  likedMe: string[];
+  matches: Match[];
+  swipes?: Record<string, SwipeDir>;
+  unmatches?: Unmatch[];
+}
+
+/** Other real users, who liked me, my matches, my swipes and my unmatches. */
+export async function loadSocial(userId: string): Promise<SocialState> {
+  const data = await api<{ others: Row[]; likedMe: Row[]; matches: Row[]; swipes?: Row[]; unmatches?: Row[] }>('GET', '/social');
   return {
     others: data.others.map((r) => fromRow(r, r.id as string)),
     likedMe: data.likedMe.map((r) => r.from_profile_id as string),
     matches: toMatches(data.matches, userId),
+    swipes: toSwipes(data.swipes),
+    unmatches: toUnmatches(data.unmatches, userId),
   };
 }
 
@@ -163,11 +186,24 @@ export function pushMatch(profileId: string) {
   });
 }
 
-export async function loadCloudState(userId: string): Promise<CloudState> {
-  const data = await api<{ profile: Row | null; swipes: Row[]; matches: Row[]; messages: Row[] }>('GET', '/state');
+/**
+ * Ends a match for both sides. Resolves with the time of the pair's unmatch (null if there is no record) once the
+ * database did it, and with undefined when it has to be sent again.
+ */
+export function pushUnmatch(profileId: string): Promise<string | null | undefined> {
+  const from = cloudUser();
+  if (!from) return Promise.resolve(undefined);
+  let at: string | null | undefined;
+  return enqueue(async () => {
+    if (cloudUser() !== from) return; // never as another account
+    ({ at } = await api<{ at: string | null }>('POST', `/unmatch/${encodeURIComponent(profileId)}`));
+  }).then(() => at);
+}
 
-  const swipes: Record<string, SwipeDir> = {};
-  for (const r of data.swipes) swipes[r.to_profile_id as string] = r.direction as SwipeDir;
+export async function loadCloudState(userId: string): Promise<CloudState> {
+  const data = await api<{ profile: Row | null; swipes: Row[]; matches: Row[]; messages: Row[]; unmatches?: Row[] }>('GET', '/state');
+
+  const swipes = toSwipes(data.swipes);
 
   const matches = toMatches(data.matches, userId);
 
@@ -190,7 +226,7 @@ export async function loadCloudState(userId: string): Promise<CloudState> {
   } catch (e) {
     warn('load other users', e);
   }
-  return { me: data.profile ? fromRow(data.profile) : null, swipes, matches, messages, others, likedMe };
+  return { me: data.profile ? fromRow(data.profile) : null, swipes, matches, messages, others, likedMe, unmatches: toUnmatches(data.unmatches, userId) };
 }
 
 /**

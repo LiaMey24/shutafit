@@ -74,8 +74,11 @@ api.put('/me', handle(async (q, user, req) => {
 
 const mySwipes = (q: Query, user: User) => q('select to_profile_id, direction from swipes where from_profile_id = $1', [user.id]);
 const myMatches = (q: Query) => q('select profile_a, profile_b, created_at from matches order by created_at desc');
+/** Read this before the matches and swipes: they are then at least as new as the unmatches that came with them. */
+const myUnmatches = (q: Query) => q('select profile_a, profile_b, unmatched_at from unmatches');
 
 api.get('/state', handle(async (q, user) => ({
+  unmatches: await myUnmatches(q),
   profile: (await q('select * from profiles where id = $1', [user.id]))[0] ?? null,
   swipes: await mySwipes(q, user),
   matches: await myMatches(q),
@@ -84,6 +87,9 @@ api.get('/state', handle(async (q, user) => ({
 
 /** Other real users, who liked me, and my matches. */
 api.get('/social', handle(async (q, user) => ({
+  unmatches: await myUnmatches(q),
+  // With an unmatch, the app needs to know whether I have swiped that person again since.
+  swipes: await mySwipes(q, user),
   others: await q('select * from profiles where not is_demo and id <> $1', [user.id]),
   likedMe: await q("select from_profile_id from swipes where to_profile_id = $1 and direction = 'like'", [user.id]),
   matches: await myMatches(q),
@@ -144,6 +150,15 @@ api.put('/swipes/:profileId', handle(async (q, user, req) => {
 
 api.put('/matches/:profileId', handle(async (q, user, req) => {
   await createMatch(q, user.id, text(req.params.profileId, 200));
+}));
+
+/** Ends my match with them, for both of us (see 019_unmatch.sql). Repeating it is harmless. */
+api.post('/unmatch/:profileId', handle(async (q, user, req) => {
+  const peer = text(req.params.profileId, 200);
+  await q('select unmatch($1)', [peer]);
+  // When this pair last unmatched, so this device does not apply its own unmatch again.
+  const [row] = await q('select unmatched_at from unmatches where profile_a = least($1::text, $2::text) and profile_b = greatest($1::text, $2::text)', [user.id, peer]);
+  return { at: row?.unmatched_at ?? null };
 }));
 
 /** A message in my chat with `peerId`. `fromPeer` is only allowed by RLS for demo profiles (canned replies). */

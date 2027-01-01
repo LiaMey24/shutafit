@@ -28,6 +28,7 @@ export default function Chat() {
   const { t, tp, lang, locale } = useT();
   const me = useApp((s) => s.me)!;
   const isMatch = useApp((s) => s.matches.some((m) => m.profileId === id));
+  const wasMatch = useRef(isMatch);
   const thread = useApp((s) => s.messages[id] ?? EMPTY);
   const sendMessage = useApp((s) => s.sendMessage);
   const unmatch = useApp((s) => s.unmatch);
@@ -60,7 +61,7 @@ export default function Chat() {
   // taller than the window as the conversation grows, leaving a blank gap under the composer after scrolling to the latest message.)
   const { viewportH, setComposing } = useKeyboardViewport(endRef);
 
-  if (!other || !isMatch || !insights) return <Navigate to="/chats" replace />;
+  if (!other || !isMatch || !insights) return <Navigate to="/chats" replace state={wasMatch.current && !isMatch ? { matchEnded: true } : undefined} />;
   const hasGaps = insights.gaps.length > 0;
 
   function send(msg: string) {

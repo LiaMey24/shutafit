@@ -159,7 +159,7 @@ describe('matches list', () => {
     expect(filterMatches(rows, 'all')).toHaveLength(3);
   });
 
-  it('unmatch removes match and chat but keeps the swipe', () => {
+  it('unmatch removes match, chat and swipe, so a new match needs a new like', () => {
     const s = useApp.getState();
     useApp.setState({
       swipes: { a: 'like' },
@@ -170,7 +170,7 @@ describe('matches list', () => {
     const after = useApp.getState();
     expect(after.matches).toEqual([]);
     expect(after.messages.a).toBeUndefined();
-    expect(after.swipes.a).toBe('like');
+    expect(after.swipes.a).toBeUndefined();
   });
 });
 

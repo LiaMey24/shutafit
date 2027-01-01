@@ -41,6 +41,17 @@ export function saveDemoData(data: DemoGroupData) {
   }
 }
 
+/** Unmatching: I leave the groups that person is in. I am the only real member, so the group and its chat go. */
+export function leaveDemoGroupsWith(profileId: string) {
+  const data = loadDemoData();
+  const gone = data.groups.filter((g) => g.memberIds.includes(profileId));
+  if (!gone.length) return;
+  saveDemoData({
+    groups: data.groups.filter((g) => !gone.includes(g)),
+    messages: Object.fromEntries(Object.entries(data.messages).filter(([id]) => !gone.some((g) => g.id === id))),
+  });
+}
+
 const qualifies = (a: Profile, b: Profile) => passesDealBreakers(a, b).ok && matchPercent(a, b) >= GROUP_MIN_SCORE;
 
 /** What the server would answer on GET /groups, from my profile, my matches and the groups made on this device. */
@@ -60,7 +71,7 @@ export function demoGroupState(me: Profile, matched: Profile[], data: DemoGroupD
       createdAt: g.createdAt,
       members: ids.map((profileId) => ({ profileId, status: 'accepted', invitedBy: DEMO_ME })),
       pairs,
-      // Someone I unmatched is no longer in `people`, which closes the chat.
+      // A member who is no longer one of my matches closes the chat.
       chatOpen: people.length === ids.length && people.length > 1 && pairs.every((p) => p.score >= GROUP_MIN_SCORE),
       fourth: ids.length === START_GROUP_SIZE ? mine.filter((p) => !ids.includes(p.id) && people.every((m) => qualifies(m, p))).map((p) => p.id) : [],
       last: last && { ts: last.ts, text: last.text, senderId: last.senderId },

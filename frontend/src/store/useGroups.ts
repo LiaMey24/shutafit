@@ -185,6 +185,13 @@ export function useGroupsSync(intervalMs: number) {
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void refreshGroups();
     }, intervalMs);
-    return () => window.clearInterval(timer);
+    // An unmatch changes groups too: show it as soon as the database has it, from either side.
+    const stop = useApp.subscribe((s, prev) => {
+      if (s.unmatched.length < prev.unmatched.length || s.unmatchedAt !== prev.unmatchedAt) void refreshGroups();
+    });
+    return () => {
+      window.clearInterval(timer);
+      stop();
+    };
   }, [userId, intervalMs]);
 }
