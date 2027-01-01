@@ -106,7 +106,7 @@ export default function Discover() {
         <SearchBar onOpenFilters={() => setSheetOpen(true)} />
       </div>
 
-      {/* 240px at normal text (short phones keep the buttons in view), 1072px at 200%: enough for the card's fixed parts. */}
+      {/* A minimum of 240px at normal text keeps the buttons in view (a short phone still gets a cramped card); at 200% it is 1072px, enough for the card's parts. */}
       <div className="relative flex min-h-[calc(52rem-592px)] flex-1 flex-col">
         {left <= 0 ? (
           <DailyLimit ref={stateHeading} used={FREE_SWIPES_PER_DAY} max={FREE_SWIPES_PER_DAY} onTryPremium={() => setPremium(true)} />
