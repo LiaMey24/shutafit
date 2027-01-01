@@ -28,8 +28,12 @@ export function validAge(value: unknown): number {
 
 // The app's own limits; 020_profile_limits.sql holds the same ones for writes through the Data API.
 export const MAX_NAME_LENGTH = 100;
+export const MAX_OCCUPATION_LENGTH = 100;
 export const MAX_BIO_LENGTH = 200;
 export const MAX_AREA_LENGTH = 30;
+export const MAX_AREAS = 200;
+/** The other picked lists: far above what any of their pickers can hold. */
+export const MAX_LIST_ITEMS = 20;
 /** The crop step stays under 200,000 characters. */
 export const MAX_PHOTO_LENGTH = 400_000;
 
@@ -38,8 +42,8 @@ export function profileText(value: unknown, max: number, field: string): string 
   return value;
 }
 
-export function areaList(value: unknown): string[] {
-  if (!Array.isArray(value) || value.some((v) => typeof v !== 'string' || v.length > MAX_AREA_LENGTH)) throw new BadRequest('invalid areas');
+export function shortList(value: unknown, maxItems: number, field: string): string[] {
+  if (!Array.isArray(value) || value.length > maxItems || value.some((v) => typeof v !== 'string' || v.length > MAX_AREA_LENGTH)) throw new BadRequest(`invalid ${field}`);
   return value as string[];
 }
 
@@ -121,7 +125,9 @@ api.put('/profile', handle(async (q, user, req) => {
   if (body.age !== undefined) validAge(body.age);
   if (body.name !== undefined) profileText(body.name, MAX_NAME_LENGTH, 'name');
   if (body.bio !== undefined) profileText(body.bio, MAX_BIO_LENGTH, 'bio');
-  if (body.areas !== undefined) areaList(body.areas);
+  if (body.occupation !== undefined) profileText(body.occupation, MAX_OCCUPATION_LENGTH, 'occupation');
+  if (body.areas !== undefined) shortList(body.areas, MAX_AREAS, 'areas');
+  for (const field of ['weekend', 'shows', 'music', 'pet_types']) if (body[field] !== undefined) shortList(body[field], MAX_LIST_ITEMS, field);
   if (body.photo !== undefined) validPhoto(body.photo);
   if (body.languages !== undefined) body.languages = languageIds(body.languages);
   if (body.hobbies !== undefined) body.hobbies = hobbyIds(body.hobbies);

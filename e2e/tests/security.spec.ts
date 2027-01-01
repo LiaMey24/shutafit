@@ -102,7 +102,7 @@ test('a profile cannot hold what would crash or slow other people, through the A
   const call = await user(request, 'big');
   const ok = { ...PROFILE, name: 'n'.repeat(100), bio: 'b'.repeat(200), areas: ['tlv', 'rehovot:רחובות ההולנדית', 'a'.repeat(30)], photo: PHOTO };
   expect((await call('PUT', '/profile', ok)).status()).toBe(200);
-  const bad = { name: 'n'.repeat(101), bio: 'b'.repeat(201), areas: [null], photo: PHOTO + 'A'.repeat(400_000) };
+  const bad = { name: 'n'.repeat(101), occupation: 'o'.repeat(101), bio: 'b'.repeat(201), areas: [null], music: ['m'.repeat(31)], shows: Array(21).fill('x'), pet_types: [null], photo: PHOTO + 'A'.repeat(400_000) };
   for (const [field, value] of Object.entries(bad)) expect((await call('PUT', '/profile', { ...ok, [field]: value })).status(), field).toBe(400);
   expect((await call('PUT', '/profile', { ...ok, areas: [['tlv']] })).status()).toBe(400);
 

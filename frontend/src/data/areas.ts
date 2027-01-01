@@ -55,6 +55,8 @@ export function areaLabel(id: string, lang: 'he' | 'en' = 'he'): string {
 }
 
 export const MAX_AREA_LENGTH = 30;
+/** How many areas a profile holds; the server refuses more. */
+export const MAX_AREAS = 200;
 
 /** Typed text in the spelling of the list: one space between words, and a Hebrew geresh. ":" is kept for ids. */
 const clean = (text: string) => text.replace(/:/g, ' ').replace(/['’`]/g, '׳').replace(/\s+/g, ' ').trim();

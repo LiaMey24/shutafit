@@ -132,7 +132,7 @@ Ages are whole numbers from 18 to 99. `src/data/age.ts` (`MIN_AGE`, `MAX_AGE`, `
 
 ## Profile size limits
 
-- A profile can be written through the API and through the Data API, so the limits are in both: `routes.ts` and `020_profile_limits.sql`. Name 100 characters, bio 200, each area 30 (no empty or nested entries: one would crash the deck of everyone who sees it), photo 400,000 (the crop step stays under 200,000). The number of areas and the length of `occupation` are not limited, as in the app. Change the numbers together; `backend/src/profileLimits.test.ts` compares them.
+- A profile can be written through the API and through the Data API, so the limits are in both: `routes.ts` and `020_profile_limits.sql`. Name and occupation 100 characters, bio 200, photo 400,000 (the crop step stays under 200,000), at most 200 areas. Every list entry is at most 30 characters and not NULL or nested (a bad area would crash the deck of everyone who sees it); hobbies 5, languages 12, lifestyle 8, other lists 20. Change the numbers together; `backend/src/profileLimits.test.ts` compares them.
 
 ## Roommate groups
 

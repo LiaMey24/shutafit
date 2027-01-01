@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useT } from '../i18n';
-import { MAX_AREA_LENGTH, areaLabel, searchAreas, toAreaId } from '../data/areas';
+import { MAX_AREAS, MAX_AREA_LENGTH, areaLabel, searchAreas, toAreaId } from '../data/areas';
 
 /** Free typing with suggestions of cities and neighborhoods; the picked areas show as removable chips. */
 export default function AreaPicker({ label, value, onChange }: { label: string; value: string[]; onChange: (v: string[]) => void }) {
@@ -17,6 +17,7 @@ export default function AreaPicker({ label, value, onChange }: { label: string; 
   if (typed && !value.includes(typed) && !matches.some((m) => m.id === typed)) options.push({ id: typed, label: t('areaPicker.add', { name: typed }) });
 
   function add(id: string) {
+    if (!value.includes(id) && value.length >= MAX_AREAS) return;
     if (!value.includes(id)) onChange([...value, id]);
     setStatus(t('areaPicker.added', { name: areaLabel(id, lang) }));
     setQuery('');
