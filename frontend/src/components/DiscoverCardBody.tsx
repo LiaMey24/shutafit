@@ -89,7 +89,7 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
       onPointerCancel={() => (start.current = null)}
     >
       <div className="px-4 pt-2.5">
-        <div role="tablist" aria-label={t('card.tabsLabel')} className="flex gap-1 rounded-xl border border-slate-200 bg-brand-50 p-1">
+        <div role="tablist" aria-label={t('card.tabsLabel')} className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-brand-50 p-1">
           {TABS.map((id, i) => (
             <button
               key={id}
@@ -104,7 +104,7 @@ export default function DiscoverCardBody({ me, profile }: { me?: Profile; profil
               tabIndex={tab === id ? 0 : -1}
               onClick={() => go(i)}
               onKeyDown={(e) => onKey(e, i)}
-              className={`min-h-[44px] flex-1 rounded-lg px-1.5 py-1 text-xs leading-tight transition ${tab === id ? 'bg-brand-500 font-bold text-white' : 'text-slate-700'}`}
+              className={`min-h-[44px] grow basis-[4.5rem] rounded-lg px-1.5 py-1 text-xs leading-tight transition ${tab === id ? 'bg-brand-500 font-bold text-white' : 'text-slate-700'}`}
             >
               {t(TAB_LABEL[id])}
             </button>

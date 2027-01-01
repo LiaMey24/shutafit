@@ -101,6 +101,8 @@ Text can be 200% (the largest size in the menu) on a 320px screen: let rows wrap
 
 `PageTitle` keeps the floating buttons' corners clear with floats sized in px (the buttons are px), so at large text a title that does not fit between them moves below. Reduced motion turns a font-size change into a 0.01ms transition, so a test that enlarges text must add `* { transition: none !important }` before reading widths, or it may measure the old size (`e2e/tests/large-text.spec.ts` covers sign-up and the titled screens).
 
+Discover and the card preview (`/me/card`) use minimum heights, not fixed ones: the card area is `min-h-[calc(44rem-384px)]` (320px at normal text, 1024px at 200%), so large text scrolls the screen instead of squeezing or cutting the card.
+
 The legally required accessibility statement is `src/screens/AccessibilityStatement.tsx` at `/accessibility`. The only link to it is inside the accessibility menu (`A11yToolbar`), whose button is on every screen. Its only contact detail is an email address (the team chose not to list a coordinator or phone number), and its update date must change when the statement changes. When adding UI, keep to these rules:
 - real buttons and links, with translated `aria-label`s on icon-only controls
 - alt text on images

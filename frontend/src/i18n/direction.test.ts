@@ -143,6 +143,9 @@ describe('regressions found in the final acceptance run', () => {
   it('the accessibility statement starts below the floating accessibility button and Discover keeps clear of it', () => {
     expect(src('AccessibilityStatement.tsx')).toContain('pt-16 pb-8');
     expect(src('Discover.tsx')).toContain('flex-col px-4 pt-5 pb-3');
-    expect(src('Discover.tsx')).toContain('justify-between gap-1.5 ps-12 pe-36'); // title and swipe counter never touch, and clear both end buttons, at 360px
+    // Title and swipe counter never touch, and the floats keep clear of the corner buttons (px, like the buttons).
+    expect(src('Discover.tsx')).toContain('justify-between gap-1.5');
+    expect(src('Discover.tsx')).toContain('float-start h-[40px] w-[48px]');
+    expect(src('Discover.tsx')).toContain('float-end h-[40px] w-[144px]');
   });
 });

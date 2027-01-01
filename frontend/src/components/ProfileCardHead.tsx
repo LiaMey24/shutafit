@@ -23,7 +23,7 @@ export default function ProfileCardHead({ profile, score, overlay }: { profile: 
   const moveIn = profile.moveIn ? monthLabel(profile.moveIn, locale) : t('card.flexible');
   return (
     <>
-      <div className="relative h-[27%] min-h-[104px] shrink-0">
+      <div className="relative h-[27%] min-h-[calc(13rem-104px)] shrink-0">
         <Hero name={profile.name} photo={profile.photo} id={profile.id} alt={t('card.photoAlt', { name: profile.name })} className="h-full w-full" />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-4 pt-14 text-white">
           <h2 id={`card-${profile.id}`} className="text-2xl font-extrabold leading-tight">
@@ -40,16 +40,16 @@ export default function ProfileCardHead({ profile, score, overlay }: { profile: 
         {overlay}
       </div>
 
-      <dl className="grid shrink-0 grid-cols-[1.35fr_1fr_1fr] border-b border-slate-200 bg-brand-50 py-2 text-center [&>div+div]:border-s [&>div+div]:border-slate-200">
-        <div className="min-w-0 px-1">
+      <dl className="flex shrink-0 flex-wrap border-b border-slate-200 bg-brand-50 py-2 text-center [&>div+div]:border-s [&>div+div]:border-slate-200">
+        <div className="min-w-min flex-[1.35] px-1">
           <dt className="text-[0.6875rem] text-slate-600">{t('card.area')}</dt>
           <dd title={areasFull} className="break-words text-[0.8125rem] font-semibold leading-tight">{areas}</dd>
         </div>
-        <div className="min-w-0 px-1">
+        <div className="min-w-min flex-1 px-1">
           <dt className="text-[0.6875rem] text-slate-600">{t('card.budget')}</dt>
           <dd className="break-words text-[0.8125rem] font-semibold leading-tight text-brand-600">{budget}</dd>
         </div>
-        <div className="min-w-0 px-1">
+        <div className="min-w-min flex-1 px-1">
           <dt className="text-[0.6875rem] text-slate-600">{t('card.moveIn')}</dt>
           <dd className="break-words text-[0.8125rem] font-semibold leading-tight">{moveIn}</dd>
         </div>

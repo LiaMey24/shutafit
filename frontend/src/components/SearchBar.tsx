@@ -15,14 +15,14 @@ export default function SearchBar({ onOpenFilters, filters: own, onChange }: { o
   const setFilters = onChange ?? setShared;
   const count = activeFilterCount(filters);
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       <input
         type="search"
         aria-label={t('search.label')}
         value={filters.text}
         onChange={(e) => setFilters({ ...filters, text: e.target.value })}
         placeholder={t('search.placeholder')}
-        className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+        className="min-w-[8rem] flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
       />
       <button
         type="button"

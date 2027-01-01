@@ -16,9 +16,9 @@ export default function ProfileCardPreview() {
   // Opened from a group's member list: the button goes back there instead of to My Profile.
   const fromGroup = !!(useLocation().state as { fromGroup?: boolean } | null)?.fromGroup;
   return (
-    <div className="flex h-[calc(100dvh-58px)] flex-col px-4 pt-14 pb-3">
+    <div className="flex min-h-[calc(100dvh-58px)] flex-col px-4 pt-14 pb-3">
       <h1 className="sr-only">{t('profile.previewTitle')}</h1>
-      <article aria-labelledby={`card-${me.id}`} className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-slate-200">
+      <article aria-labelledby={`card-${me.id}`} className="relative flex min-h-[calc(44rem-384px)] flex-1 flex-col overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-slate-200">
         <ProfileCardHead profile={me} />
         <DiscoverCardBody profile={me} />
       </article>
