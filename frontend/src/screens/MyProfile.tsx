@@ -201,9 +201,9 @@ export default function MyProfile() {
       <PageTitle>{t('nav.profile')}</PageTitle>
 
       <div className="space-y-4 px-4 pt-1">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <PhotoPicker photo={me.photo} onSave={(photo) => saveProfile({ ...me, photo })} />
-          <div className="min-w-0">
+          <div className="min-w-[7rem] flex-1">
             <h2 className="break-words text-2xl font-extrabold"><bdi>{me.name}</bdi>, {me.age}<GenderBadge gender={me.gender} /></h2>
             {me.occupation && <div className="break-words text-slate-600"><bdi>{me.occupation}</bdi></div>}
             <div className="mt-1 text-xs text-slate-600">{tp('profile.swipes', swiped)} · {tp('profile.matches', matchCount)}</div>
@@ -213,11 +213,11 @@ export default function MyProfile() {
         {me.bio && <p className="break-words text-sm text-slate-700"><bdi>{me.bio}</bdi></p>}
 
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => navigate('/onboarding')} className="flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand-500 px-3 text-sm font-bold text-white">
+          <button type="button" onClick={() => navigate('/onboarding')} className="flex min-h-[48px] grow basis-[8.5rem] items-center justify-center gap-2 rounded-xl bg-brand-500 px-3 text-sm font-bold text-white">
             <PencilIcon size={16} />
             {t('profile.editProfile')}
           </button>
-          <button type="button" onClick={() => navigate('/me/card')} className="flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-brand-200 bg-brand-100 px-3 text-sm font-bold text-brand-700">
+          <button type="button" onClick={() => navigate('/me/card')} className="flex min-h-[48px] grow basis-[8.5rem] items-center justify-center gap-2 rounded-xl border border-brand-200 bg-brand-100 px-3 text-sm font-bold text-brand-700">
             <EyeIcon size={16} />
             {t('profile.previewCard')}
           </button>
