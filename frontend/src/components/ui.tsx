@@ -351,8 +351,12 @@ export function PrimaryButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
  */
 export function PageTitle({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky top-0 z-30 flex h-16 items-center bg-slate-50 ps-16 pe-40">
-      <h1 className="text-2xl font-extrabold">{children}</h1>
+    // The floats keep clear the corners under the floating buttons. They are in px like the buttons, so large text
+    // does not widen them, and a title that does not fit between them moves below.
+    <div className="sticky top-0 z-30 flow-root min-h-[4rem] bg-slate-50 py-4">
+      <span aria-hidden="true" className="float-start h-[48px] w-[64px]" />
+      <span aria-hidden="true" className="float-end h-[48px] w-[160px]" />
+      <h1 className="break-words text-2xl font-extrabold">{children}</h1>
     </div>
   );
 }

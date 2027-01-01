@@ -63,7 +63,7 @@ function ProfileSection({
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm">
       <div className="mb-2 flex min-h-[32px] items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-slate-600">{title}</h2>
+        <h2 className="min-w-0 break-words text-sm font-bold text-slate-600">{title}</h2>
         {onEdit && !editing && (
           <button
             type="button"
@@ -212,7 +212,7 @@ export default function MyProfile() {
         <p role="alert" className="text-sm font-semibold text-coral-700 empty:hidden">{saveError}</p>
         {me.bio && <p className="break-words text-sm text-slate-700"><bdi>{me.bio}</bdi></p>}
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => navigate('/onboarding')} className="flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand-500 px-3 text-sm font-bold text-white">
             <PencilIcon size={16} />
             {t('profile.editProfile')}
@@ -312,12 +312,12 @@ export default function MyProfile() {
 
         {/* 6. Subscription: there is no billing flow, so the action keeps its accurate demo label. */}
         <ProfileSection title={t('profile.subscription')}>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
               <CrownIcon size={18} className={premium ? 'text-brand-600' : 'text-slate-500'} />
               <span>{premium ? t('profile.premiumActive') : t('profile.free', { n: 10 })}</span>
             </div>
-            <button type="button" onClick={() => setPremium(!premium)} className="min-h-[44px] shrink-0 rounded-xl border border-brand-200 bg-brand-50 px-3 text-sm font-bold text-brand-700">
+            <button type="button" onClick={() => setPremium(!premium)} className="min-h-[44px] max-w-full rounded-xl border border-brand-200 bg-brand-50 px-3 text-sm font-bold text-brand-700">
               {premium ? t('profile.backToFree') : t('profile.upgrade')}
             </button>
           </div>
@@ -326,7 +326,7 @@ export default function MyProfile() {
         {/* 7. Account actions: sign out for real accounts, and a separate demo-only block that real users never see. */}
         {cloudConfigured ? (
           <ProfileSection title={t('profile.account')}>
-            <p className="mb-2 text-sm text-slate-700">{t('profile.signedInAs')}<bdi dir="ltr">{email}</bdi></p>
+            <p className="mb-2 break-words text-sm text-slate-700">{t('profile.signedInAs')}<bdi dir="ltr">{email}</bdi></p>
             <ChangePassword email={email} />
             <button
               type="button"

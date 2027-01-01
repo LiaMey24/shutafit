@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { join } from '../join';
 
 // Text at 200% on a narrow phone (WCAG resize text, and the largest size in the accessibility menu): every sign-up
 // step stays within the screen and usable, in both languages.
@@ -44,4 +45,33 @@ for (const [lang, words] of Object.entries(WORDS)) test(`sign-up fits a narrow s
   await fits();
   await next.click();
   await fits();
+});
+
+// The screens with a page title, at the same size.
+for (const lang of ['he', 'en']) test(`screens with a title fit a narrow screen at 200% text (${lang})`, async ({ browser }) => {
+  const page = await join(browser, `titles-${lang}`);
+  await page.evaluate((l) => localStorage.setItem('shutafit-lang', l), lang);
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const path of ['me', 'matches', 'chats', 'groups']) {
+    await page.goto(`/#/${path}`);
+    await page.reload();
+    await expect(page.locator('h1')).toBeVisible();
+    // See change-password.spec.ts: the text must have grown before the width is read.
+    await page.addStyleTag({ content: '* { transition: none !important }' });
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(320);
+    // The title's words stay clear of the floating buttons in the top corners.
+    const words = await page.locator('h1').evaluate((h) => {
+      const range = document.createRange();
+      range.selectNodeContents(h);
+      return [...range.getClientRects()].map((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height }));
+    });
+    for (const button of await page.locator('.fixed button').all()) {
+      const b = await button.boundingBox();
+      if (!b) continue;
+      for (const w of words)
+        expect.soft(w.x >= b.x + b.width || w.x + w.width <= b.x || w.y >= b.y + b.height || w.y + w.height <= b.y, `${path}: title under a button`).toBe(true);
+    }
+  }
+  await page.context().close();
 });
