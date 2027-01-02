@@ -208,9 +208,9 @@ Update this `CLAUDE.md` with every final push: before the last push of a branch 
 - **Tried with verification on, 2027-01-02**, on a temporary Neon branch copied from `dev` (deleted afterwards), with the app run locally, the settings above and the shared sender. Passed:
   - A new account got its code by email (accepted 43 s after sign-up). Wrong codes were refused; the right one signed in without retyping the password and opened the questionnaire.
   - An existing unverified account: its password sign-in was refused as unverified, exactly one code was sent, and after the code it was verified and signed in.
-  - A sign-up with a taken address showed the code step and sent nothing, as expected. The screen still says to enter the code that was sent, and the tester waited for an email.
+  - A sign-up with a taken address showed the code step and sent nothing, as expected. The screen still says to enter the code that was sent, and the tester waited for an email although a line further down says no code may have been sent.
   - A password reset ended every session of the account (two, in two browsers).
-- **Not tried against Neon:** "send a new code"; an expired code or too many wrong ones; the English screens; an address somebody else signed up first (the "different password" notice); a tab closed between the code and the password check; the sender's limit; a deployed site (`localhost` only). Try further changes on a new temporary Neon branch, not on `dev`.
+- **Not tried against Neon:** "send a new code"; an expired code or too many wrong ones; the English screens; an address somebody else signed up first (the "different password" notice); a tab closed between the code and the password check; the sender's limit; a deployed site (`localhost` only). What "To switch it on" says about open sessions, made-up addresses, older builds and the settings left the other way still comes from Neon's docs and the installed library. Try further changes on a new temporary Neon branch, not on `dev`.
 - Covered by `auth/emailVerification.test.ts` (the installed client against a fake service) and `e2e/tests/email-verification.spec.ts` (stub: addresses starting `verify-` or `taken-` need a code, `123456` is right, `000000` expired).
 
 ## Password rules
