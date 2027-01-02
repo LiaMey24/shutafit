@@ -253,19 +253,28 @@ export const useApp = create<AppState>()(
                 languages,
               }
             : null;
+        // "Not for me" for kosher / Shabbat from before the scales is only in conditionPrefs: kept, and uploaded as
+        // level 1, while the database has no answer for it.
+        const keptNo = !unsaved && c.me && local
+          ? (['kosher', 'shabbat'] as const).filter((id) => local.conditionPrefs?.[id] === 'excluded' && !c.me!.roommatePrefs?.[id] && (local.roommatePrefs?.[id] ?? 1) === 1)
+          : [];
+        for (const id of me ? keptNo : []) {
+          me!.roommatePrefs = { ...me!.roommatePrefs, [id]: 1 };
+          me!.conditionPrefs = { ...me!.conditionPrefs, [id]: 'excluded' };
+        }
         // An unmatch this device had not seen settles anything it was still waiting to send about that person.
         const unmatches = c.unmatches ?? [];
         const fresh = freshUnmatches(unmatches, get().unmatchedAt);
         const pending = unmatched.filter((id) => !fresh.some((u) => u.profileId === id));
         const matches = c.matches.filter((m) => !pending.includes(m.profileId));
         set({
-          me, languagesDirty: dirty, languagesAware: aware, detailsAware: detailsAware || !!c.hasDetails, swipes: without(c.swipes, pending), matches, messages: without(c.messages, pending), others: c.others, likedMe: c.likedMe, pendingMatchId: null,
+          me, languagesDirty: dirty, languagesAware: aware, detailsAware: detailsAware || (!!c.hasDetails && !onlyHere), swipes: without(c.swipes, pending), matches, messages: without(c.messages, pending), others: c.others, likedMe: c.likedMe, pendingMatchId: null,
           unmatched: pending,
           unmatchedAt: Object.fromEntries(unmatches.map((u) => [u.profileId, u.at])),
           seenMatches: get().seenMatches.filter((id) => !fresh.some((u) => u.profileId === id) || matches.some((m) => m.profileId === id)),
         });
         sendUnmatches(set, pending);
-        if (me && (dirty || unsaved || (onlyHere && c.hasDetails))) get().saveProfile(me); // upload what the database lacks
+        if (me && (dirty || unsaved || keptNo.length || (onlyHere && c.hasDetails))) get().saveProfile(me); // upload what the database lacks
       },
 
       applySocial: (s) => {

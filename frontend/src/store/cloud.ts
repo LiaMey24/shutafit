@@ -27,7 +27,9 @@ function warn(what: string, error: unknown) {
 /** Writes run strictly in order (a swipe needs its profile row, a match needs its swipe row). */
 let queue: Promise<unknown> = Promise.resolve();
 function enqueue(fn: () => Promise<void>): Promise<void> {
-  const next = queue.then(fn).catch((e) => warn('queued write', e));
+  const from = uid;
+  // A write still waiting when the account changes is dropped: never as another account.
+  const next = queue.then(() => (uid === from ? fn() : undefined)).catch((e) => warn('queued write', e));
   queue = next;
   return next;
 }

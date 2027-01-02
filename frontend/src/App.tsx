@@ -6,6 +6,7 @@ import { useApp } from './store/useApp';
 import { useAuth } from './auth/useAuth';
 import { SOCIAL_POLL_MS, useProfileRetry, useSocialSync } from './store/sync';
 import LoadFailed from './components/LoadFailed';
+import LogoutStatus from './components/LogoutStatus';
 import SaveStatus from './components/SaveStatus';
 import A11yToolbar from './a11y/A11yToolbar';
 import { SkipLink, useRouteA11y } from './a11y/RouteA11y';
@@ -177,6 +178,7 @@ export default function App() {
             </Routes>
           </Suspense>
         </main>
+        <LogoutStatus />
         <HomeButton />
         <ThemeToggle />
         <LanguageToggle />

@@ -765,9 +765,10 @@ export const en: Messages = {
   },
   save: {
     retrying: 'Your profile changes are not saved yet. We will try again by ourselves.',
-    login: 'We could not confirm your login, so your profile changes are not saved yet. If this goes on, reload the page and log in again: the changes stay in this browser.',
+    login: 'We could not confirm your login, so your profile changes are not saved yet. If this goes on, reload the page and log in to the same account again: the changes stay in this browser.',
     refused: 'The server did not accept your profile changes. Check the details and save again.',
     retry: 'Try again',
+    saved: 'Your profile changes are saved.',
     leaving: 'Saving and logging out...',
     logoutTitle: 'Some changes are not saved',
     logoutBody: 'If you log out now, your latest profile changes are deleted.',

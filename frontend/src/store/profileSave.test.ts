@@ -98,6 +98,11 @@ describe('gender and move-in month', () => {
     useApp.getState().hydrate(cloudState({ ...base, gender: undefined, moveIn: undefined }));
     await settle();
     expect(push.mock.calls[0][0]).toMatchObject({ gender: 'f', moveIn: '2027-03' });
+
+    // A server that dropped them (an older backend) gets them again; once they come back, the database wins.
+    useApp.getState().hydrate(cloudState({ ...base, gender: undefined, moveIn: undefined }));
+    expect(useApp.getState().me).toMatchObject({ gender: 'f', moveIn: '2027-03' });
+    useApp.getState().hydrate(cloudState({ ...base, gender: 'f', moveIn: '2027-03' }));
     expect(useApp.getState().detailsAware).toBe(true);
   });
 
@@ -111,6 +116,24 @@ describe('gender and move-in month', () => {
     useApp.setState({ detailsAware: true });
     useApp.getState().hydrate(cloudState({ ...base, gender: undefined })); // cleared elsewhere
     expect(useApp.getState().me?.gender).toBeUndefined();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('an old "not for me" that the database lacks is kept and uploaded', async () => {
+    for (const stored of [undefined, {}, { smoking: 1 as const }]) {
+      const { useApp, push } = await setup();
+      useApp.setState({ me: { ...base, roommatePrefs: undefined, conditionPrefs: { shabbat: 'excluded' } } });
+      useApp.getState().hydrate(cloudState({ ...base, roommatePrefs: stored, conditionPrefs: undefined }));
+      await settle();
+      expect(push.mock.calls[0][0]).toMatchObject({ roommatePrefs: { ...stored, shabbat: 1 }, conditionPrefs: { shabbat: 'excluded' } });
+    }
+  });
+
+  it('an answer in the database wins over an old "not for me" on this device', async () => {
+    const { useApp, push } = await setup();
+    useApp.setState({ me: { ...base, roommatePrefs: undefined, conditionPrefs: { shabbat: 'excluded' } } });
+    useApp.getState().hydrate(cloudState({ ...base, roommatePrefs: { shabbat: 3 } }));
+    expect(useApp.getState().me?.roommatePrefs).toEqual({ shabbat: 3 });
     expect(push).not.toHaveBeenCalled();
   });
 

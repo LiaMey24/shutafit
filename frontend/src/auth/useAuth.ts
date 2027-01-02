@@ -32,6 +32,11 @@ interface AuthState {
   signUp: (name: string, email: string, password: string) => Promise<Entry>;
   /** After the code was accepted: signs in with the password typed on the login screen. */
   finishVerification: (email: string, password: string) => Promise<'in' | 'signInAgain' | 'otherPassword'>;
+  /** Logging out is waiting for changes to be saved. */
+  leaving: boolean;
+  /** Logging out stopped because a change cannot be saved: components/LogoutStatus asks what to do. */
+  unsaved: boolean;
+  stay: () => void;
   /** Loads the data again after a failed load. */
   reload: () => Promise<void>;
   /** Without `force`, stays logged in and answers 'unsaved' when a profile change cannot be saved. */
@@ -93,6 +98,9 @@ async function currentUser(): Promise<AuthUser | null> {
 export const useAuth = create<AuthState>()((set, get) => ({
   status: cloudConfigured ? 'loading' : 'in',
   user: null,
+  leaving: false,
+  unsaved: false,
+  stay: () => set({ unsaved: false }),
 
   init: async () => {
     if (!cloudConfigured) return;
@@ -174,20 +182,25 @@ export const useAuth = create<AuthState>()((set, get) => ({
   },
 
   signOut: async (force = false) => {
+    set({ unsaved: false });
     if (!force) {
+      set({ leaving: true });
       // Writes still waiting need the session, so they go first. A failed profile save gets one more try.
       useApp.getState().retryProfile();
       await Promise.race([cloudIdle(), new Promise((done) => setTimeout(done, LOGOUT_WAIT_MS))]);
       // Let the last save record its result.
       await new Promise((done) => setTimeout(done, 0));
-      if (useApp.getState().profileDirty) return 'unsaved';
+      if (useApp.getState().profileDirty) {
+        set({ leaving: false, unsaved: true });
+        return 'unsaved';
+      }
     }
     try {
       await auth.signOut();
     } finally {
       setCloudUser(null);
       useApp.getState().reset();
-      set({ user: null, status: 'out' });
+      set({ user: null, status: 'out', leaving: false });
     }
     return 'out';
   },

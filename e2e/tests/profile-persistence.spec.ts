@@ -207,6 +207,16 @@ test('a save that fails is shown, kept and sent again, and logging out asks firs
   await dialog.getByRole('button', { name: 'להישאר' }).click();
   expect((await me(page)).filters.maxBudget).toBe(5900);
 
+  // Also when the person goes elsewhere while logging out is still trying.
+  await page.route('**/api/profile', async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.abort();
+  });
+  await logoutButton(page).click();
+  await page.getByRole('link', { name: 'גילוי' }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'להישאר' }).click();
+
   await page.unroute('**/api/profile');
   await page.getByRole('button', { name: 'ניסיון נוסף' }).click();
   await expect(warning).toHaveCount(0);

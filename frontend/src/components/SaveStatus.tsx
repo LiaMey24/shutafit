@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { useT } from '../i18n';
@@ -6,7 +7,8 @@ import { WarningIcon } from './icons';
 
 /**
  * Says that the latest profile change is not in the database. In the page flow above every screen, below the
- * floating buttons. Onboarding has its own message for a save that failed there.
+ * floating buttons. Onboarding has its own message for a save that failed there, and the chats fill the window exactly,
+ * so a bar above them would push the message box off the screen: it shows again on leaving.
  */
 export default function SaveStatus() {
   const { t } = useT();
@@ -14,10 +16,15 @@ export default function SaveStatus() {
   const signedIn = useAuth((s) => s.status === 'in');
   const problem = useApp((s) => (s.profileDirty ? s.saveProblem : null));
   const retry = useApp((s) => s.retryProfile);
-  const shown = signedIn && problem && pathname !== '/onboarding';
+  const dirty = useApp((s) => s.profileDirty);
+  const [failed, setFailed] = useState(false);
+  if (signedIn && problem && !failed) setFailed(true);
+  if (!signedIn && failed) setFailed(false);
+  const shown = signedIn && problem && pathname !== '/onboarding' && !/^\/(chat\/|groups\/[^/]+\/chat$)/.test(pathname);
   return (
     // Always mounted, so screen readers hear the message when it appears.
     <div role="status">
+      {failed && !dirty && <p className="sr-only">{t('save.saved')}</p>}
       {shown && (
         <div className="px-4 pt-16">
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
