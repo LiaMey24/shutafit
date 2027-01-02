@@ -24,10 +24,11 @@ function subject(token: string): unknown {
 
 /** Calls the backend as the signed-in user. Throws on any non-2xx answer. */
 export async function api<T>(method: 'GET' | 'PUT' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  const expected = account;
   const token = await getToken();
   if (!token) throw new ApiError('not signed in', 401);
   // Never one account's data under another one's login.
-  if (account && subject(token) !== account) throw new ApiError('signed in as another account', 401);
+  if (expected && subject(token) !== expected) throw new ApiError('signed in as another account', 401);
   const res = await fetch(`${apiUrl}/api${path}`, {
     method,
     headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },

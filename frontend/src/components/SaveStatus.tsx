@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { useT } from '../i18n';
@@ -20,6 +20,12 @@ export default function SaveStatus() {
   const [failed, setFailed] = useState(false);
   if (signedIn && problem && !failed) setFailed(true);
   if (!signedIn && failed) setFailed(false);
+  // Said once: left in place it would be read again after every later save.
+  useEffect(() => {
+    if (!failed || dirty) return;
+    const timer = setTimeout(() => setFailed(false), 5000);
+    return () => clearTimeout(timer);
+  }, [failed, dirty]);
   const shown = signedIn && problem && pathname !== '/onboarding' && !/^\/(chat\/|groups\/[^/]+\/chat$)/.test(pathname);
   return (
     // Always mounted, so screen readers hear the message when it appears.
