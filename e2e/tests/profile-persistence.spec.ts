@@ -248,3 +248,24 @@ test('a failed load at login offers to retry, not an empty questionnaire over th
   await page.goto('/#/me');
   await expect(page.getByRole('heading', { level: 2, name: /noload/ })).toBeVisible();
 });
+
+test('a window left open never saves into the account that logged in after it', async ({ page, context }) => {
+  await quickProfile(page, 'leftopen');
+  await page.goto('/#/me');
+  await page.route('**/api/profile', (route) => route.abort());
+  await setBudget(page, '5900');
+  await expect(page.getByText('השינויים בפרופיל עדיין לא נשמרו. ננסה שוב אוטומטית.')).toBeVisible();
+
+  // The session ends and somebody else signs up in the same browser, in another tab.
+  const other = await context.newPage();
+  await other.goto('/');
+  await other.evaluate(() => ['e2e-user', 'shutafit-v1'].forEach((key) => localStorage.removeItem(key)));
+  await quickProfile(other, 'nextperson');
+  const stored = await row('u-nextperson');
+
+  // The old tab is still open, and tries again by itself.
+  await page.unroute('**/api/profile');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.getByText('לא הצלחנו לאמת את ההתחברות', { exact: false })).toBeVisible();
+  expect(await row('u-nextperson')).toEqual(stored);
+});

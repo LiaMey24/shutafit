@@ -5,7 +5,7 @@ import { api } from '../lib/api';
 import { setCloudUser } from './cloud';
 import { refreshSocial } from './sync';
 
-vi.mock('../lib/api', () => ({ api: vi.fn() }));
+vi.mock('../lib/api', () => ({ api: vi.fn(), setApiAccount: vi.fn() }));
 
 const mem: Record<string, string> = {};
 globalThis.localStorage = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => void (mem[k] = v), removeItem: (k: string) => void delete mem[k] } as unknown as Storage;

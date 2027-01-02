@@ -1,5 +1,5 @@
 import { toHobbies, toMusic, toShows, toWeekends } from '../data/questions';
-import { api } from '../lib/api';
+import { api, setApiAccount } from '../lib/api';
 import { normalizeLanguages } from '../data/languages';
 import { toHousingType, toRoommateCount } from '../data/housing';
 import type { Match, Message, Profile, SwipeDir } from '../types';
@@ -16,6 +16,7 @@ let unregistered: string | null = null;
 export function setCloudUser(id: string | null) {
   if (id !== uid) unregistered = null;
   uid = id;
+  setApiAccount(id);
 }
 export const cloudUser = () => uid;
 
