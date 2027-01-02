@@ -134,7 +134,8 @@ export default function MyProfile() {
   const loadDemoProfile = useApp((s) => s.loadDemoProfile);
   const [editing, setEditing] = useState<SectionId | null>(null);
   const [draft, setDraft] = useState<Profile>(me);
-  const [confirming, setConfirming] = useState<'reset' | 'restore' | null>(null);
+  const [confirming, setConfirming] = useState<'reset' | 'restore' | 'logout' | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const email = useAuth((s) => s.user?.email);
   const signOut = useAuth((s) => s.signOut);
 
@@ -330,13 +331,20 @@ export default function MyProfile() {
             <ChangePassword email={email} />
             <button
               type="button"
+              disabled={leaving}
               onClick={() => {
-                void signOut().then(() => navigate('/welcome'));
+                // Waits for changes that are still being saved, and asks first when one cannot be.
+                setLeaving(true);
+                void signOut().then((result) => {
+                  setLeaving(false);
+                  if (result === 'unsaved') setConfirming('logout');
+                  else navigate('/welcome');
+                });
               }}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 disabled:opacity-60"
             >
               <LogOutIcon size={18} />
-              {t('profile.signOut')}
+              {leaving ? t('save.leaving') : t('profile.signOut')}
             </button>
           </ProfileSection>
         ) : (
@@ -361,6 +369,19 @@ export default function MyProfile() {
         <PrivacyLink />
       </div>
 
+      {confirming === 'logout' && (
+        <ConfirmDialog
+          danger
+          title={t('save.logoutTitle')}
+          body={t('save.logoutBody')}
+          confirmLabel={t('save.logoutYes')}
+          cancelLabel={t('save.logoutNo')}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            void signOut(true).then(() => navigate('/welcome'));
+          }}
+        />
+      )}
       {confirming === 'reset' && (
         <ConfirmDialog
           danger

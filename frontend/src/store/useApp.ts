@@ -8,6 +8,7 @@ import { demoProfile } from '../data/demoProfile';
 import { cloudConfigured } from '../lib/neon';
 import { translate, type Lang, type MessageKey } from '../i18n';
 import { matchPercent } from '../matching/preferences';
+import { ApiError } from '../lib/api';
 import { cloudUser, pushMatch, pushMessage, pushProfileChecked, pushSwipe, pushUnmatch, type CloudState, type SocialState, type Unmatch } from './cloud';
 import { leaveDemoGroupsWith } from './demoGroups';
 import { buildDeckFrom, isMutualLike, mergeMatches, mergeMessages, mergePool, missingMatches, type Candidate } from './deck';
@@ -17,6 +18,9 @@ import type { Match, Message, Profile, SwipeDir } from '../types';
 
 /** Free tier: swipes per day (spec §9). */
 export const FREE_SWIPES_PER_DAY = 10;
+
+/** Why the latest profile change is not in the database: sent again by itself, refused by it, or no valid login. */
+export type SaveProblem = 'retrying' | 'refused' | 'login';
 
 interface AppState {
   /** Auth user id of the account this local data belongs to (null: offline mode, or saved before this field existed). */
@@ -53,6 +57,14 @@ interface AppState {
    */
   languagesDirty: boolean;
   languagesAware: boolean;
+
+  /** My latest profile change is not confirmed by the database: a login sync keeps it and sends it again. */
+  profileDirty: boolean;
+  saveProblem: SaveProblem | null;
+  /** This device has seen the gender and move-in columns, so answers kept only here before them were uploaded. */
+  detailsAware: boolean;
+  /** Sends an unsaved profile again, unless a save is already on its way. */
+  retryProfile: () => void;
 
   /**
    * Called at login, before the sync: clears local data that belongs to another account. Data without an owner is
@@ -128,6 +140,15 @@ const waitingUnmatch = (unmatched: string[]) => (cloudUser() ? unmatched : []);
 /** The browser storage is full and there is no login, so nothing was saved. */
 export class StorageFullError extends Error {}
 
+/** Profile writes on their way. */
+let saving = 0;
+
+function problemOf(e: unknown): SaveProblem {
+  const status = e instanceof ApiError ? e.status : 0;
+  if (status === 401) return 'login';
+  return [400, 403, 413].includes(status) ? 'refused' : 'retrying';
+}
+
 /** Whether the latest change reached the browser storage, or will reach the database. */
 const stored = () => lastWriteOk() || cloudUser() !== null;
 
@@ -138,14 +159,24 @@ const sameLanguages = (a: string[] | undefined, b: string[] | undefined) => JSON
  * A changed spoken-languages selection is marked unconfirmed until the database accepted it.
  */
 async function writeProfile(set: (p: Partial<AppState>) => void, get: () => AppState, p: Profile): Promise<void> {
-  const { me: before, languagesDirty } = get();
+  const { me: before, languagesDirty, profileDirty } = get();
   const changed = !sameLanguages(before?.languages, p.languages);
-  set({ me: p, ...(changed ? { languagesDirty: true } : {}) });
+  set({ me: p, ...(changed ? { languagesDirty: true } : {}), ...(cloudUser() ? { profileDirty: true } : {}) });
   if (!stored()) {
-    set({ me: before, languagesDirty });
+    set({ me: before, languagesDirty, profileDirty });
     throw new StorageFullError();
   }
-  await pushProfileChecked(p);
+  saving++;
+  try {
+    await pushProfileChecked(p);
+  } catch (e) {
+    // A newer change has its own save, which reports for it.
+    if (get().me === p && cloudUser()) set({ saveProblem: problemOf(e) });
+    throw e;
+  } finally {
+    saving--;
+  }
+  if (get().me === p) set({ profileDirty: false, saveProblem: null });
   if (sameLanguages(get().me?.languages, p.languages)) set({ languagesDirty: false });
 }
 
@@ -167,6 +198,14 @@ export const useApp = create<AppState>()(
       unmatchedAt: {},
       languagesDirty: false,
       languagesAware: false,
+      profileDirty: false,
+      saveProblem: null,
+      detailsAware: false,
+
+      retryProfile: () => {
+        const { me, profileDirty } = get();
+        if (me && profileDirty && !saving && cloudUser()) get().saveProfile(me);
+      },
 
       claim: (userId, resumed) => {
         const { owner, reset } = get();
@@ -176,7 +215,9 @@ export const useApp = create<AppState>()(
       },
 
       hydrate: (c) => {
-        const { unmatched, me: local, languagesDirty, languagesAware } = get();
+        const { unmatched, me: local, languagesDirty, languagesAware, profileDirty, detailsAware } = get();
+        // A change that never reached the database wins over the copy there, and is sent again below.
+        const unsaved = profileDirty && !!local;
         const cloudLangs = c.me?.languages; // undefined: the database has no languages column yet
         let languages = local?.languages;
         let dirty = languagesDirty;
@@ -194,24 +235,37 @@ export const useApp = create<AppState>()(
           }
           aware = true;
         }
-        // gender / moveIn / conditionPrefs are local-only fields (no DB column yet): keep them across the login sync.
-        // roommatePrefs / lifestyle fall back to this device until the database has them.
-        const me = c.me
-          ? { ...c.me, gender: c.me.gender ?? local?.gender, moveIn: c.me.moveIn ?? local?.moveIn, conditionPrefs: local?.conditionPrefs, roommatePrefs: c.me.roommatePrefs ?? local?.roommatePrefs, lifestyle: c.me.lifestyle ?? local?.lifestyle, languages }
-          : null;
+        // Gender and move-in month: kept from this device while the database has no columns for them, and once more
+        // when it first has them (answers given before that exist only here). roommatePrefs / lifestyle, and the
+        // conditions that go with the scales, fall back to this device until the database has them.
+        const onlyHere = !!c.me && !detailsAware && ((!c.me.gender && !!local?.gender) || (!c.me.moveIn && !!local?.moveIn));
+        const localDetails = !c.hasDetails || onlyHere;
+        const me = unsaved
+          ? local
+          : c.me
+            ? {
+                ...c.me,
+                gender: localDetails ? (c.me.gender ?? local?.gender) : c.me.gender,
+                moveIn: localDetails ? (c.me.moveIn ?? local?.moveIn) : c.me.moveIn,
+                conditionPrefs: c.me.roommatePrefs ? c.me.conditionPrefs : local?.conditionPrefs,
+                roommatePrefs: c.me.roommatePrefs ?? local?.roommatePrefs,
+                lifestyle: c.me.lifestyle ?? local?.lifestyle,
+                languages,
+              }
+            : null;
         // An unmatch this device had not seen settles anything it was still waiting to send about that person.
         const unmatches = c.unmatches ?? [];
         const fresh = freshUnmatches(unmatches, get().unmatchedAt);
         const pending = unmatched.filter((id) => !fresh.some((u) => u.profileId === id));
         const matches = c.matches.filter((m) => !pending.includes(m.profileId));
         set({
-          me, languagesDirty: dirty, languagesAware: aware, swipes: without(c.swipes, pending), matches, messages: without(c.messages, pending), others: c.others, likedMe: c.likedMe, pendingMatchId: null,
+          me, languagesDirty: dirty, languagesAware: aware, detailsAware: detailsAware || !!c.hasDetails, swipes: without(c.swipes, pending), matches, messages: without(c.messages, pending), others: c.others, likedMe: c.likedMe, pendingMatchId: null,
           unmatched: pending,
           unmatchedAt: Object.fromEntries(unmatches.map((u) => [u.profileId, u.at])),
           seenMatches: get().seenMatches.filter((id) => !fresh.some((u) => u.profileId === id) || matches.some((m) => m.profileId === id)),
         });
         sendUnmatches(set, pending);
-        if (me && dirty) get().saveProfile(me); // retry the upload of the unconfirmed selection
+        if (me && (dirty || unsaved || (onlyHere && c.hasDetails))) get().saveProfile(me); // upload what the database lacks
       },
 
       applySocial: (s) => {
@@ -349,7 +403,7 @@ export const useApp = create<AppState>()(
       setPremium: (v) => set({ premium: v }),
 
       reset: () =>
-        set({ owner: null, me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: swipeDate(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], unmatchedAt: {}, languagesDirty: false, languagesAware: false }),
+        set({ owner: null, me: null, swipes: {}, matches: [], seenMatches: [], messages: {}, swipeDay: { date: swipeDate(), count: 0 }, premium: false, others: [], likedMe: [], pendingMatchId: null, unmatched: [], unmatchedAt: {}, languagesDirty: false, languagesAware: false, profileDirty: false, saveProblem: null, detailsAware: false }),
     }),
     { name: 'shutafit-v1', storage: createJSONStorage(() => safeStorage(localStorage)), version: 1, migrate: migrateAnswers },
   ),

@@ -14,7 +14,7 @@ Each item below was **left out of the UI on purpose** instead of being faked. "O
 | Room count (onboarding step 2). | No field. | `Profile.roomCount` + DB column (+ filter if wanted). |
 | Budget range (the design has min and max). | Only `filters.maxBudget`. | `filters.minBudget` if a minimum matters. |
 | Spoken languages (multi-select in onboarding and My Profile). | **Built on this branch** (see "Spoken languages" below). Needs migration `008` applied before the new backend is deployed. | Apply `backend/db/migrations/008_profile_languages.sql` on the team's database (NOT applied by this branch). |
-| `gender`, `moveIn` | Local-only (no DB column), already documented in CLAUDE.md. Real users without them are hidden by gender / move-in filters. | DB columns + cloud mapping. |
+| `gender`, `moveIn` | Stored in the database since migration 021. Real users without an answer are hidden by gender / move-in filters. | Done. |
 
 ## Conditions and lifestyle
 

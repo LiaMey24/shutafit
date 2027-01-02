@@ -43,6 +43,37 @@ export async function refreshChat(profileId: string) {
   }
 }
 
+const RETRY_MS = 3000;
+const MAX_RETRY_MS = 60_000;
+
+/** While a profile change is unsaved: sends it again with growing pauses, and when the connection or tab comes back. */
+export function useProfileRetry() {
+  const status = useAuth((s) => s.status);
+  // A refused change is not sent again by itself: the server would refuse it again.
+  const waiting = useApp((s) => s.profileDirty && s.saveProblem !== null && s.saveProblem !== 'refused');
+  useEffect(() => {
+    if (status !== 'in' || !waiting) return;
+    const retry = () => useApp.getState().retryProfile();
+    let delay = RETRY_MS;
+    let timer = 0;
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        retry();
+        delay = Math.min(delay * 2, MAX_RETRY_MS);
+        schedule();
+      }, delay);
+    };
+    schedule();
+    window.addEventListener('online', retry);
+    window.addEventListener('focus', retry);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', retry);
+      window.removeEventListener('focus', retry);
+    };
+  }, [status, waiting]);
+}
+
 /** While logged in: refresh now, every SOCIAL_POLL_MS, and when the tab becomes visible again. */
 export function useSocialSync() {
   const status = useAuth((s) => s.status);
