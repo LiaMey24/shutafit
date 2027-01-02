@@ -1,5 +1,5 @@
 import { toHobbies, toMusic, toShows, toWeekends } from '../data/questions';
-import { api } from '../lib/api';
+import { api, setApiAccount } from '../lib/api';
 import { normalizeLanguages } from '../data/languages';
 import { toHousingType, toRoommateCount } from '../data/housing';
 import type { Match, Message, Profile, SwipeDir } from '../types';
@@ -11,8 +11,12 @@ import type { Match, Message, Profile, SwipeDir } from '../types';
  */
 
 let uid: string | null = null;
+/** The account name, while its identification row could not be written: a profile cannot be saved without that row. */
+let unregistered: string | null = null;
 export function setCloudUser(id: string | null) {
+  if (id !== uid) unregistered = null;
   uid = id;
+  setApiAccount(id);
 }
 export const cloudUser = () => uid;
 
@@ -23,12 +27,34 @@ function warn(what: string, error: unknown) {
 /** Writes run strictly in order (a swipe needs its profile row, a match needs its swipe row). */
 let queue: Promise<unknown> = Promise.resolve();
 function enqueue(fn: () => Promise<void>): Promise<void> {
-  const next = queue.then(fn).catch((e) => warn('queued write', e));
+  const from = uid;
+  // A write still waiting when the account changes is dropped: never as another account.
+  const next = queue.then(() => (uid === from ? fn() : undefined)).catch((e) => warn('queued write', e));
   queue = next;
   return next;
 }
 
+/** Resolves when every write queued so far has been sent, or has failed. */
+export const cloudIdle = (): Promise<void> => queue.then(() => undefined);
+
 type Row = Record<string, unknown>;
+
+const toGender = (v: unknown) => (v === 'f' || v === 'm' ? v : undefined);
+const toMoveIn = (v: unknown) => (typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v) ? v : undefined);
+
+/** "Not for me" for kosher / Shabbat may exist only in `conditionPrefs` (older builds): stored with the other scales. */
+function storedPrefs(p: Profile) {
+  const prefs = { ...p.roommatePrefs };
+  for (const id of ['kosher', 'shabbat'] as const) if (p.conditionPrefs?.[id] === 'excluded' && !prefs[id]) prefs[id] = 1;
+  return prefs;
+}
+
+/** The other way round, so a loaded profile is the same as the one that was saved. */
+function conditionsOf(prefs: Profile['roommatePrefs']): Profile['conditionPrefs'] {
+  const out: NonNullable<Profile['conditionPrefs']> = {};
+  for (const id of ['shabbat', 'kosher'] as const) if (prefs?.[id] === 1) out[id] = 'excluded';
+  return Object.keys(out).length ? out : undefined;
+}
 
 export function toRow(p: Profile): Row {
   return {
@@ -63,15 +89,19 @@ export function toRow(p: Profile): Row {
     // Column added by backend/db/migrations/008_profile_languages.sql.
     languages: normalizeLanguages(p.languages),
     // Columns added by backend/db/migrations/012_roommate_preferences.sql.
-    roommate_prefs: p.roommatePrefs ?? {},
+    roommate_prefs: storedPrefs(p),
     lifestyle: p.lifestyle ?? null,
     // Columns added by backend/db/migrations/017_housing_preferences.sql.
     roommate_count: p.roommateCount ?? null,
     housing_type: p.housingType ?? null,
+    // Columns added by backend/db/migrations/021_profile_gender_move_in.sql.
+    gender: toGender(p.gender) ?? null,
+    move_in: toMoveIn(p.moveIn) ?? null,
   };
 }
 
 export function fromRow(r: Row, id = 'me'): Profile {
+  const roommatePrefs = r.roommate_prefs && Object.keys(r.roommate_prefs).length ? (r.roommate_prefs as Profile['roommatePrefs']) : undefined;
   return {
     id,
     name: r.name as string,
@@ -81,7 +111,10 @@ export function fromRow(r: Row, id = 'me'): Profile {
     photo: (r.photo as string | null) ?? undefined,
     // Absent until the languages column exists in the database.
     languages: r.languages === undefined ? undefined : normalizeLanguages(r.languages),
-    roommatePrefs: r.roommate_prefs && Object.keys(r.roommate_prefs).length ? (r.roommate_prefs as Profile['roommatePrefs']) : undefined,
+    roommatePrefs,
+    conditionPrefs: conditionsOf(roommatePrefs),
+    gender: toGender(r.gender),
+    moveIn: toMoveIn(r.move_in),
     lifestyle: (r.lifestyle as string[] | null) ?? undefined,
     roommateCount: toRoommateCount(r.roommate_count),
     housingType: toHousingType(r.housing_type),
@@ -119,7 +152,13 @@ export function fromRow(r: Row, id = 'me'): Profile {
 
 /** Identification row (public.app_users): created on first login, last_login_at refreshed on each login. */
 export async function registerLogin(name: string) {
-  await api('PUT', '/me', { name }).catch((e) => warn('register login', e));
+  try {
+    await api('PUT', '/me', { name });
+    unregistered = null;
+  } catch (e) {
+    unregistered = name;
+    warn('register login', e);
+  }
 }
 
 const toMatches = (rows: Row[], userId: string): Match[] =>
@@ -142,6 +181,8 @@ const toSwipes = (rows: Row[] | undefined): Record<string, SwipeDir> =>
 
 export interface CloudState {
   me: Profile | null;
+  /** The database has the gender and move-in columns (021), so an empty value there means "not answered". */
+  hasDetails?: boolean;
   swipes: Record<string, SwipeDir>;
   matches: Match[];
   messages: Record<string, Message[]>;
@@ -226,7 +267,7 @@ export async function loadCloudState(userId: string): Promise<CloudState> {
   } catch (e) {
     warn('load other users', e);
   }
-  return { me: data.profile ? fromRow(data.profile) : null, swipes, matches, messages, others, likedMe, unmatches: toUnmatches(data.unmatches, userId) };
+  return { me: data.profile ? fromRow(data.profile) : null, hasDetails: !!data.profile && 'gender' in data.profile, swipes, matches, messages, others, likedMe, unmatches: toUnmatches(data.unmatches, userId) };
 }
 
 /**
@@ -234,17 +275,15 @@ export async function loadCloudState(userId: string): Promise<CloudState> {
  * retry button). Still runs in order with the other writes, and a failure does not block the queue.
  */
 export function pushProfileChecked(p: Profile): Promise<void> {
-  if (!cloudUser()) return Promise.resolve();
-  const run = queue.then(() => api('PUT', '/profile', toRow(p))).then(() => undefined);
-  queue = run.catch((e) => warn('profile write', e));
-  return run;
-}
-
-export function pushProfile(p: Profile) {
-  if (!cloudUser()) return Promise.resolve();
-  return enqueue(async () => {
+  const from = cloudUser();
+  if (!from) return Promise.resolve();
+  const run = queue.then(async () => {
+    if (cloudUser() !== from) throw new Error('signed out before the save'); // never as another account
+    if (unregistered !== null) await registerLogin(unregistered);
     await api('PUT', '/profile', toRow(p));
   });
+  queue = run.catch((e) => warn('profile write', e));
+  return run;
 }
 
 /**

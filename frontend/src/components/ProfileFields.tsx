@@ -35,6 +35,9 @@ export function HousingFields({ value, update, card = false }: { value: Profile;
   const { t, locale } = useT();
   const f = value.filters;
   const setF = (patch: Partial<Profile['filters']>) => update((cur) => ({ ...cur, filters: { ...cur.filters, ...patch } }));
+  const months = Array.from({ length: 12 }, (_, i) => monthKey(i));
+  // A saved month that has passed stays visible as the choice it is.
+  if (value.moveIn && !months.includes(value.moveIn)) months.unshift(value.moveIn);
   return (
     <div className={card ? 'space-y-4' : 'space-y-5'}>
       <Group card={card} title={t('onboarding.step2.moveInSection')}>
@@ -42,7 +45,7 @@ export function HousingFields({ value, update, card = false }: { value: Profile;
           <span className="text-sm font-medium">{t('onboarding.fields.moveIn')}</span>
           <select className={input} value={value.moveIn ?? ''} onChange={(e) => update((cur) => ({ ...cur, moveIn: e.target.value || undefined }))}>
             <option value="">{t('onboarding.fields.moveInAny')}</option>
-            {Array.from({ length: 12 }, (_, i) => monthKey(i)).map((k) => (
+            {months.map((k) => (
               <option key={k} value={k}>{monthLabel(k, locale)}</option>
             ))}
           </select>

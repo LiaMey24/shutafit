@@ -10,7 +10,7 @@ export const PROFILE_COLUMNS = [
   'name', 'age', 'occupation', 'bio', 'photo', 'max_budget', 'areas', 'smokes', 'ok_with_smoker', 'has_pet',
   'ok_with_pet', 'pet_attitude', 'pet_types', 'pet_details', 'keeps_kosher', 'kosher_is_deal_breaker', 'keeps_shabbat', 'shabbat_is_deal_breaker',
   'cleanliness', 'sleep', 'presence', 'guests', 'partner', 'noise', 'weekend_home', 'social_battery', 'weekend', 'hobbies', 'shows', 'music',
-  'languages', 'roommate_prefs', 'hosts_partners', 'lifestyle', 'roommate_count', 'housing_type',
+  'languages', 'roommate_prefs', 'hosts_partners', 'lifestyle', 'roommate_count', 'housing_type', 'gender', 'move_in',
 ] as const;
 
 /** Spoken languages are stored as lowercase ISO 639 codes ("he", "en", ...), at most 12. */
@@ -78,6 +78,13 @@ function optionalId(value: unknown, ids: string[], field: string): string | null
 }
 export const roommateCount = (value: unknown) => optionalId(value, ['1', '2', '3', '4+', 'any'], 'roommate_count');
 export const housingType = (value: unknown) => optionalId(value, ['sharedApartment', 'room', 'sharedStudio'], 'housing_type');
+export const gender = (value: unknown) => optionalId(value, ['f', 'm'], 'gender');
+
+/** Wanted move-in month "YYYY-MM", or null for flexible. A past month is allowed: it was valid when chosen. */
+export function moveInMonth(value: unknown): string | null {
+  if (value !== null && (typeof value !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value))) throw new BadRequest('invalid move_in');
+  return value as string | null;
+}
 
 export const api = Router();
 api.use('/groups', groups);
@@ -136,6 +143,8 @@ api.put('/profile', handle(async (q, user, req) => {
   if (body.hosts_partners !== undefined && body.hosts_partners !== null && typeof body.hosts_partners !== 'boolean') throw new BadRequest('invalid hosts_partners');
   if (body.roommate_count !== undefined) roommateCount(body.roommate_count);
   if (body.housing_type !== undefined) housingType(body.housing_type);
+  if (body.gender !== undefined) gender(body.gender);
+  if (body.move_in !== undefined) moveInMonth(body.move_in);
   const cols = PROFILE_COLUMNS.filter((c) => body[c] !== undefined);
   if (!cols.length) throw new BadRequest('empty profile');
   const names = ['id', 'owner_user_id', 'is_demo', ...cols];

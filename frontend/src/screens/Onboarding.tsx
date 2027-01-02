@@ -58,6 +58,7 @@ export default function Onboarding() {
   const { headerRef, footerRef, pinned } = usePinned();
   const existing = useApp((s) => s.me);
   const saveProfileChecked = useApp((s) => s.saveProfileChecked);
+  const saveProblem = useApp((s) => s.saveProblem);
   const loadDemoProfile = useApp((s) => s.loadDemoProfile);
   const navigate = useNavigate();
   const { t } = useT();
@@ -254,7 +255,7 @@ export default function Onboarding() {
         {status === 'error' && (
           <div role="alert" className="mb-3 rounded-xl border-2 border-no-600 bg-no-50 p-3 text-no-800">
             <p className="font-bold"><WarningIcon size={18} className="me-1.5 inline-block align-[-3px]" />{t('onboarding.errorTitle')}</p>
-            <p className="text-sm">{t('onboarding.errorBody')}</p>
+            <p className="text-sm">{saveProblem === 'login' || saveProblem === 'refused' ? t(`save.${saveProblem}`) : t('onboarding.errorBody')}</p>
           </div>
         )}
         {saving && <p role="status" className="mb-2 text-center text-xs text-slate-600">{t('onboarding.savingWait')}</p>}

@@ -4,7 +4,10 @@ import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { isValidAge } from './data/age';
 import { useApp } from './store/useApp';
 import { useAuth } from './auth/useAuth';
-import { SOCIAL_POLL_MS, useSocialSync } from './store/sync';
+import { SOCIAL_POLL_MS, useProfileRetry, useSocialSync } from './store/sync';
+import LoadFailed from './components/LoadFailed';
+import LogoutStatus from './components/LogoutStatus';
+import SaveStatus from './components/SaveStatus';
 import A11yToolbar from './a11y/A11yToolbar';
 import { SkipLink, useRouteA11y } from './a11y/RouteA11y';
 import { useA11y, useApplyA11y } from './a11y/useA11y';
@@ -52,6 +55,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   if (status === 'loading' || status === 'syncing') {
     return <p role="status" className="p-8 text-center text-slate-700">{t('common.loading')}</p>;
   }
+  if (status === 'failed') return <LoadFailed />;
   return status === 'in' ? <>{children}</> : <Navigate to="/login" replace />;
 }
 
@@ -123,6 +127,7 @@ function Start() {
   const status = useAuth((s) => s.status);
   const { t } = useT();
   if (status === 'loading' || status === 'syncing') return <p role="status" className="p-8 text-center text-slate-700">{t('common.loading')}</p>;
+  if (status === 'failed') return <LoadFailed />;
   if (me) return <Navigate to="/discover" replace />;
   return cloudConfigured && status === 'in' ? <Navigate to="/onboarding" replace /> : <Landing />;
 }
@@ -137,6 +142,7 @@ export default function App() {
   useRouteA11y();
   useSocialSync();
   useGroupsSync(SOCIAL_POLL_MS);
+  useProfileRetry();
   return (
     <MotionConfig reducedMotion={stopAnimations ? 'always' : 'user'}>
       <div className="mx-auto min-h-full max-w-[430px] bg-slate-50 sm:my-0 sm:shadow-2xl">
@@ -145,6 +151,7 @@ export default function App() {
         <A11yToolbar />
         <LoadingAnnouncer />
         <main id="main" tabIndex={-1} className="min-h-full">
+          <SaveStatus />
           <Suspense fallback={<ScreenLoading />}>
             <Routes>
               <Route path="/" element={<Start />} />
@@ -171,6 +178,7 @@ export default function App() {
             </Routes>
           </Suspense>
         </main>
+        <LogoutStatus />
         <HomeButton />
         <ThemeToggle />
         <LanguageToggle />

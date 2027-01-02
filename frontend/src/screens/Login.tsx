@@ -41,7 +41,8 @@ export default function Login() {
     heading.current?.focus();
   }, [pending]);
 
-  if (status === 'in') return <Navigate to="/" replace />;
+  // "failed" too: "/" offers to load again.
+  if (status === 'in' || status === 'failed') return <Navigate to="/" replace />;
 
   const signup = mode === 'up';
 

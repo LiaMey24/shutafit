@@ -127,7 +127,8 @@ describe('Log out', () => {
   it('is available for real accounts and in the offline demo, and both go to the landing page', () => {
     const logouts = source.match(/t\('profile\.signOut'\)/g) ?? [];
     expect(logouts.length).toBe(2); // account section and demo section
-    expect(source).toContain("signOut().then(() => navigate('/welcome'))");
+    expect(source).toContain('signOut().then((result) => {');
+    expect(source).toContain("if (result === 'out') navigate('/welcome')");
     expect(source).toContain("onClick={() => navigate('/welcome')}");
     expect(source).not.toContain("navigate('/login')");
   });

@@ -25,10 +25,14 @@ describe('privacy policy claims', () => {
     expect(useApp.getState().unmatched).toEqual([]);
   });
 
-  it('gender and move-in month are never sent to the server', () => {
+  it('gender and move-in month are part of the stored profile', () => {
     const row = toRow({ ...emptyProfile(), gender: 'f', moveIn: '2027-03' });
-    expect(Object.keys(row)).not.toContain('gender');
-    expect(Object.values(row)).not.toContain('2027-03');
-    expect(Object.values(row)).not.toContain('f');
+    expect(row).toMatchObject({ gender: 'f', move_in: '2027-03' });
+  });
+
+  it('logging out discards a profile change that was not saved yet', () => {
+    useApp.setState({ me: emptyProfile(), profileDirty: true, saveProblem: 'retrying' });
+    useApp.getState().reset(); // what signOut calls, after asking
+    expect(useApp.getState()).toMatchObject({ me: null, profileDirty: false, saveProblem: null });
   });
 });

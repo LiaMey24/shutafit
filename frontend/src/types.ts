@@ -74,8 +74,8 @@ export interface Profile {
   /** Spoken languages (ISO 639 ids such as "he", "en", "ru"; see src/data/languages.ts). Optional for older saved profiles. */
   languages?: string[];
   /**
-   * Roommate conditions the legacy hard-filter fields cannot express (see matching/conditions.ts).
-   * Local-only until the database migration for it is approved; not enforced by the matching engine.
+   * Roommate conditions the legacy hard-filter fields cannot express (see matching/conditions.ts). Not a column of
+   * its own: kosher / Shabbat "excluded" is stored with roommatePrefs and rebuilt on load (store/cloud.ts).
    */
   conditionPrefs?: Partial<Record<'smoking' | 'pets' | 'shabbat' | 'kosher', 'required' | 'excluded'>>;
   /** Step 3 scales: how I feel about each in a shared flat (see matching/preferences.ts). */

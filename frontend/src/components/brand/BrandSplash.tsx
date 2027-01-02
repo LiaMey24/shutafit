@@ -11,7 +11,7 @@ const MAX_WAIT_MS = 8000;
 
 /**
  * True when the app is actually ready: the page has loaded, the brand font is available (capped), the
- * session check / first data sync has finished (status is 'in' or 'out', also after an error) and the
+ * session check / first data sync has finished (status is 'in', 'out' or 'failed') and the
  * first screen's code has arrived.
  */
 export function useAppReady(): boolean {
@@ -29,7 +29,7 @@ export function useAppReady(): boolean {
       window.clearTimeout(cap);
     };
   }, []);
-  return timedOut || (loaded && fontReady && (auth === 'in' || auth === 'out') && !screenLoading);
+  return timedOut || (loaded && fontReady && (auth === 'in' || auth === 'out' || auth === 'failed') && !screenLoading);
 }
 
 /**

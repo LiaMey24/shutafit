@@ -135,6 +135,7 @@ export default function MyProfile() {
   const [editing, setEditing] = useState<SectionId | null>(null);
   const [draft, setDraft] = useState<Profile>(me);
   const [confirming, setConfirming] = useState<'reset' | 'restore' | null>(null);
+  const leaving = useAuth((s) => s.leaving);
   const email = useAuth((s) => s.user?.email);
   const signOut = useAuth((s) => s.signOut);
 
@@ -330,13 +331,19 @@ export default function MyProfile() {
             <ChangePassword email={email} />
             <button
               type="button"
+              // Not `disabled`: the button keeps the focus, and gets it back from the dialog.
+              aria-disabled={leaving}
               onClick={() => {
-                void signOut().then(() => navigate('/welcome'));
+                // Waits for changes that are still being saved; components/LogoutStatus asks when one cannot be.
+                if (leaving) return;
+                void signOut().then((result) => {
+                  if (result === 'out') navigate('/welcome');
+                });
               }}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 aria-disabled:opacity-60"
             >
               <LogOutIcon size={18} />
-              {t('profile.signOut')}
+              {leaving ? t('save.leaving') : t('profile.signOut')}
             </button>
           </ProfileSection>
         ) : (

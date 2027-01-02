@@ -5,7 +5,7 @@ import { useT, type MessageKey } from '../i18n';
 /** The same address as in the accessibility statement. */
 const EMAIL = 'michelle.mor@mail.huji.ac.il';
 /** Change together with the text. */
-const UPDATED = '2027-01-01';
+const UPDATED = '2027-01-02';
 
 /**
  * Privacy policy. Public: opens without login. Every sentence describes what the code does today,

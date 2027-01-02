@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { auth, cloudConfigured } from '../lib/neon';
-import { loadCloudState, pushProfile, registerLogin, setCloudUser } from '../store/cloud';
+import { cloudIdle, loadCloudState, registerLogin, setCloudUser } from '../store/cloud';
 import { useApp } from '../store/useApp';
 import { translate, type Lang, type MessageKey } from '../i18n';
 import { awaitsVerification, codeUnchecked, isUnverified, passwordChecked } from './emailVerification';
@@ -12,8 +12,14 @@ export interface AuthUser {
   name: string;
 }
 
-/** loading: checking for an existing session · syncing: logged in, loading data from the database. */
-type Status = 'loading' | 'out' | 'syncing' | 'in';
+/**
+ * loading: checking for an existing session · syncing: logged in, loading data from the database ·
+ * failed: logged in, but the load failed and this browser has no profile to show.
+ */
+type Status = 'loading' | 'out' | 'syncing' | 'failed' | 'in';
+
+/** How long logging out waits for changes that are still on their way. */
+const LOGOUT_WAIT_MS = 8000;
 
 /** verify: the login service wants the email address verified before it signs the person in. */
 type Entry = 'in' | 'verify';
@@ -26,7 +32,15 @@ interface AuthState {
   signUp: (name: string, email: string, password: string) => Promise<Entry>;
   /** After the code was accepted: signs in with the password typed on the login screen. */
   finishVerification: (email: string, password: string) => Promise<'in' | 'signInAgain' | 'otherPassword'>;
-  signOut: () => Promise<void>;
+  /** Logging out is waiting for changes to be saved. */
+  leaving: boolean;
+  /** Logging out stopped because a change cannot be saved: components/LogoutStatus asks what to do. */
+  unsaved: boolean;
+  stay: () => void;
+  /** Loads the data again after a failed load. */
+  reload: () => Promise<void>;
+  /** Without `force`, stays logged in and answers 'unsaved' when a profile change cannot be saved. */
+  signOut: (force?: boolean) => Promise<'out' | 'unsaved'>;
 }
 
 /** Maps SDK errors to a dictionary key (never reveals whether an email exists). */
@@ -60,13 +74,16 @@ async function enter(set: (p: Partial<AuthState>) => void, u: AuthUser, resumed 
     const cloud = await loadCloudState(u.id);
     const app = useApp.getState();
     if (!cloud.me && app.me) {
-      // My profile is on this device but never reached the database: upload it.
-      await pushProfile(app.me);
+      // My profile is on this device but never reached the database: upload it (a failure is shown and retried).
+      await app.saveProfileChecked(app.me).catch((e) => console.warn('[cloud] profile write failed', e));
     } else {
       app.hydrate(cloud);
     }
   } catch (e) {
     console.warn('[cloud] sync failed, using local data', e);
+    // With nothing to show, an empty questionnaire would be saved over the stored profile.
+    if (!useApp.getState().me) return set({ status: 'failed' });
+    useApp.getState().retryProfile();
   }
   set({ status: 'in' });
 }
@@ -78,9 +95,12 @@ async function currentUser(): Promise<AuthUser | null> {
   return { id: user.id, email: user.email, name: user.name || user.email.split('@')[0] };
 }
 
-export const useAuth = create<AuthState>()((set) => ({
+export const useAuth = create<AuthState>()((set, get) => ({
   status: cloudConfigured ? 'loading' : 'in',
   user: null,
+  leaving: false,
+  unsaved: false,
+  stay: () => set({ unsaved: false }),
 
   init: async () => {
     if (!cloudConfigured) return;
@@ -156,13 +176,32 @@ export const useAuth = create<AuthState>()((set) => ({
     return result;
   },
 
-  signOut: async () => {
+  reload: async () => {
+    const u = get().user;
+    if (u) await enter(set, u, true);
+  },
+
+  signOut: async (force = false) => {
+    set({ unsaved: false });
+    if (!force) {
+      set({ leaving: true });
+      // Writes still waiting need the session, so they go first. A failed profile save gets one more try.
+      useApp.getState().retryProfile();
+      await Promise.race([cloudIdle(), new Promise((done) => setTimeout(done, LOGOUT_WAIT_MS))]);
+      // Let the last save record its result.
+      await new Promise((done) => setTimeout(done, 0));
+      if (useApp.getState().profileDirty) {
+        set({ leaving: false, unsaved: true });
+        return 'unsaved';
+      }
+    }
     try {
       await auth.signOut();
     } finally {
       setCloudUser(null);
       useApp.getState().reset();
-      set({ user: null, status: 'out' });
+      set({ user: null, status: 'out', leaving: false });
     }
+    return 'out';
   },
 }));
